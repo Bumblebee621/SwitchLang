@@ -1,0 +1,120 @@
+(null): No such file or directory
+2026-10-09 17:58:02,153 [INFO]: Building models using 12 processes...
+(null): No such file or directory
+  Progress: 1/1 chunks merged...2026-10-09 17:58:04,238 [INFO]: Pruned quadgrams at count<=2: 41,422 -> 20,181 keys
+2026-10-09 17:58:04,238 [INFO]: Packing 20181 quads, 12486 tris, 1505 bis...
+2026-10-09 17:58:04,247 [INFO]: Building RecordTrie with 34172 total entries...
+2026-10-09 17:58:04,261 [INFO]: Saving trie to /tmp/switchlang_seedvar_q0btl0a4/quad_en.marisa...
+2026-10-09 17:58:04,261 [INFO]: Saving metadata to /tmp/switchlang_seedvar_q0btl0a4/quad_en.meta.json...
+2026-10-09 17:58:04,261 [INFO]: Done! Trie: 0.10 MB, Meta: 1.0 KB
+2026-10-09 17:58:06,941 [INFO]: Building models using 12 processes...
+
+  Progress: 1/1 chunks merged...2026-10-09 17:58:08,095 [INFO]: Pruned quadgrams at count<=2: 68,885 -> 33,640 keys
+2026-10-09 17:58:08,096 [INFO]: Packing 33640 quads, 16752 tris, 1454 bis...
+2026-10-09 17:58:08,107 [INFO]: Building RecordTrie with 51846 total entries...
+2026-10-09 17:58:08,129 [INFO]: Saving trie to /tmp/switchlang_seedvar_q0btl0a4/quad_he.marisa...
+2026-10-09 17:58:08,129 [INFO]: Saving metadata to /tmp/switchlang_seedvar_q0btl0a4/quad_he.meta.json...
+2026-10-09 17:58:08,129 [INFO]: Done! Trie: 0.15 MB, Meta: 1.0 KB
+
+2026-10-09 17:58:21,667 [WARNING]: best delta 6 is at the edge of DELTAS (6.0, 7.5, 9.0, 10.5, 12.0, 13.5); widen the grid
+2026-10-09 17:58:21,667 [INFO]: Quadgram reference: Δ6     FP en 0.048 he 0.000 | FN en 1.347 he 1.448 cost 3.273 ±0.46 | med lat en 5.0 he 6.0
+2026-10-09 17:58:21,674 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+(null): No such file or directory
+2026-10-09 17:58:25,707 [INFO]: [en Epoch 1/3] Loss: 2.1352 | Val: 1.8499 (Elapsed: 3.2s)
+2026-10-09 17:58:27,937 [INFO]: [en Epoch 2/3] Loss: 1.8718 | Val: 1.7526 (Elapsed: 5.4s)
+2026-10-09 17:58:30,024 [INFO]: [en Epoch 3/3] Loss: 1.8103 | Val: 1.7090 (Elapsed: 7.5s)
+2026-10-09 17:58:30,275 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run0/gru0_en.npz (166.0 KB)
+2026-10-09 17:58:30,275 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run0/gru0_en.meta.json
+2026-10-09 17:58:30,277 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 17:58:32,620 [INFO]: [he Epoch 1/3] Loss: 2.4473 | Val: 2.3485 (Elapsed: 2.1s)
+2026-10-09 17:58:34,661 [INFO]: [he Epoch 2/3] Loss: 2.2554 | Val: 2.2742 (Elapsed: 4.1s)
+2026-10-09 17:58:36,668 [INFO]: [he Epoch 3/3] Loss: 2.2045 | Val: 2.2389 (Elapsed: 6.1s)
+2026-10-09 17:58:36,953 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run0/gru1_he.npz (166.6 KB)
+2026-10-09 17:58:36,954 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run0/gru1_he.meta.json
+seed 0: Δ7.5   FP en 0.123 he 0.000 | FN en 1.395 he 1.338 cost 3.963 ±0.64 | med lat en 5.0 he 5.0 | val en 1.7090 he 2.2389
+2026-10-09 17:59:51,110 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+2026-10-09 17:59:54,558 [INFO]: [en Epoch 1/3] Loss: 2.1185 | Val: 1.8402 (Elapsed: 3.2s)
+2026-10-09 17:59:57,742 [INFO]: [en Epoch 2/3] Loss: 1.8708 | Val: 1.7475 (Elapsed: 6.4s)
+2026-10-09 18:00:00,607 [INFO]: [en Epoch 3/3] Loss: 1.8160 | Val: 1.7063 (Elapsed: 9.3s)
+2026-10-09 18:00:00,859 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run1/gru0_en.npz (166.0 KB)
+2026-10-09 18:00:00,859 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run1/gru0_en.meta.json
+2026-10-09 18:00:00,861 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 18:00:03,192 [INFO]: [he Epoch 1/3] Loss: 2.4401 | Val: 2.3228 (Elapsed: 2.1s)
+2026-10-09 18:00:05,281 [INFO]: [he Epoch 2/3] Loss: 2.2457 | Val: 2.2579 (Elapsed: 4.2s)
+2026-10-09 18:00:07,312 [INFO]: [he Epoch 3/3] Loss: 2.2004 | Val: 2.2285 (Elapsed: 6.2s)
+2026-10-09 18:00:07,601 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run1/gru1_he.npz (166.4 KB)
+2026-10-09 18:00:07,601 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run1/gru1_he.meta.json
+seed 1: Δ9     FP en 0.075 he 0.000 | FN en 1.361 he 2.094 cost 4.206 ±0.55 | med lat en 6.0 he 6.0 | val en 1.7063 he 2.2285
+2026-10-09 18:01:19,289 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+2026-10-09 18:01:22,735 [INFO]: [en Epoch 1/3] Loss: 2.1142 | Val: 1.8282 (Elapsed: 3.2s)
+2026-10-09 18:01:25,936 [INFO]: [en Epoch 2/3] Loss: 1.8591 | Val: 1.7340 (Elapsed: 6.4s)
+2026-10-09 18:01:28,775 [INFO]: [en Epoch 3/3] Loss: 1.8039 | Val: 1.7000 (Elapsed: 9.3s)
+2026-10-09 18:01:29,047 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run2/gru0_en.npz (166.0 KB)
+2026-10-09 18:01:29,047 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run2/gru0_en.meta.json
+2026-10-09 18:01:29,049 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 18:01:31,479 [INFO]: [he Epoch 1/3] Loss: 2.4415 | Val: 2.3450 (Elapsed: 2.1s)
+2026-10-09 18:01:33,522 [INFO]: [he Epoch 2/3] Loss: 2.2542 | Val: 2.2678 (Elapsed: 4.1s)
+2026-10-09 18:01:35,578 [INFO]: [he Epoch 3/3] Loss: 2.2065 | Val: 2.2381 (Elapsed: 6.2s)
+2026-10-09 18:01:35,859 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run2/gru1_he.npz (166.8 KB)
+2026-10-09 18:01:35,859 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run2/gru1_he.meta.json
+seed 2: Δ7.5   FP en 0.123 he 0.006 | FN en 1.436 he 1.363 cost 4.095 ±0.64 | med lat en 5.0 he 5.0 | val en 1.7000 he 2.2381
+2026-10-09 18:02:49,160 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+2026-10-09 18:02:52,540 [INFO]: [en Epoch 1/3] Loss: 2.1102 | Val: 1.8230 (Elapsed: 3.1s)
+2026-10-09 18:02:55,722 [INFO]: [en Epoch 2/3] Loss: 1.8561 | Val: 1.7350 (Elapsed: 6.3s)
+2026-10-09 18:02:58,430 [INFO]: [en Epoch 3/3] Loss: 1.8021 | Val: 1.6974 (Elapsed: 9.0s)
+2026-10-09 18:02:58,683 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run3/gru0_en.npz (165.8 KB)
+2026-10-09 18:02:58,683 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run3/gru0_en.meta.json
+2026-10-09 18:02:58,685 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 18:03:01,006 [INFO]: [he Epoch 1/3] Loss: 2.4349 | Val: 2.3260 (Elapsed: 2.1s)
+2026-10-09 18:03:03,358 [INFO]: [he Epoch 2/3] Loss: 2.2456 | Val: 2.2610 (Elapsed: 4.4s)
+2026-10-09 18:03:06,418 [INFO]: [he Epoch 3/3] Loss: 2.1990 | Val: 2.2351 (Elapsed: 7.5s)
+2026-10-09 18:03:06,710 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run3/gru1_he.npz (166.5 KB)
+2026-10-09 18:03:06,711 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run3/gru1_he.meta.json
+seed 3: Δ7.5   FP en 0.171 he 0.000 | FN en 1.231 he 1.693 cost 4.633 ±0.73 | med lat en 5.0 he 5.0 | val en 1.6974 he 2.2351
+2026-10-09 18:04:21,600 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+2026-10-09 18:04:25,062 [INFO]: [en Epoch 1/3] Loss: 2.1264 | Val: 1.8361 (Elapsed: 3.2s)
+2026-10-09 18:04:28,237 [INFO]: [en Epoch 2/3] Loss: 1.8641 | Val: 1.7394 (Elapsed: 6.4s)
+2026-10-09 18:04:31,393 [INFO]: [en Epoch 3/3] Loss: 1.8047 | Val: 1.7038 (Elapsed: 9.5s)
+2026-10-09 18:04:31,653 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run4/gru0_en.npz (165.9 KB)
+2026-10-09 18:04:31,653 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run4/gru0_en.meta.json
+2026-10-09 18:04:31,655 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 18:04:34,950 [INFO]: [he Epoch 1/3] Loss: 2.4505 | Val: 2.3466 (Elapsed: 3.0s)
+2026-10-09 18:04:37,967 [INFO]: [he Epoch 2/3] Loss: 2.2564 | Val: 2.2731 (Elapsed: 6.0s)
+2026-10-09 18:04:40,974 [INFO]: [he Epoch 3/3] Loss: 2.2069 | Val: 2.2360 (Elapsed: 9.0s)
+2026-10-09 18:04:41,277 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run4/gru1_he.npz (166.6 KB)
+2026-10-09 18:04:41,278 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run4/gru1_he.meta.json
+seed 4: Δ7.5   FP en 0.041 he 0.000 | FN en 1.518 he 1.273 cost 3.201 ±0.44 | med lat en 5.0 he 5.0 | val en 1.7038 he 2.2360
+2026-10-09 18:05:55,720 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+2026-10-09 18:05:59,228 [INFO]: [en Epoch 1/3] Loss: 2.1241 | Val: 1.8315 (Elapsed: 3.3s)
+2026-10-09 18:06:02,379 [INFO]: [en Epoch 2/3] Loss: 1.8606 | Val: 1.7405 (Elapsed: 6.4s)
+2026-10-09 18:06:05,423 [INFO]: [en Epoch 3/3] Loss: 1.8046 | Val: 1.7023 (Elapsed: 9.5s)
+2026-10-09 18:06:05,681 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run5/gru0_en.npz (165.8 KB)
+2026-10-09 18:06:05,681 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run5/gru0_en.meta.json
+2026-10-09 18:06:05,683 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 18:06:08,935 [INFO]: [he Epoch 1/3] Loss: 2.4405 | Val: 2.3327 (Elapsed: 3.0s)
+2026-10-09 18:06:11,960 [INFO]: [he Epoch 2/3] Loss: 2.2495 | Val: 2.2704 (Elapsed: 6.0s)
+2026-10-09 18:06:14,953 [INFO]: [he Epoch 3/3] Loss: 2.2036 | Val: 2.2360 (Elapsed: 9.0s)
+2026-10-09 18:06:15,253 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run5/gru1_he.npz (166.4 KB)
+2026-10-09 18:06:15,253 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run5/gru1_he.meta.json
+seed 5: Δ9     FP en 0.027 he 0.000 | FN en 1.463 he 1.964 cost 3.701 ±0.42 | med lat en 6.0 he 6.0 | val en 1.7023 he 2.2360
+2026-10-09 18:07:29,570 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 275718 words ...
+2026-10-09 18:07:32,969 [INFO]: [en Epoch 1/3] Loss: 2.1352 | Val: 1.8499 (Elapsed: 3.2s)
+2026-10-09 18:07:36,149 [INFO]: [en Epoch 2/3] Loss: 1.8718 | Val: 1.7526 (Elapsed: 6.3s)
+2026-10-09 18:07:39,236 [INFO]: [en Epoch 3/3] Loss: 1.8103 | Val: 1.7090 (Elapsed: 9.4s)
+2026-10-09 18:07:39,489 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run6/gru0_en.npz (165.9 KB)
+2026-10-09 18:07:39,490 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run6/gru0_en.meta.json
+2026-10-09 18:07:39,492 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 272875 words ...
+2026-10-09 18:07:42,738 [INFO]: [he Epoch 1/3] Loss: 2.4473 | Val: 2.3485 (Elapsed: 3.0s)
+2026-10-09 18:07:45,696 [INFO]: [he Epoch 2/3] Loss: 2.2554 | Val: 2.2742 (Elapsed: 6.0s)
+2026-10-09 18:07:48,819 [INFO]: [he Epoch 3/3] Loss: 2.2045 | Val: 2.2389 (Elapsed: 9.1s)
+2026-10-09 18:07:49,104 [INFO]: Saved NumPy weights: /tmp/switchlang_seedvar_q0btl0a4/run6/gru1_he.npz (166.6 KB)
+2026-10-09 18:07:49,105 [INFO]: Saved metadata: /tmp/switchlang_seedvar_q0btl0a4/run6/gru1_he.meta.json
+seed 0: Δ7.5   FP en 0.123 he 0.000 | FN en 1.395 he 1.338 cost 3.963 ±0.64 | med lat en 5.0 he 5.0 | val en 1.7090 he 2.2389
+
+reference: Δ6     FP en 0.048 he 0.000 | FN en 1.347 he 1.448 cost 3.273 ±0.46 | med lat en 5.0 he 6.0
+cost across 6 seeds: mean 3.967 sd 0.485 min 3.201 max 4.633; mean Poisson ± 0.57
+FP en: mean 0.093 sd 0.055 range 0.027-0.171
+FP he: mean 0.001 sd 0.003 range 0.000-0.006
+FN en: mean 1.400 sd 0.099 range 1.231-1.518
+FN he: mean 1.621 sd 0.351 range 1.273-2.094
+seed 0 repeated identically: False (cost 3.9631 vs 3.9631, val en 1.708957 vs 1.708957)

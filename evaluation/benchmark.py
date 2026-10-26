@@ -1147,7 +1147,7 @@ def main():
              'The model must have been built without them, or this proves nothing.',
     )
     parser.add_argument(
-        '--mode', choices=['standard', 'technical'], default='standard',
+        '--mode', choices=['standard', 'technical'], default='technical',
         help='Model mode (default: standard).  technical also scores against so_quadgrams.marisa.',
     )
     parser.add_argument(

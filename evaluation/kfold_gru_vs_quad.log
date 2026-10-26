@@ -1,0 +1,1002 @@
+2026-10-02 13:03:55,389 [INFO]: Running 5-fold Cross-Validation for HE on 48171 unique lines (mode=standard, K=2, symmetric=True)...
+2026-10-02 13:03:55,390 [INFO]: ============================================================
+2026-10-02 13:03:55,390 [INFO]: STARTING FOLD 1/5 for HE
+2026-10-02 13:03:55,390 [INFO]: ============================================================
+2026-10-02 13:03:55,396 [INFO]: Fold 1: 38536 train lines, 9635 test lines (Zero overlap)
+2026-10-02 13:03:55,396 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 13:04:01,820 [INFO]: Pruned quadgrams at count<=2: 107,183 -> 57,549 keys
+2026-10-02 13:04:01,822 [INFO]: Packing 57549 quads, 21587 tris, 1665 bis...
+2026-10-02 13:04:01,837 [INFO]: Building RecordTrie with 80801 total entries...
+2026-10-02 13:04:01,875 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f0.marisa...
+2026-10-02 13:04:01,876 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f0.meta.json...
+2026-10-02 13:04:01,876 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:04:01,882 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:04:06,295 [INFO]: Pruned quadgrams at count<=2: 69,487 -> 34,565 keys
+2026-10-02 13:04:06,296 [INFO]: Packing 34565 quads, 17989 tris, 1864 bis...
+2026-10-02 13:04:06,304 [INFO]: Building RecordTrie with 54418 total entries...
+2026-10-02 13:04:06,327 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f0.marisa...
+2026-10-02 13:04:06,328 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f0.meta.json...
+2026-10-02 13:04:06,328 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:04:06,330 [INFO]: Quadgram models built for fold 1 in 10.9s
+2026-10-02 13:04:07,476 [INFO]: Extracted 954463 train words for fold 1 HE neural training
+2026-10-02 13:04:07,476 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 954463 words ...
+2026-10-02 13:04:17,994 [INFO]: [he Epoch 1/4] Loss: 2.2512 (Elapsed: 8.8s)
+2026-10-02 13:04:25,725 [INFO]: [he Epoch 2/4] Loss: 2.1473 (Elapsed: 16.6s)
+2026-10-02 13:04:33,609 [INFO]: [he Epoch 3/4] Loss: 2.1310 (Elapsed: 24.5s)
+2026-10-02 13:04:41,567 [INFO]: [he Epoch 4/4] Loss: 2.1231 (Elapsed: 32.4s)
+2026-10-02 13:04:41,604 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f0.npz (159.2 KB)
+2026-10-02 13:04:41,604 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f0.meta.json
+2026-10-02 13:04:42,439 [INFO]: Extracted 927815 train words for fold 1 EN shadow neural training
+2026-10-02 13:04:42,439 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 927815 words ...
+2026-10-02 13:04:51,747 [INFO]: [en Epoch 1/4] Loss: 1.8905 (Elapsed: 8.3s)
+2026-10-02 13:04:59,984 [INFO]: [en Epoch 2/4] Loss: 1.7521 (Elapsed: 16.5s)
+2026-10-02 13:05:08,402 [INFO]: [en Epoch 3/4] Loss: 1.7328 (Elapsed: 25.0s)
+2026-10-02 13:05:16,691 [INFO]: [en Epoch 4/4] Loss: 1.7235 (Elapsed: 33.2s)
+2026-10-02 13:05:16,728 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f0.npz (158.6 KB)
+2026-10-02 13:05:16,729 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f0.meta.json
+2026-10-02 13:05:16,729 [INFO]: Neural models trained for fold 1 in 70.4s
+
+2026-10-02 13:05:52,607 [INFO]: Fold 1 Results (delta=3.00):
+2026-10-02 13:05:52,607 [INFO]:   Quadgram: FP/1k=0.368, FN/1k=2.953, Latency=5.2 (med=4, p95=9), Switched=99.5%, Rec=76
+2026-10-02 13:05:52,607 [INFO]:   Neural:   FP/1k=0.460, FN/1k=2.085, Latency=4.0 (med=3, p95=8), Switched=99.7%, Rec=92
+2026-10-02 13:06:28,557 [INFO]: Fold 1 Results (delta=4.00):
+2026-10-02 13:06:28,557 [INFO]:   Quadgram: FP/1k=0.148, FN/1k=3.073, Latency=5.6 (med=5, p95=10), Switched=99.4%, Rec=33
+2026-10-02 13:06:28,557 [INFO]:   Neural:   FP/1k=0.236, FN/1k=2.089, Latency=4.2 (med=4, p95=8), Switched=99.7%, Rec=47
+2026-10-02 13:07:03,612 [INFO]: Fold 1 Results (delta=5.00):
+2026-10-02 13:07:03,612 [INFO]:   Quadgram: FP/1k=0.080, FN/1k=3.257, Latency=6.0 (med=5, p95=11), Switched=99.0%, Rec=18
+2026-10-02 13:07:03,612 [INFO]:   Neural:   FP/1k=0.124, FN/1k=2.105, Latency=4.5 (med=4, p95=8), Switched=99.6%, Rec=24
+2026-10-02 13:07:39,484 [INFO]: Fold 1 Results (delta=6.00):
+2026-10-02 13:07:39,484 [INFO]:   Quadgram: FP/1k=0.028, FN/1k=3.441, Latency=6.5 (med=6, p95=12), Switched=98.8%, Rec=6
+2026-10-02 13:07:39,484 [INFO]:   Neural:   FP/1k=0.060, FN/1k=2.133, Latency=4.8 (med=4, p95=9), Switched=99.5%, Rec=10
+2026-10-02 13:08:14,496 [INFO]: Fold 1 Results (delta=8.00):
+2026-10-02 13:08:14,496 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=4.114, Latency=7.6 (med=7, p95=13), Switched=97.9%, Rec=2
+2026-10-02 13:08:14,496 [INFO]:   Neural:   FP/1k=0.036, FN/1k=2.425, Latency=5.6 (med=5, p95=10), Switched=99.0%, Rec=7
+2026-10-02 13:08:49,463 [INFO]: Fold 1 Results (delta=10.00):
+2026-10-02 13:08:49,463 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=4.970, Latency=8.6 (med=8, p95=15), Switched=96.9%, Rec=2
+2026-10-02 13:08:49,463 [INFO]:   Neural:   FP/1k=0.020, FN/1k=2.829, Latency=6.3 (med=6, p95=11), Switched=98.4%, Rec=4
+2026-10-02 13:09:24,886 [INFO]: Fold 1 Results (delta=12.00):
+2026-10-02 13:09:24,886 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=5.634, Latency=9.8 (med=9, p95=16), Switched=96.0%, Rec=0
+2026-10-02 13:09:24,886 [INFO]:   Neural:   FP/1k=0.012, FN/1k=3.481, Latency=7.2 (med=7, p95=13), Switched=97.7%, Rec=3
+2026-10-02 13:10:00,031 [INFO]: Fold 1 Results (delta=14.00):
+2026-10-02 13:10:00,031 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=6.687, Latency=10.9 (med=10, p95=18), Switched=94.6%, Rec=0
+2026-10-02 13:10:00,031 [INFO]:   Neural:   FP/1k=0.008, FN/1k=3.998, Latency=8.0 (med=7, p95=14), Switched=97.0%, Rec=2
+2026-10-02 13:10:34,863 [INFO]: Fold 1 Results (delta=17.00):
+2026-10-02 13:10:34,863 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=8.915, Latency=12.5 (med=12, p95=20), Switched=92.1%, Rec=0
+2026-10-02 13:10:34,863 [INFO]:   Neural:   FP/1k=0.004, FN/1k=4.998, Latency=9.2 (med=9, p95=15), Switched=95.7%, Rec=1
+2026-10-02 13:11:10,223 [INFO]: Fold 1 Results (delta=20.00):
+2026-10-02 13:11:10,223 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=10.764, Latency=14.1 (med=13, p95=22), Switched=90.1%, Rec=0
+2026-10-02 13:11:10,223 [INFO]:   Neural:   FP/1k=0.004, FN/1k=6.266, Latency=10.4 (med=10, p95=17), Switched=94.1%, Rec=1
+2026-10-02 13:11:10,236 [INFO]: ============================================================
+2026-10-02 13:11:10,236 [INFO]: STARTING FOLD 2/5 for HE
+2026-10-02 13:11:10,236 [INFO]: ============================================================
+2026-10-02 13:11:10,246 [INFO]: Fold 2: 38537 train lines, 9634 test lines (Zero overlap)
+2026-10-02 13:11:10,247 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 13:11:15,369 [INFO]: Pruned quadgrams at count<=2: 107,220 -> 57,497 keys
+2026-10-02 13:11:15,372 [INFO]: Packing 57497 quads, 21587 tris, 1668 bis...
+2026-10-02 13:11:15,384 [INFO]: Building RecordTrie with 80752 total entries...
+2026-10-02 13:11:15,423 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f1.marisa...
+2026-10-02 13:11:15,423 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f1.meta.json...
+2026-10-02 13:11:15,424 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:11:15,430 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:11:19,864 [INFO]: Pruned quadgrams at count<=2: 69,870 -> 34,794 keys
+2026-10-02 13:11:19,866 [INFO]: Packing 34794 quads, 18023 tris, 1860 bis...
+2026-10-02 13:11:19,873 [INFO]: Building RecordTrie with 54677 total entries...
+2026-10-02 13:11:19,898 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f1.marisa...
+2026-10-02 13:11:19,898 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f1.meta.json...
+2026-10-02 13:11:19,898 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:11:19,900 [INFO]: Quadgram models built for fold 2 in 9.7s
+2026-10-02 13:11:21,043 [INFO]: Extracted 953993 train words for fold 2 HE neural training
+2026-10-02 13:11:21,043 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 953993 words ...
+2026-10-02 13:11:29,789 [INFO]: [he Epoch 1/4] Loss: 2.2504 (Elapsed: 7.7s)
+2026-10-02 13:11:37,463 [INFO]: [he Epoch 2/4] Loss: 2.1448 (Elapsed: 15.4s)
+2026-10-02 13:11:45,147 [INFO]: [he Epoch 3/4] Loss: 2.1287 (Elapsed: 23.0s)
+2026-10-02 13:11:52,938 [INFO]: [he Epoch 4/4] Loss: 2.1200 (Elapsed: 30.8s)
+2026-10-02 13:11:52,976 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f1.npz (159.2 KB)
+2026-10-02 13:11:52,976 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f1.meta.json
+2026-10-02 13:11:53,816 [INFO]: Extracted 935693 train words for fold 2 EN shadow neural training
+2026-10-02 13:11:53,816 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 935693 words ...
+2026-10-02 13:12:03,147 [INFO]: [en Epoch 1/4] Loss: 1.8915 (Elapsed: 8.3s)
+2026-10-02 13:12:11,358 [INFO]: [en Epoch 2/4] Loss: 1.7535 (Elapsed: 16.5s)
+2026-10-02 13:12:19,751 [INFO]: [en Epoch 3/4] Loss: 1.7333 (Elapsed: 24.9s)
+2026-10-02 13:12:27,878 [INFO]: [en Epoch 4/4] Loss: 1.7232 (Elapsed: 33.0s)
+2026-10-02 13:12:27,917 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f1.npz (158.6 KB)
+2026-10-02 13:12:27,917 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f1.meta.json
+2026-10-02 13:12:27,917 [INFO]: Neural models trained for fold 2 in 68.0s
+
+2026-10-02 13:13:02,747 [INFO]: Fold 2 Results (delta=3.00):
+2026-10-02 13:13:02,747 [INFO]:   Quadgram: FP/1k=0.335, FN/1k=1.988, Latency=5.1 (med=4, p95=9), Switched=99.3%, Rec=63
+2026-10-02 13:13:02,747 [INFO]:   Neural:   FP/1k=0.699, FN/1k=2.447, Latency=4.1 (med=3, p95=8), Switched=99.7%, Rec=137
+2026-10-02 13:13:37,699 [INFO]: Fold 2 Results (delta=4.00):
+2026-10-02 13:13:37,699 [INFO]:   Quadgram: FP/1k=0.140, FN/1k=2.268, Latency=5.6 (med=5, p95=10), Switched=99.2%, Rec=21
+2026-10-02 13:13:37,699 [INFO]:   Neural:   FP/1k=0.547, FN/1k=2.515, Latency=4.3 (med=4, p95=8), Switched=99.6%, Rec=106
+2026-10-02 13:14:12,632 [INFO]: Fold 2 Results (delta=5.00):
+2026-10-02 13:14:12,632 [INFO]:   Quadgram: FP/1k=0.068, FN/1k=2.495, Latency=6.0 (med=5, p95=11), Switched=98.8%, Rec=10
+2026-10-02 13:14:12,632 [INFO]:   Neural:   FP/1k=0.395, FN/1k=2.587, Latency=4.6 (med=4, p95=9), Switched=99.5%, Rec=75
+2026-10-02 13:14:47,905 [INFO]: Fold 2 Results (delta=6.00):
+2026-10-02 13:14:47,905 [INFO]:   Quadgram: FP/1k=0.032, FN/1k=2.691, Latency=6.5 (med=5, p95=12), Switched=98.5%, Rec=3
+2026-10-02 13:14:47,905 [INFO]:   Neural:   FP/1k=0.331, FN/1k=2.747, Latency=5.0 (med=4, p95=9), Switched=99.3%, Rec=65
+2026-10-02 13:15:23,155 [INFO]: Fold 2 Results (delta=8.00):
+2026-10-02 13:15:23,155 [INFO]:   Quadgram: FP/1k=0.016, FN/1k=3.230, Latency=7.6 (med=7, p95=13), Switched=97.7%, Rec=1
+2026-10-02 13:15:23,155 [INFO]:   Neural:   FP/1k=0.303, FN/1k=3.014, Latency=5.7 (med=5, p95=10), Switched=98.9%, Rec=57
+2026-10-02 13:15:58,098 [INFO]: Fold 2 Results (delta=10.00):
+2026-10-02 13:15:58,098 [INFO]:   Quadgram: FP/1k=0.012, FN/1k=3.889, Latency=8.6 (med=8, p95=15), Switched=96.8%, Rec=1
+2026-10-02 13:15:58,098 [INFO]:   Neural:   FP/1k=0.279, FN/1k=3.290, Latency=6.5 (med=6, p95=12), Switched=98.5%, Rec=53
+2026-10-02 13:16:33,264 [INFO]: Fold 2 Results (delta=12.00):
+2026-10-02 13:16:33,264 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=4.823, Latency=9.7 (med=9, p95=16), Switched=95.6%, Rec=1
+2026-10-02 13:16:33,264 [INFO]:   Neural:   FP/1k=0.268, FN/1k=3.793, Latency=7.3 (med=7, p95=13), Switched=98.0%, Rec=51
+2026-10-02 13:17:08,836 [INFO]: Fold 2 Results (delta=14.00):
+2026-10-02 13:17:08,836 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=5.813, Latency=10.9 (med=10, p95=18), Switched=94.4%, Rec=1
+2026-10-02 13:17:08,836 [INFO]:   Neural:   FP/1k=0.208, FN/1k=4.532, Latency=8.1 (med=8, p95=14), Switched=96.9%, Rec=16
+2026-10-02 13:17:44,478 [INFO]: Fold 2 Results (delta=17.00):
+2026-10-02 13:17:44,478 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=8.169, Latency=12.5 (med=12, p95=20), Switched=91.7%, Rec=1
+2026-10-02 13:17:44,479 [INFO]:   Neural:   FP/1k=0.084, FN/1k=5.498, Latency=9.3 (med=9, p95=16), Switched=95.7%, Rec=4
+2026-10-02 13:18:19,873 [INFO]: Fold 2 Results (delta=20.00):
+2026-10-02 13:18:19,873 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=9.958, Latency=14.0 (med=13, p95=22), Switched=89.9%, Rec=1
+2026-10-02 13:18:19,873 [INFO]:   Neural:   FP/1k=0.012, FN/1k=6.544, Latency=10.5 (med=10, p95=18), Switched=94.2%, Rec=2
+2026-10-02 13:18:19,886 [INFO]: ============================================================
+2026-10-02 13:18:19,886 [INFO]: STARTING FOLD 3/5 for HE
+2026-10-02 13:18:19,886 [INFO]: ============================================================
+2026-10-02 13:18:19,896 [INFO]: Fold 3: 38537 train lines, 9634 test lines (Zero overlap)
+2026-10-02 13:18:19,896 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 13:18:25,037 [INFO]: Pruned quadgrams at count<=2: 107,122 -> 57,536 keys
+2026-10-02 13:18:25,040 [INFO]: Packing 57536 quads, 21578 tris, 1673 bis...
+2026-10-02 13:18:25,053 [INFO]: Building RecordTrie with 80787 total entries...
+2026-10-02 13:18:25,091 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f2.marisa...
+2026-10-02 13:18:25,091 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f2.meta.json...
+2026-10-02 13:18:25,092 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:18:25,099 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:18:29,498 [INFO]: Pruned quadgrams at count<=2: 69,473 -> 34,596 keys
+2026-10-02 13:18:29,500 [INFO]: Packing 34596 quads, 17988 tris, 1855 bis...
+2026-10-02 13:18:29,507 [INFO]: Building RecordTrie with 54439 total entries...
+2026-10-02 13:18:29,530 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f2.marisa...
+2026-10-02 13:18:29,531 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f2.meta.json...
+2026-10-02 13:18:29,531 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:18:29,533 [INFO]: Quadgram models built for fold 3 in 9.6s
+2026-10-02 13:18:30,680 [INFO]: Extracted 955127 train words for fold 3 HE neural training
+2026-10-02 13:18:30,681 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 955127 words ...
+2026-10-02 13:18:39,477 [INFO]: [he Epoch 1/4] Loss: 2.2521 (Elapsed: 7.7s)
+2026-10-02 13:18:47,116 [INFO]: [he Epoch 2/4] Loss: 2.1461 (Elapsed: 15.3s)
+2026-10-02 13:18:54,717 [INFO]: [he Epoch 3/4] Loss: 2.1296 (Elapsed: 22.9s)
+2026-10-02 13:19:02,509 [INFO]: [he Epoch 4/4] Loss: 2.1216 (Elapsed: 30.7s)
+2026-10-02 13:19:02,548 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f2.npz (159.2 KB)
+2026-10-02 13:19:02,548 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f2.meta.json
+2026-10-02 13:19:03,380 [INFO]: Extracted 928095 train words for fold 3 EN shadow neural training
+2026-10-02 13:19:03,380 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 928095 words ...
+2026-10-02 13:19:12,501 [INFO]: [en Epoch 1/4] Loss: 1.8901 (Elapsed: 8.2s)
+2026-10-02 13:19:20,738 [INFO]: [en Epoch 2/4] Loss: 1.7477 (Elapsed: 16.4s)
+2026-10-02 13:19:28,902 [INFO]: [en Epoch 3/4] Loss: 1.7282 (Elapsed: 24.6s)
+2026-10-02 13:19:37,107 [INFO]: [en Epoch 4/4] Loss: 1.7192 (Elapsed: 32.8s)
+2026-10-02 13:19:37,146 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f2.npz (158.5 KB)
+2026-10-02 13:19:37,146 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f2.meta.json
+2026-10-02 13:19:37,146 [INFO]: Neural models trained for fold 3 in 67.6s
+
+2026-10-02 13:20:12,259 [INFO]: Fold 3 Results (delta=3.00):
+2026-10-02 13:20:12,259 [INFO]:   Quadgram: FP/1k=0.346, FN/1k=3.066, Latency=5.2 (med=4, p95=9), Switched=99.5%, Rec=68
+2026-10-02 13:20:12,259 [INFO]:   Neural:   FP/1k=0.703, FN/1k=1.820, Latency=4.0 (med=3, p95=7), Switched=99.7%, Rec=140
+2026-10-02 13:20:47,345 [INFO]: Fold 3 Results (delta=4.00):
+2026-10-02 13:20:47,345 [INFO]:   Quadgram: FP/1k=0.113, FN/1k=3.138, Latency=5.6 (med=5, p95=10), Switched=99.4%, Rec=21
+2026-10-02 13:20:47,345 [INFO]:   Neural:   FP/1k=0.446, FN/1k=1.892, Latency=4.3 (med=4, p95=8), Switched=99.6%, Rec=90
+2026-10-02 13:21:22,121 [INFO]: Fold 3 Results (delta=5.00):
+2026-10-02 13:21:22,121 [INFO]:   Quadgram: FP/1k=0.052, FN/1k=3.319, Latency=6.0 (med=5, p95=11), Switched=99.1%, Rec=10
+2026-10-02 13:21:22,122 [INFO]:   Neural:   FP/1k=0.309, FN/1k=1.989, Latency=4.6 (med=4, p95=8), Switched=99.5%, Rec=59
+2026-10-02 13:21:56,875 [INFO]: Fold 3 Results (delta=6.00):
+2026-10-02 13:21:56,875 [INFO]:   Quadgram: FP/1k=0.020, FN/1k=3.528, Latency=6.5 (med=6, p95=12), Switched=98.8%, Rec=3
+2026-10-02 13:21:56,875 [INFO]:   Neural:   FP/1k=0.197, FN/1k=2.105, Latency=4.9 (med=4, p95=9), Switched=99.4%, Rec=38
+2026-10-02 13:22:31,696 [INFO]: Fold 3 Results (delta=8.00):
+2026-10-02 13:22:31,696 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=3.966, Latency=7.6 (med=7, p95=13), Switched=98.1%, Rec=2
+2026-10-02 13:22:31,696 [INFO]:   Neural:   FP/1k=0.064, FN/1k=2.314, Latency=5.7 (med=5, p95=11), Switched=99.0%, Rec=11
+2026-10-02 13:23:06,257 [INFO]: Fold 3 Results (delta=10.00):
+2026-10-02 13:23:06,257 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=4.568, Latency=8.6 (med=8, p95=15), Switched=97.2%, Rec=0
+2026-10-02 13:23:06,257 [INFO]:   Neural:   FP/1k=0.048, FN/1k=2.628, Latency=6.6 (med=6, p95=12), Switched=98.5%, Rec=8
+2026-10-02 13:23:41,297 [INFO]: Fold 3 Results (delta=12.00):
+2026-10-02 13:23:41,297 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=5.412, Latency=9.7 (med=9, p95=16), Switched=96.1%, Rec=0
+2026-10-02 13:23:41,297 [INFO]:   Neural:   FP/1k=0.040, FN/1k=3.074, Latency=7.4 (med=7, p95=13), Switched=98.0%, Rec=6
+2026-10-02 13:24:16,205 [INFO]: Fold 3 Results (delta=14.00):
+2026-10-02 13:24:16,205 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=6.389, Latency=10.8 (med=10, p95=18), Switched=94.9%, Rec=0
+2026-10-02 13:24:16,205 [INFO]:   Neural:   FP/1k=0.028, FN/1k=3.632, Latency=8.2 (med=8, p95=14), Switched=97.3%, Rec=5
+2026-10-02 13:24:50,672 [INFO]: Fold 3 Results (delta=17.00):
+2026-10-02 13:24:50,672 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=8.526, Latency=12.5 (med=12, p95=20), Switched=92.4%, Rec=0
+2026-10-02 13:24:50,672 [INFO]:   Neural:   FP/1k=0.008, FN/1k=4.834, Latency=9.5 (med=9, p95=16), Switched=95.6%, Rec=2
+2026-10-02 13:25:25,840 [INFO]: Fold 3 Results (delta=20.00):
+2026-10-02 13:25:25,840 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=10.519, Latency=14.1 (med=13, p95=22), Switched=90.4%, Rec=0
+2026-10-02 13:25:25,840 [INFO]:   Neural:   FP/1k=0.004, FN/1k=6.079, Latency=10.7 (med=10, p95=18), Switched=93.9%, Rec=1
+2026-10-02 13:25:25,854 [INFO]: ============================================================
+2026-10-02 13:25:25,854 [INFO]: STARTING FOLD 4/5 for HE
+2026-10-02 13:25:25,854 [INFO]: ============================================================
+2026-10-02 13:25:25,864 [INFO]: Fold 4: 38537 train lines, 9634 test lines (Zero overlap)
+2026-10-02 13:25:25,864 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 13:25:31,001 [INFO]: Pruned quadgrams at count<=2: 107,440 -> 57,644 keys
+2026-10-02 13:25:31,005 [INFO]: Packing 57644 quads, 21552 tris, 1664 bis...
+2026-10-02 13:25:31,018 [INFO]: Building RecordTrie with 80860 total entries...
+2026-10-02 13:25:31,056 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f3.marisa...
+2026-10-02 13:25:31,057 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f3.meta.json...
+2026-10-02 13:25:31,057 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:25:31,063 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:25:35,529 [INFO]: Pruned quadgrams at count<=2: 69,687 -> 34,782 keys
+2026-10-02 13:25:35,532 [INFO]: Packing 34782 quads, 17983 tris, 1852 bis...
+2026-10-02 13:25:35,538 [INFO]: Building RecordTrie with 54617 total entries...
+2026-10-02 13:25:35,563 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f3.marisa...
+2026-10-02 13:25:35,563 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f3.meta.json...
+2026-10-02 13:25:35,564 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:25:35,565 [INFO]: Quadgram models built for fold 4 in 9.7s
+2026-10-02 13:25:36,702 [INFO]: Extracted 954275 train words for fold 4 HE neural training
+2026-10-02 13:25:36,702 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 954275 words ...
+2026-10-02 13:25:45,617 [INFO]: [he Epoch 1/4] Loss: 2.2571 (Elapsed: 7.7s)
+2026-10-02 13:25:53,252 [INFO]: [he Epoch 2/4] Loss: 2.1489 (Elapsed: 15.3s)
+2026-10-02 13:26:01,021 [INFO]: [he Epoch 3/4] Loss: 2.1311 (Elapsed: 23.1s)
+2026-10-02 13:26:08,742 [INFO]: [he Epoch 4/4] Loss: 2.1222 (Elapsed: 30.8s)
+2026-10-02 13:26:08,781 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f3.npz (159.3 KB)
+2026-10-02 13:26:08,781 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f3.meta.json
+2026-10-02 13:26:09,617 [INFO]: Extracted 937953 train words for fold 4 EN shadow neural training
+2026-10-02 13:26:09,617 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 937953 words ...
+2026-10-02 13:26:18,967 [INFO]: [en Epoch 1/4] Loss: 1.8861 (Elapsed: 8.4s)
+2026-10-02 13:26:27,301 [INFO]: [en Epoch 2/4] Loss: 1.7504 (Elapsed: 16.7s)
+2026-10-02 13:26:35,618 [INFO]: [en Epoch 3/4] Loss: 1.7311 (Elapsed: 25.0s)
+2026-10-02 13:26:43,871 [INFO]: [en Epoch 4/4] Loss: 1.7219 (Elapsed: 33.3s)
+2026-10-02 13:26:43,909 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f3.npz (158.5 KB)
+2026-10-02 13:26:43,910 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f3.meta.json
+2026-10-02 13:26:43,910 [INFO]: Neural models trained for fold 4 in 68.3s
+
+2026-10-02 13:27:18,820 [INFO]: Fold 4 Results (delta=3.00):
+2026-10-02 13:27:18,820 [INFO]:   Quadgram: FP/1k=0.308, FN/1k=1.965, Latency=5.2 (med=4, p95=9), Switched=99.5%, Rec=61
+2026-10-02 13:27:18,820 [INFO]:   Neural:   FP/1k=0.536, FN/1k=1.497, Latency=4.0 (med=3, p95=7), Switched=99.8%, Rec=111
+2026-10-02 13:27:53,969 [INFO]: Fold 4 Results (delta=4.00):
+2026-10-02 13:27:53,969 [INFO]:   Quadgram: FP/1k=0.144, FN/1k=2.089, Latency=5.6 (med=5, p95=10), Switched=99.3%, Rec=28
+2026-10-02 13:27:53,969 [INFO]:   Neural:   FP/1k=0.248, FN/1k=1.521, Latency=4.3 (med=4, p95=8), Switched=99.7%, Rec=48
+2026-10-02 13:28:29,214 [INFO]: Fold 4 Results (delta=5.00):
+2026-10-02 13:28:29,214 [INFO]:   Quadgram: FP/1k=0.060, FN/1k=2.233, Latency=6.0 (med=5, p95=11), Switched=99.1%, Rec=10
+2026-10-02 13:28:29,214 [INFO]:   Neural:   FP/1k=0.148, FN/1k=1.597, Latency=4.6 (med=4, p95=8), Switched=99.6%, Rec=24
+2026-10-02 13:29:04,606 [INFO]: Fold 4 Results (delta=6.00):
+2026-10-02 13:29:04,606 [INFO]:   Quadgram: FP/1k=0.044, FN/1k=2.401, Latency=6.5 (med=6, p95=12), Switched=98.8%, Rec=8
+2026-10-02 13:29:04,606 [INFO]:   Neural:   FP/1k=0.084, FN/1k=1.701, Latency=4.9 (med=4, p95=9), Switched=99.4%, Rec=12
+2026-10-02 13:29:39,381 [INFO]: Fold 4 Results (delta=8.00):
+2026-10-02 13:29:39,381 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=2.889, Latency=7.6 (med=7, p95=13), Switched=98.0%, Rec=0
+2026-10-02 13:29:39,381 [INFO]:   Neural:   FP/1k=0.044, FN/1k=2.061, Latency=5.7 (med=5, p95=10), Switched=99.0%, Rec=5
+2026-10-02 13:30:14,860 [INFO]: Fold 4 Results (delta=10.00):
+2026-10-02 13:30:14,860 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=5.314, Latency=8.8 (med=8, p95=15), Switched=97.2%, Rec=0
+2026-10-02 13:30:14,860 [INFO]:   Neural:   FP/1k=0.028, FN/1k=2.353, Latency=6.6 (med=6, p95=12), Switched=98.6%, Rec=4
+2026-10-02 13:30:49,976 [INFO]: Fold 4 Results (delta=12.00):
+2026-10-02 13:30:49,976 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=6.158, Latency=9.9 (med=9, p95=16), Switched=96.2%, Rec=0
+2026-10-02 13:30:49,976 [INFO]:   Neural:   FP/1k=0.008, FN/1k=2.933, Latency=7.3 (med=7, p95=13), Switched=98.0%, Rec=1
+2026-10-02 13:31:25,054 [INFO]: Fold 4 Results (delta=14.00):
+2026-10-02 13:31:25,054 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=7.319, Latency=11.1 (med=10, p95=18), Switched=95.0%, Rec=0
+2026-10-02 13:31:25,054 [INFO]:   Neural:   FP/1k=0.004, FN/1k=3.693, Latency=8.2 (med=8, p95=14), Switched=97.0%, Rec=0
+2026-10-02 13:32:00,066 [INFO]: Fold 4 Results (delta=17.00):
+2026-10-02 13:32:00,066 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=9.327, Latency=12.7 (med=12, p95=20), Switched=92.6%, Rec=0
+2026-10-02 13:32:00,066 [INFO]:   Neural:   FP/1k=0.004, FN/1k=4.490, Latency=9.4 (med=9, p95=16), Switched=95.8%, Rec=0
+2026-10-02 13:32:35,112 [INFO]: Fold 4 Results (delta=20.00):
+2026-10-02 13:32:35,112 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=11.244, Latency=14.2 (med=13, p95=22), Switched=90.6%, Rec=0
+2026-10-02 13:32:35,112 [INFO]:   Neural:   FP/1k=0.004, FN/1k=5.698, Latency=10.5 (med=10, p95=17), Switched=94.3%, Rec=0
+2026-10-02 13:32:35,128 [INFO]: ============================================================
+2026-10-02 13:32:35,128 [INFO]: STARTING FOLD 5/5 for HE
+2026-10-02 13:32:35,128 [INFO]: ============================================================
+2026-10-02 13:32:35,138 [INFO]: Fold 5: 38537 train lines, 9634 test lines (Zero overlap)
+2026-10-02 13:32:35,138 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 13:32:40,290 [INFO]: Pruned quadgrams at count<=2: 107,611 -> 57,659 keys
+2026-10-02 13:32:40,293 [INFO]: Packing 57659 quads, 21590 tris, 1662 bis...
+2026-10-02 13:32:40,304 [INFO]: Building RecordTrie with 80911 total entries...
+2026-10-02 13:32:40,342 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f4.marisa...
+2026-10-02 13:32:40,342 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_he_f4.meta.json...
+2026-10-02 13:32:40,343 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:32:40,349 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:32:44,750 [INFO]: Pruned quadgrams at count<=2: 69,523 -> 34,546 keys
+2026-10-02 13:32:44,752 [INFO]: Packing 34546 quads, 17970 tris, 1839 bis...
+2026-10-02 13:32:44,758 [INFO]: Building RecordTrie with 54355 total entries...
+2026-10-02 13:32:44,782 [INFO]: Saving trie to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f4.marisa...
+2026-10-02 13:32:44,782 [INFO]: Saving metadata to /tmp/switchlang_kfold_he_7bg9ofj2/quad_en_f4.meta.json...
+2026-10-02 13:32:44,782 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:32:44,784 [INFO]: Quadgram models built for fold 5 in 9.6s
+2026-10-02 13:32:45,920 [INFO]: Extracted 953542 train words for fold 5 HE neural training
+2026-10-02 13:32:45,920 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 953542 words ...
+2026-10-02 13:32:54,849 [INFO]: [he Epoch 1/4] Loss: 2.2542 (Elapsed: 7.8s)
+2026-10-02 13:33:02,567 [INFO]: [he Epoch 2/4] Loss: 2.1473 (Elapsed: 15.5s)
+2026-10-02 13:33:10,263 [INFO]: [he Epoch 3/4] Loss: 2.1305 (Elapsed: 23.2s)
+2026-10-02 13:33:17,951 [INFO]: [he Epoch 4/4] Loss: 2.1223 (Elapsed: 30.9s)
+2026-10-02 13:33:17,989 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f4.npz (159.2 KB)
+2026-10-02 13:33:17,990 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_he_f4.meta.json
+2026-10-02 13:33:18,823 [INFO]: Extracted 931384 train words for fold 5 EN shadow neural training
+2026-10-02 13:33:18,823 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 931384 words ...
+2026-10-02 13:33:28,036 [INFO]: [en Epoch 1/4] Loss: 1.8917 (Elapsed: 8.1s)
+2026-10-02 13:33:36,222 [INFO]: [en Epoch 2/4] Loss: 1.7525 (Elapsed: 16.3s)
+2026-10-02 13:33:44,482 [INFO]: [en Epoch 3/4] Loss: 1.7318 (Elapsed: 24.5s)
+2026-10-02 13:33:52,705 [INFO]: [en Epoch 4/4] Loss: 1.7213 (Elapsed: 32.8s)
+2026-10-02 13:33:52,744 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f4.npz (158.6 KB)
+2026-10-02 13:33:52,744 [INFO]: Saved metadata: /tmp/switchlang_kfold_he_7bg9ofj2/neural_en_f4.meta.json
+2026-10-02 13:33:52,744 [INFO]: Neural models trained for fold 5 in 68.0s
+
+2026-10-02 13:34:27,742 [INFO]: Fold 5 Results (delta=3.00):
+2026-10-02 13:34:27,742 [INFO]:   Quadgram: FP/1k=0.347, FN/1k=1.814, Latency=5.2 (med=4, p95=9), Switched=99.5%, Rec=72
+2026-10-02 13:34:27,742 [INFO]:   Neural:   FP/1k=0.606, FN/1k=2.125, Latency=4.1 (med=3, p95=8), Switched=99.7%, Rec=119
+2026-10-02 13:35:02,788 [INFO]: Fold 5 Results (delta=4.00):
+2026-10-02 13:35:02,788 [INFO]:   Quadgram: FP/1k=0.132, FN/1k=1.949, Latency=5.6 (med=5, p95=10), Switched=99.3%, Rec=24
+2026-10-02 13:35:02,788 [INFO]:   Neural:   FP/1k=0.327, FN/1k=2.224, Latency=4.3 (med=4, p95=8), Switched=99.6%, Rec=62
+2026-10-02 13:35:38,155 [INFO]: Fold 5 Results (delta=5.00):
+2026-10-02 13:35:38,155 [INFO]:   Quadgram: FP/1k=0.052, FN/1k=2.232, Latency=6.0 (med=5, p95=11), Switched=98.9%, Rec=9
+2026-10-02 13:35:38,155 [INFO]:   Neural:   FP/1k=0.191, FN/1k=2.316, Latency=4.6 (med=4, p95=9), Switched=99.5%, Rec=36
+2026-10-02 13:36:13,185 [INFO]: Fold 5 Results (delta=6.00):
+2026-10-02 13:36:13,185 [INFO]:   Quadgram: FP/1k=0.024, FN/1k=2.396, Latency=6.5 (med=6, p95=12), Switched=98.5%, Rec=3
+2026-10-02 13:36:13,185 [INFO]:   Neural:   FP/1k=0.084, FN/1k=2.468, Latency=4.9 (med=4, p95=9), Switched=99.2%, Rec=13
+2026-10-02 13:36:48,219 [INFO]: Fold 5 Results (delta=8.00):
+2026-10-02 13:36:48,220 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=2.878, Latency=7.6 (med=7, p95=13), Switched=97.8%, Rec=0
+2026-10-02 13:36:48,220 [INFO]:   Neural:   FP/1k=0.032, FN/1k=2.759, Latency=5.6 (med=5, p95=10), Switched=98.8%, Rec=5
+2026-10-02 13:37:23,465 [INFO]: Fold 5 Results (delta=10.00):
+2026-10-02 13:37:23,465 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.504, Latency=8.6 (med=8, p95=15), Switched=96.9%, Rec=0
+2026-10-02 13:37:23,465 [INFO]:   Neural:   FP/1k=0.012, FN/1k=3.038, Latency=6.4 (med=6, p95=12), Switched=98.4%, Rec=1
+2026-10-02 13:37:58,454 [INFO]: Fold 5 Results (delta=12.00):
+2026-10-02 13:37:58,455 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=4.640, Latency=9.8 (med=9, p95=16), Switched=95.6%, Rec=0
+2026-10-02 13:37:58,455 [INFO]:   Neural:   FP/1k=0.008, FN/1k=3.508, Latency=7.3 (med=7, p95=13), Switched=97.7%, Rec=1
+2026-10-02 13:38:33,569 [INFO]: Fold 5 Results (delta=14.00):
+2026-10-02 13:38:33,569 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=6.079, Latency=11.0 (med=10, p95=18), Switched=94.4%, Rec=0
+2026-10-02 13:38:33,569 [INFO]:   Neural:   FP/1k=0.008, FN/1k=4.501, Latency=8.1 (med=8, p95=14), Switched=96.9%, Rec=1
+2026-10-02 13:39:08,335 [INFO]: Fold 5 Results (delta=17.00):
+2026-10-02 13:39:08,335 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=8.335, Latency=12.6 (med=12, p95=20), Switched=92.0%, Rec=0
+2026-10-02 13:39:08,335 [INFO]:   Neural:   FP/1k=0.008, FN/1k=5.529, Latency=9.3 (med=9, p95=16), Switched=95.6%, Rec=1
+2026-10-02 13:39:43,141 [INFO]: Fold 5 Results (delta=20.00):
+2026-10-02 13:39:43,141 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=10.320, Latency=14.2 (med=13, p95=22), Switched=89.8%, Rec=0
+2026-10-02 13:39:43,141 [INFO]:   Neural:   FP/1k=0.008, FN/1k=6.829, Latency=10.5 (med=10, p95=17), Switched=94.0%, Rec=1
+2026-10-02 13:39:44,722 [INFO]: Running 5-fold Cross-Validation for EN on 31913 unique lines (mode=standard, K=2, symmetric=True)...
+2026-10-02 13:39:44,722 [INFO]: ============================================================
+2026-10-02 13:39:44,722 [INFO]: STARTING FOLD 1/5 for EN
+2026-10-02 13:39:44,722 [INFO]: ============================================================
+2026-10-02 13:39:44,727 [INFO]: Fold 1: 25530 train lines, 6383 test lines (Zero overlap)
+2026-10-02 13:39:44,727 [INFO]: Building models using 11 processes...
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 3, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.368   0.460  +0.092 |   2.953   2.085  -29.4% |     4   3 |   5.2   4.0 |     9   8 |  76  92 | 99.5% 99.7%
+2      9,634  250,460 |   0.335   0.699  +0.363 |   1.988   2.447  +23.1% |     4   3 |   5.1   4.1 |     9   8 |  63 137 | 99.3% 99.7%
+3      9,634  248,881 |   0.346   0.703  +0.358 |   3.066   1.820  -40.6% |     4   3 |   5.2   4.0 |     9   7 |  68 140 | 99.5% 99.7%
+4      9,634  249,909 |   0.308   0.536  +0.228 |   1.965   1.497  -23.8% |     4   3 |   5.2   4.0 |     9   7 |  61 111 | 99.5% 99.8%
+5      9,634  250,860 |   0.347   0.606  +0.259 |   1.814   2.125  +17.1% |     4   3 |   5.2   4.1 |     9   8 |  72 119 | 99.5% 99.7%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.341   0.601  +0.260 |   2.357   1.995  -15.4% |     4   3 |   5.2   4.0 |     9   8 | 68.0 119.8 | 99.5% 99.7%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 4, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.148   0.236  +0.088 |   3.073   2.089  -32.0% |     5   4 |   5.6   4.2 |    10   8 |  33  47 | 99.4% 99.7%
+2      9,634  250,460 |   0.140   0.547  +0.407 |   2.268   2.515  +10.9% |     5   4 |   5.6   4.3 |    10   8 |  21 106 | 99.2% 99.6%
+3      9,634  248,881 |   0.113   0.446  +0.333 |   3.138   1.892  -39.7% |     5   4 |   5.6   4.3 |    10   8 |  21  90 | 99.4% 99.6%
+4      9,634  249,909 |   0.144   0.248  +0.104 |   2.089   1.521  -27.2% |     5   4 |   5.6   4.3 |    10   8 |  28  48 | 99.3% 99.7%
+5      9,634  250,860 |   0.132   0.327  +0.195 |   1.949   2.224  +14.1% |     5   4 |   5.6   4.3 |    10   8 |  24  62 | 99.3% 99.6%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.135   0.361  +0.226 |   2.503   2.048  -18.2% |     5   4 |   5.6   4.3 |    10   8 | 25.4 70.6 | 99.3% 99.7%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 5, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.080   0.124  +0.044 |   3.257   2.105  -35.4% |     5   4 |   6.0   4.5 |    11   8 |  18  24 | 99.0% 99.6%
+2      9,634  250,460 |   0.068   0.395  +0.327 |   2.495   2.587   +3.7% |     5   4 |   6.0   4.6 |    11   9 |  10  75 | 98.8% 99.5%
+3      9,634  248,881 |   0.052   0.309  +0.257 |   3.319   1.989  -40.1% |     5   4 |   6.0   4.6 |    11   8 |  10  59 | 99.1% 99.5%
+4      9,634  249,909 |   0.060   0.148  +0.088 |   2.233   1.597  -28.5% |     5   4 |   6.0   4.6 |    11   8 |  10  24 | 99.1% 99.6%
+5      9,634  250,860 |   0.052   0.191  +0.140 |   2.232   2.316   +3.7% |     5   4 |   6.0   4.6 |    11   9 |   9  36 | 98.9% 99.5%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.062   0.234  +0.171 |   2.707   2.119  -21.7% |     5   4 |   6.0   4.6 |    11   8 | 11.4 43.6 | 99.0% 99.5%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 6, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.028   0.060  +0.032 |   3.441   2.133  -38.0% |     6   4 |   6.5   4.8 |    12   9 |   6  10 | 98.8% 99.5%
+2      9,634  250,460 |   0.032   0.331  +0.299 |   2.691   2.747   +2.1% |     5   4 |   6.5   5.0 |    12   9 |   3  65 | 98.5% 99.3%
+3      9,634  248,881 |   0.020   0.197  +0.177 |   3.528   2.105  -40.3% |     6   4 |   6.5   4.9 |    12   9 |   3  38 | 98.8% 99.4%
+4      9,634  249,909 |   0.044   0.084  +0.040 |   2.401   1.701  -29.2% |     6   4 |   6.5   4.9 |    12   9 |   8  12 | 98.8% 99.4%
+5      9,634  250,860 |   0.024   0.084  +0.060 |   2.396   2.468   +3.0% |     6   4 |   6.5   4.9 |    12   9 |   3  13 | 98.5% 99.2%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.030   0.151  +0.122 |   2.891   2.231  -22.9% |     6   4 |   6.5   4.9 |    12   9 | 4.6 27.6 | 98.7% 99.4%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 8, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.008   0.036  +0.028 |   4.114   2.425  -41.1% |     7   5 |   7.6   5.6 |    13  10 |   2   7 | 97.9% 99.0%
+2      9,634  250,460 |   0.016   0.303  +0.287 |   3.230   3.014   -6.7% |     7   5 |   7.6   5.7 |    13  10 |   1  57 | 97.7% 98.9%
+3      9,634  248,881 |   0.008   0.064  +0.056 |   3.966   2.314  -41.6% |     7   5 |   7.6   5.7 |    13  11 |   2  11 | 98.1% 99.0%
+4      9,634  249,909 |   0.000   0.044  +0.044 |   2.889   2.061  -28.7% |     7   5 |   7.6   5.7 |    13  10 |   0   5 | 98.0% 99.0%
+5      9,634  250,860 |   0.000   0.032  +0.032 |   2.878   2.759   -4.2% |     7   5 |   7.6   5.6 |    13  10 |   0   5 | 97.8% 98.8%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.006   0.096  +0.090 |   3.415   2.515  -26.4% |     7   5 |   7.6   5.7 |    13  10 | 1.0 17.0 | 97.9% 98.9%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 10, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.008   0.020  +0.012 |   4.970   2.829  -43.1% |     8   6 |   8.6   6.3 |    15  11 |   2   4 | 96.9% 98.4%
+2      9,634  250,460 |   0.012   0.279  +0.268 |   3.889   3.290  -15.4% |     8   6 |   8.6   6.5 |    15  12 |   1  53 | 96.8% 98.5%
+3      9,634  248,881 |   0.000   0.048  +0.048 |   4.568   2.628  -42.5% |     8   6 |   8.6   6.6 |    15  12 |   0   8 | 97.2% 98.5%
+4      9,634  249,909 |   0.000   0.028  +0.028 |   5.314   2.353  -55.7% |     8   6 |   8.8   6.6 |    15  12 |   0   4 | 97.2% 98.6%
+5      9,634  250,860 |   0.000   0.012  +0.012 |   3.504   3.038  -13.3% |     8   6 |   8.6   6.4 |    15  12 |   0   1 | 96.9% 98.4%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.004   0.078  +0.074 |   4.449   2.827  -36.4% |     8   6 |   8.7   6.5 |    15  12 | 0.6 14.0 | 97.0% 98.5%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 12, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.000   0.012  +0.012 |   5.634   3.481  -38.2% |     9   7 |   9.8   7.2 |    16  13 |   0   3 | 96.0% 97.7%
+2      9,634  250,460 |   0.008   0.268  +0.260 |   4.823   3.793  -21.4% |     9   7 |   9.7   7.3 |    16  13 |   1  51 | 95.6% 98.0%
+3      9,634  248,881 |   0.000   0.040  +0.040 |   5.412   3.074  -43.2% |     9   7 |   9.7   7.4 |    16  13 |   0   6 | 96.1% 98.0%
+4      9,634  249,909 |   0.000   0.008  +0.008 |   6.158   2.933  -52.4% |     9   7 |   9.9   7.3 |    16  13 |   0   1 | 96.2% 98.0%
+5      9,634  250,860 |   0.000   0.008  +0.008 |   4.640   3.508  -24.4% |     9   7 |   9.8   7.3 |    16  13 |   0   1 | 95.6% 97.7%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.002   0.067  +0.066 |   5.334   3.358  -37.0% |     9   7 |   9.8   7.3 |    16  13 | 0.2 12.4 | 95.9% 97.9%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 14, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.000   0.008  +0.008 |   6.687   3.998  -40.2% |    10   7 |  10.9   8.0 |    18  14 |   0   2 | 94.6% 97.0%
+2      9,634  250,460 |   0.008   0.208  +0.200 |   5.813   4.532  -22.0% |    10   8 |  10.9   8.1 |    18  14 |   1  16 | 94.4% 96.9%
+3      9,634  248,881 |   0.000   0.028  +0.028 |   6.389   3.632  -43.1% |    10   8 |  10.8   8.2 |    18  14 |   0   5 | 94.9% 97.3%
+4      9,634  249,909 |   0.000   0.004  +0.004 |   7.319   3.693  -49.5% |    10   8 |  11.1   8.2 |    18  14 |   0   0 | 95.0% 97.0%
+5      9,634  250,860 |   0.000   0.008  +0.008 |   6.079   4.501  -26.0% |    10   8 |  11.0   8.1 |    18  14 |   0   1 | 94.4% 96.9%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.002   0.051  +0.050 |   6.457   4.071  -37.0% |    10   8 |  10.9   8.1 |    18  14 | 0.2 4.8 | 94.7% 97.0%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 17, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.000   0.004  +0.004 |   8.915   4.998  -43.9% |    12   9 |  12.5   9.2 |    20  15 |   0   1 | 92.1% 95.7%
+2      9,634  250,460 |   0.008   0.084  +0.076 |   8.169   5.498  -32.7% |    12   9 |  12.5   9.3 |    20  16 |   1   4 | 91.7% 95.7%
+3      9,634  248,881 |   0.000   0.008  +0.008 |   8.526   4.834  -43.3% |    12   9 |  12.5   9.5 |    20  16 |   0   2 | 92.4% 95.6%
+4      9,634  249,909 |   0.000   0.004  +0.004 |   9.327   4.490  -51.9% |    12   9 |  12.7   9.4 |    20  16 |   0   0 | 92.6% 95.8%
+5      9,634  250,860 |   0.000   0.008  +0.008 |   8.335   5.529  -33.7% |    12   9 |  12.6   9.3 |    20  16 |   0   1 | 92.0% 95.6%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.002   0.022  +0.020 |   8.655   5.070  -41.4% |    12   9 |  12.5   9.3 |    20  16 | 0.2 1.6 | 92.2% 95.7%
+===================================================================================================================
+
+
+===================================================================================================================
+ HE K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 20, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      9,635  249,905 |   0.000   0.004  +0.004 |  10.764   6.266  -41.8% |    13  10 |  14.1  10.4 |    22  17 |   0   1 | 90.1% 94.1%
+2      9,634  250,460 |   0.008   0.012  +0.004 |   9.958   6.544  -34.3% |    13  10 |  14.0  10.5 |    22  18 |   1   2 | 89.9% 94.2%
+3      9,634  248,881 |   0.000   0.004  +0.004 |  10.519   6.079  -42.2% |    13  10 |  14.1  10.7 |    22  18 |   0   1 | 90.4% 93.9%
+4      9,634  249,909 |   0.000   0.004  +0.004 |  11.244   5.698  -49.3% |    13  10 |  14.2  10.5 |    22  17 |   0   0 | 90.6% 94.3%
+5      9,634  250,860 |   0.000   0.008  +0.008 |  10.320   6.829  -33.8% |    13  10 |  14.2  10.5 |    22  17 |   0   1 | 89.8% 94.0%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   9,634  250,003 |   0.002   0.006  +0.005 |  10.561   6.283  -40.5% |    13  10 |  14.1  10.5 |    22  17 | 0.2 1.0 | 90.2% 94.1%
+===================================================================================================================
+
+  Progress: 1/1 chunks merged...2026-10-02 13:39:49,176 [INFO]: Pruned quadgrams at count<=2: 69,487 -> 34,565 keys
+2026-10-02 13:39:49,178 [INFO]: Packing 34565 quads, 17989 tris, 1864 bis...
+2026-10-02 13:39:49,190 [INFO]: Building RecordTrie with 54418 total entries...
+2026-10-02 13:39:49,215 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f0.marisa...
+2026-10-02 13:39:49,215 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f0.meta.json...
+2026-10-02 13:39:49,215 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:39:49,222 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:39:54,389 [INFO]: Pruned quadgrams at count<=2: 107,183 -> 57,549 keys
+2026-10-02 13:39:54,391 [INFO]: Packing 57549 quads, 21587 tris, 1665 bis...
+2026-10-02 13:39:54,401 [INFO]: Building RecordTrie with 80801 total entries...
+2026-10-02 13:39:54,442 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f0.marisa...
+2026-10-02 13:39:54,443 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f0.meta.json...
+2026-10-02 13:39:54,443 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:39:54,448 [INFO]: Quadgram models built for fold 1 in 9.7s
+2026-10-02 13:39:55,252 [INFO]: Extracted 927815 train words for fold 1 EN neural training
+2026-10-02 13:39:55,253 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 927815 words ...
+2026-10-02 13:40:04,573 [INFO]: [en Epoch 1/4] Loss: 1.8926 (Elapsed: 8.2s)
+2026-10-02 13:40:12,772 [INFO]: [en Epoch 2/4] Loss: 1.7541 (Elapsed: 16.4s)
+2026-10-02 13:40:21,000 [INFO]: [en Epoch 3/4] Loss: 1.7337 (Elapsed: 24.6s)
+2026-10-02 13:40:29,293 [INFO]: [en Epoch 4/4] Loss: 1.7237 (Elapsed: 32.9s)
+2026-10-02 13:40:29,333 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f0.npz (158.6 KB)
+2026-10-02 13:40:29,333 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f0.meta.json
+2026-10-02 13:40:30,460 [INFO]: Extracted 954463 train words for fold 1 HE shadow neural training
+2026-10-02 13:40:30,460 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 954463 words ...
+2026-10-02 13:40:39,286 [INFO]: [he Epoch 1/4] Loss: 2.2472 (Elapsed: 7.7s)
+2026-10-02 13:40:47,033 [INFO]: [he Epoch 2/4] Loss: 2.1446 (Elapsed: 15.4s)
+2026-10-02 13:40:54,874 [INFO]: [he Epoch 3/4] Loss: 2.1290 (Elapsed: 23.3s)
+2026-10-02 13:41:02,626 [INFO]: [he Epoch 4/4] Loss: 2.1209 (Elapsed: 31.0s)
+2026-10-02 13:41:02,665 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f0.npz (159.1 KB)
+2026-10-02 13:41:02,665 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f0.meta.json
+2026-10-02 13:41:02,665 [INFO]: Neural models trained for fold 1 in 68.2s
+
+2026-10-02 13:41:40,702 [INFO]: Fold 1 Results (delta=3.00):
+2026-10-02 13:41:40,702 [INFO]:   Quadgram: FP/1k=0.550, FN/1k=0.993, Latency=5.4 (med=4, p95=11), Switched=99.4%, Rec=117
+2026-10-02 13:41:40,702 [INFO]:   Neural:   FP/1k=1.449, FN/1k=1.853, Latency=4.4 (med=3, p95=9), Switched=99.7%, Rec=288
+2026-10-02 13:42:17,838 [INFO]: Fold 1 Results (delta=4.00):
+2026-10-02 13:42:17,838 [INFO]:   Quadgram: FP/1k=0.314, FN/1k=1.080, Latency=5.7 (med=5, p95=11), Switched=99.3%, Rec=64
+2026-10-02 13:42:17,838 [INFO]:   Neural:   FP/1k=1.056, FN/1k=1.888, Latency=4.6 (med=4, p95=9), Switched=99.7%, Rec=195
+2026-10-02 13:42:55,604 [INFO]: Fold 1 Results (delta=5.00):
+2026-10-02 13:42:55,604 [INFO]:   Quadgram: FP/1k=0.220, FN/1k=1.217, Latency=6.0 (med=5, p95=12), Switched=99.1%, Rec=45
+2026-10-02 13:42:55,604 [INFO]:   Neural:   FP/1k=0.750, FN/1k=1.920, Latency=4.7 (med=4, p95=10), Switched=99.6%, Rec=124
+2026-10-02 13:43:33,600 [INFO]: Fold 1 Results (delta=6.00):
+2026-10-02 13:43:33,600 [INFO]:   Quadgram: FP/1k=0.130, FN/1k=1.331, Latency=6.4 (med=5, p95=13), Switched=98.9%, Rec=24
+2026-10-02 13:43:33,600 [INFO]:   Neural:   FP/1k=0.616, FN/1k=1.931, Latency=5.0 (med=4, p95=10), Switched=99.5%, Rec=93
+2026-10-02 13:44:11,322 [INFO]: Fold 1 Results (delta=8.00):
+2026-10-02 13:44:11,322 [INFO]:   Quadgram: FP/1k=0.039, FN/1k=1.747, Latency=7.3 (med=6, p95=15), Switched=98.4%, Rec=6
+2026-10-02 13:44:11,322 [INFO]:   Neural:   FP/1k=0.393, FN/1k=2.041, Latency=5.6 (med=5, p95=11), Switched=99.4%, Rec=49
+2026-10-02 13:44:49,007 [INFO]: Fold 1 Results (delta=10.00):
+2026-10-02 13:44:49,007 [INFO]:   Quadgram: FP/1k=0.016, FN/1k=1.876, Latency=8.1 (med=7, p95=16), Switched=98.2%, Rec=1
+2026-10-02 13:44:49,007 [INFO]:   Neural:   FP/1k=0.314, FN/1k=2.167, Latency=6.1 (med=5, p95=12), Switched=99.2%, Rec=33
+2026-10-02 13:45:26,824 [INFO]: Fold 1 Results (delta=12.00):
+2026-10-02 13:45:26,824 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=2.112, Latency=9.4 (med=8, p95=18), Switched=97.9%, Rec=1
+2026-10-02 13:45:26,824 [INFO]:   Neural:   FP/1k=0.267, FN/1k=2.324, Latency=7.1 (med=6, p95=13), Switched=99.0%, Rec=25
+2026-10-02 13:46:04,609 [INFO]: Fold 1 Results (delta=14.00):
+2026-10-02 13:46:04,609 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=2.457, Latency=10.5 (med=9, p95=19), Switched=97.4%, Rec=1
+2026-10-02 13:46:04,609 [INFO]:   Neural:   FP/1k=0.232, FN/1k=2.446, Latency=7.8 (med=7, p95=15), Switched=98.8%, Rec=21
+2026-10-02 13:46:42,344 [INFO]: Fold 1 Results (delta=17.00):
+2026-10-02 13:46:42,344 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.066, Latency=12.0 (med=11, p95=22), Switched=96.6%, Rec=0
+2026-10-02 13:46:42,344 [INFO]:   Neural:   FP/1k=0.114, FN/1k=2.693, Latency=8.9 (med=8, p95=16), Switched=98.5%, Rec=10
+2026-10-02 13:47:20,345 [INFO]: Fold 1 Results (delta=20.00):
+2026-10-02 13:47:20,345 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.643, Latency=13.5 (med=12, p95=24), Switched=96.0%, Rec=0
+2026-10-02 13:47:20,345 [INFO]:   Neural:   FP/1k=0.027, FN/1k=3.058, Latency=9.9 (med=9, p95=18), Switched=97.9%, Rec=1
+2026-10-02 13:47:20,358 [INFO]: ============================================================
+2026-10-02 13:47:20,358 [INFO]: STARTING FOLD 2/5 for EN
+2026-10-02 13:47:20,358 [INFO]: ============================================================
+2026-10-02 13:47:20,365 [INFO]: Fold 2: 25530 train lines, 6383 test lines (Zero overlap)
+2026-10-02 13:47:20,365 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 13:47:24,797 [INFO]: Pruned quadgrams at count<=2: 69,870 -> 34,794 keys
+2026-10-02 13:47:24,799 [INFO]: Packing 34794 quads, 18023 tris, 1860 bis...
+2026-10-02 13:47:24,809 [INFO]: Building RecordTrie with 54677 total entries...
+2026-10-02 13:47:24,834 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f1.marisa...
+2026-10-02 13:47:24,834 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f1.meta.json...
+2026-10-02 13:47:24,834 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 13:47:24,841 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 13:47:29,945 [INFO]: Pruned quadgrams at count<=2: 107,220 -> 57,497 keys
+2026-10-02 13:47:29,948 [INFO]: Packing 57497 quads, 21587 tris, 1668 bis...
+2026-10-02 13:47:29,959 [INFO]: Building RecordTrie with 80752 total entries...
+2026-10-02 13:47:29,998 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f1.marisa...
+2026-10-02 13:47:29,998 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f1.meta.json...
+2026-10-02 13:47:29,998 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 13:47:30,001 [INFO]: Quadgram models built for fold 2 in 9.6s
+2026-10-02 13:47:30,829 [INFO]: Extracted 935693 train words for fold 2 EN neural training
+2026-10-02 13:47:30,829 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 935693 words ...
+2026-10-02 13:47:40,103 [INFO]: [en Epoch 1/4] Loss: 1.8854 (Elapsed: 8.3s)
+2026-10-02 13:47:48,391 [INFO]: [en Epoch 2/4] Loss: 1.7510 (Elapsed: 16.5s)
+2026-10-02 13:47:56,683 [INFO]: [en Epoch 3/4] Loss: 1.7320 (Elapsed: 24.8s)
+2026-10-02 13:48:04,876 [INFO]: [en Epoch 4/4] Loss: 1.7222 (Elapsed: 33.0s)
+2026-10-02 13:48:04,912 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f1.npz (158.5 KB)
+2026-10-02 13:48:04,913 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f1.meta.json
+2026-10-02 13:48:06,049 [INFO]: Extracted 953993 train words for fold 2 HE shadow neural training
+2026-10-02 13:48:06,049 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 953993 words ...
+2026-10-02 13:48:14,983 [INFO]: [he Epoch 1/4] Loss: 2.2518 (Elapsed: 7.8s)
+2026-10-02 13:48:22,832 [INFO]: [he Epoch 2/4] Loss: 2.1483 (Elapsed: 15.6s)
+2026-10-02 13:48:30,609 [INFO]: [he Epoch 3/4] Loss: 2.1320 (Elapsed: 23.4s)
+2026-10-02 13:48:38,262 [INFO]: [he Epoch 4/4] Loss: 2.1239 (Elapsed: 31.1s)
+2026-10-02 13:48:38,302 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f1.npz (159.2 KB)
+2026-10-02 13:48:38,302 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f1.meta.json
+2026-10-02 13:48:38,302 [INFO]: Neural models trained for fold 2 in 68.3s
+
+2026-10-02 13:49:15,166 [INFO]: Fold 2 Results (delta=3.00):
+2026-10-02 13:49:15,166 [INFO]:   Quadgram: FP/1k=0.544, FN/1k=1.246, Latency=5.3 (med=4, p95=10), Switched=99.7%, Rec=127
+2026-10-02 13:49:15,166 [INFO]:   Neural:   FP/1k=1.331, FN/1k=1.242, Latency=4.4 (med=3, p95=9), Switched=99.8%, Rec=277
+2026-10-02 13:49:51,321 [INFO]: Fold 2 Results (delta=4.00):
+2026-10-02 13:49:51,321 [INFO]:   Quadgram: FP/1k=0.308, FN/1k=1.359, Latency=5.6 (med=5, p95=11), Switched=99.5%, Rec=70
+2026-10-02 13:49:51,321 [INFO]:   Neural:   FP/1k=0.958, FN/1k=1.286, Latency=4.5 (med=4, p95=9), Switched=99.7%, Rec=193
+2026-10-02 13:50:27,464 [INFO]: Fold 2 Results (delta=5.00):
+2026-10-02 13:50:27,465 [INFO]:   Quadgram: FP/1k=0.170, FN/1k=1.517, Latency=6.0 (med=5, p95=12), Switched=99.3%, Rec=37
+2026-10-02 13:50:27,465 [INFO]:   Neural:   FP/1k=0.698, FN/1k=1.327, Latency=4.7 (med=4, p95=9), Switched=99.6%, Rec=134
+2026-10-02 13:51:03,362 [INFO]: Fold 2 Results (delta=6.00):
+2026-10-02 13:51:03,362 [INFO]:   Quadgram: FP/1k=0.110, FN/1k=1.659, Latency=6.3 (med=5, p95=13), Switched=99.2%, Rec=23
+2026-10-02 13:51:03,362 [INFO]:   Neural:   FP/1k=0.479, FN/1k=1.323, Latency=5.0 (med=4, p95=10), Switched=99.6%, Rec=87
+2026-10-02 13:51:39,507 [INFO]: Fold 2 Results (delta=8.00):
+2026-10-02 13:51:39,507 [INFO]:   Quadgram: FP/1k=0.032, FN/1k=1.887, Latency=7.2 (med=6, p95=14), Switched=98.8%, Rec=6
+2026-10-02 13:51:39,507 [INFO]:   Neural:   FP/1k=0.316, FN/1k=1.453, Latency=5.5 (med=5, p95=11), Switched=99.4%, Rec=49
+2026-10-02 13:52:15,814 [INFO]: Fold 2 Results (delta=10.00):
+2026-10-02 13:52:15,814 [INFO]:   Quadgram: FP/1k=0.020, FN/1k=2.195, Latency=8.0 (med=7, p95=16), Switched=98.4%, Rec=4
+2026-10-02 13:52:15,814 [INFO]:   Neural:   FP/1k=0.219, FN/1k=1.517, Latency=6.1 (med=5, p95=12), Switched=99.3%, Rec=30
+2026-10-02 13:52:51,817 [INFO]: Fold 2 Results (delta=12.00):
+2026-10-02 13:52:51,817 [INFO]:   Quadgram: FP/1k=0.012, FN/1k=2.605, Latency=9.3 (med=8, p95=17), Switched=98.0%, Rec=2
+2026-10-02 13:52:51,817 [INFO]:   Neural:   FP/1k=0.174, FN/1k=1.733, Latency=7.1 (med=6, p95=13), Switched=99.1%, Rec=26
+2026-10-02 13:53:27,893 [INFO]: Fold 2 Results (delta=14.00):
+2026-10-02 13:53:27,893 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=2.954, Latency=10.4 (med=9, p95=19), Switched=97.7%, Rec=1
+2026-10-02 13:53:27,893 [INFO]:   Neural:   FP/1k=0.118, FN/1k=1.923, Latency=7.8 (med=7, p95=14), Switched=98.8%, Rec=20
+2026-10-02 14:04:42,842 [INFO]: Fold 2 Results (delta=17.00):
+2026-10-02 14:04:42,842 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.575, Latency=11.8 (med=10, p95=21), Switched=97.0%, Rec=0
+2026-10-02 14:04:42,842 [INFO]:   Neural:   FP/1k=0.041, FN/1k=2.195, Latency=8.9 (med=8, p95=16), Switched=98.6%, Rec=6
+2026-10-02 14:05:19,762 [INFO]: Fold 2 Results (delta=20.00):
+2026-10-02 14:05:19,762 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=4.236, Latency=13.4 (med=12, p95=24), Switched=96.3%, Rec=0
+2026-10-02 14:05:19,762 [INFO]:   Neural:   FP/1k=0.012, FN/1k=2.633, Latency=9.9 (med=9, p95=18), Switched=98.0%, Rec=3
+2026-10-02 14:05:19,777 [INFO]: ============================================================
+2026-10-02 14:05:19,778 [INFO]: STARTING FOLD 3/5 for EN
+2026-10-02 14:05:19,778 [INFO]: ============================================================
+2026-10-02 14:05:19,786 [INFO]: Fold 3: 25530 train lines, 6383 test lines (Zero overlap)
+2026-10-02 14:05:19,786 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 14:05:24,296 [INFO]: Pruned quadgrams at count<=2: 69,473 -> 34,596 keys
+2026-10-02 14:05:24,298 [INFO]: Packing 34596 quads, 17988 tris, 1855 bis...
+2026-10-02 14:05:24,307 [INFO]: Building RecordTrie with 54439 total entries...
+2026-10-02 14:05:24,332 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f2.marisa...
+2026-10-02 14:05:24,332 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f2.meta.json...
+2026-10-02 14:05:24,332 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 14:05:24,340 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 14:05:29,732 [INFO]: Pruned quadgrams at count<=2: 107,122 -> 57,536 keys
+2026-10-02 14:05:29,736 [INFO]: Packing 57536 quads, 21578 tris, 1673 bis...
+2026-10-02 14:05:29,748 [INFO]: Building RecordTrie with 80787 total entries...
+2026-10-02 14:05:29,788 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f2.marisa...
+2026-10-02 14:05:29,788 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f2.meta.json...
+2026-10-02 14:05:29,789 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 14:05:29,793 [INFO]: Quadgram models built for fold 3 in 10.0s
+2026-10-02 14:05:30,615 [INFO]: Extracted 928095 train words for fold 3 EN neural training
+2026-10-02 14:05:30,616 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 928095 words ...
+2026-10-02 14:05:39,850 [INFO]: [en Epoch 1/4] Loss: 1.8860 (Elapsed: 8.2s)
+2026-10-02 14:05:48,254 [INFO]: [en Epoch 2/4] Loss: 1.7502 (Elapsed: 16.6s)
+2026-10-02 14:05:56,599 [INFO]: [en Epoch 3/4] Loss: 1.7309 (Elapsed: 25.0s)
+2026-10-02 14:06:04,750 [INFO]: [en Epoch 4/4] Loss: 1.7208 (Elapsed: 33.1s)
+2026-10-02 14:06:04,789 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f2.npz (158.6 KB)
+2026-10-02 14:06:04,789 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f2.meta.json
+2026-10-02 14:06:05,921 [INFO]: Extracted 955127 train words for fold 3 HE shadow neural training
+2026-10-02 14:06:05,921 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 955127 words ...
+2026-10-02 14:06:15,023 [INFO]: [he Epoch 1/4] Loss: 2.2552 (Elapsed: 7.8s)
+2026-10-02 14:06:22,890 [INFO]: [he Epoch 2/4] Loss: 2.1476 (Elapsed: 15.6s)
+2026-10-02 14:06:30,782 [INFO]: [he Epoch 3/4] Loss: 2.1304 (Elapsed: 23.5s)
+2026-10-02 14:06:38,709 [INFO]: [he Epoch 4/4] Loss: 2.1228 (Elapsed: 31.5s)
+2026-10-02 14:06:38,746 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f2.npz (159.2 KB)
+2026-10-02 14:06:38,746 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f2.meta.json
+2026-10-02 14:06:38,746 [INFO]: Neural models trained for fold 3 in 69.0s
+
+2026-10-02 14:07:16,295 [INFO]: Fold 3 Results (delta=3.00):
+2026-10-02 14:07:16,295 [INFO]:   Quadgram: FP/1k=0.586, FN/1k=1.294, Latency=5.4 (med=4, p95=10), Switched=99.4%, Rec=132
+2026-10-02 14:07:16,295 [INFO]:   Neural:   FP/1k=1.313, FN/1k=1.070, Latency=4.3 (med=3, p95=9), Switched=99.7%, Rec=275
+2026-10-02 14:07:53,830 [INFO]: Fold 3 Results (delta=4.00):
+2026-10-02 14:07:53,830 [INFO]:   Quadgram: FP/1k=0.330, FN/1k=1.357, Latency=5.7 (med=5, p95=11), Switched=99.3%, Rec=70
+2026-10-02 14:07:53,830 [INFO]:   Neural:   FP/1k=0.967, FN/1k=1.089, Latency=4.4 (med=4, p95=9), Switched=99.7%, Rec=195
+2026-10-02 14:08:31,487 [INFO]: Fold 3 Results (delta=5.00):
+2026-10-02 14:08:31,488 [INFO]:   Quadgram: FP/1k=0.173, FN/1k=1.471, Latency=6.0 (med=5, p95=12), Switched=99.2%, Rec=39
+2026-10-02 14:08:31,488 [INFO]:   Neural:   FP/1k=0.720, FN/1k=1.097, Latency=4.7 (med=4, p95=9), Switched=99.6%, Rec=140
+2026-10-02 14:09:10,049 [INFO]: Fold 3 Results (delta=6.00):
+2026-10-02 14:09:10,049 [INFO]:   Quadgram: FP/1k=0.087, FN/1k=1.577, Latency=6.4 (med=5, p95=12), Switched=99.0%, Rec=19
+2026-10-02 14:09:10,049 [INFO]:   Neural:   FP/1k=0.554, FN/1k=1.140, Latency=4.9 (med=4, p95=10), Switched=99.5%, Rec=102
+2026-10-02 14:09:47,793 [INFO]: Fold 3 Results (delta=8.00):
+2026-10-02 14:09:47,793 [INFO]:   Quadgram: FP/1k=0.031, FN/1k=2.006, Latency=7.2 (med=6, p95=14), Switched=98.5%, Rec=7
+2026-10-02 14:09:47,793 [INFO]:   Neural:   FP/1k=0.299, FN/1k=1.361, Latency=5.5 (med=5, p95=11), Switched=99.4%, Rec=45
+2026-10-02 14:10:25,900 [INFO]: Fold 3 Results (delta=10.00):
+2026-10-02 14:10:25,900 [INFO]:   Quadgram: FP/1k=0.012, FN/1k=2.265, Latency=8.1 (med=7, p95=16), Switched=98.1%, Rec=2
+2026-10-02 14:10:25,900 [INFO]:   Neural:   FP/1k=0.208, FN/1k=1.439, Latency=6.3 (med=5, p95=12), Switched=99.2%, Rec=25
+2026-10-02 14:11:04,896 [INFO]: Fold 3 Results (delta=12.00):
+2026-10-02 14:11:04,896 [INFO]:   Quadgram: FP/1k=0.012, FN/1k=2.501, Latency=9.3 (med=8, p95=18), Switched=97.8%, Rec=2
+2026-10-02 14:11:04,896 [INFO]:   Neural:   FP/1k=0.130, FN/1k=1.675, Latency=7.1 (med=6, p95=13), Switched=99.0%, Rec=17
+2026-10-02 14:11:42,971 [INFO]: Fold 3 Results (delta=14.00):
+2026-10-02 14:11:42,971 [INFO]:   Quadgram: FP/1k=0.004, FN/1k=2.902, Latency=10.4 (med=9, p95=19), Switched=97.3%, Rec=1
+2026-10-02 14:11:42,971 [INFO]:   Neural:   FP/1k=0.106, FN/1k=1.880, Latency=7.9 (med=7, p95=14), Switched=98.7%, Rec=12
+2026-10-02 14:12:20,838 [INFO]: Fold 3 Results (delta=17.00):
+2026-10-02 14:12:20,838 [INFO]:   Quadgram: FP/1k=0.004, FN/1k=3.382, Latency=11.8 (med=11, p95=21), Switched=96.6%, Rec=1
+2026-10-02 14:12:20,838 [INFO]:   Neural:   FP/1k=0.075, FN/1k=2.261, Latency=8.9 (med=8, p95=16), Switched=98.3%, Rec=9
+2026-10-02 14:12:58,472 [INFO]: Fold 3 Results (delta=20.00):
+2026-10-02 14:12:58,472 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.897, Latency=13.3 (med=12, p95=23), Switched=95.9%, Rec=0
+2026-10-02 14:12:58,472 [INFO]:   Neural:   FP/1k=0.020, FN/1k=2.584, Latency=9.9 (med=9, p95=17), Switched=97.9%, Rec=4
+2026-10-02 14:12:58,488 [INFO]: ============================================================
+2026-10-02 14:12:58,488 [INFO]: STARTING FOLD 4/5 for EN
+2026-10-02 14:12:58,488 [INFO]: ============================================================
+2026-10-02 14:12:58,495 [INFO]: Fold 4: 25531 train lines, 6382 test lines (Zero overlap)
+2026-10-02 14:12:58,495 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 14:13:02,967 [INFO]: Pruned quadgrams at count<=2: 69,687 -> 34,782 keys
+2026-10-02 14:13:02,969 [INFO]: Packing 34782 quads, 17983 tris, 1852 bis...
+2026-10-02 14:13:02,980 [INFO]: Building RecordTrie with 54617 total entries...
+2026-10-02 14:13:03,005 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f3.marisa...
+2026-10-02 14:13:03,005 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f3.meta.json...
+2026-10-02 14:13:03,005 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 14:13:03,013 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 14:13:08,153 [INFO]: Pruned quadgrams at count<=2: 107,440 -> 57,644 keys
+2026-10-02 14:13:08,157 [INFO]: Packing 57644 quads, 21552 tris, 1664 bis...
+2026-10-02 14:13:08,168 [INFO]: Building RecordTrie with 80860 total entries...
+2026-10-02 14:13:08,209 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f3.marisa...
+2026-10-02 14:13:08,209 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f3.meta.json...
+2026-10-02 14:13:08,210 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 14:13:08,215 [INFO]: Quadgram models built for fold 4 in 9.7s
+2026-10-02 14:13:09,030 [INFO]: Extracted 937953 train words for fold 4 EN neural training
+2026-10-02 14:13:09,030 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 937953 words ...
+2026-10-02 14:13:18,367 [INFO]: [en Epoch 1/4] Loss: 1.8820 (Elapsed: 8.3s)
+2026-10-02 14:13:26,665 [INFO]: [en Epoch 2/4] Loss: 1.7481 (Elapsed: 16.6s)
+2026-10-02 14:13:34,942 [INFO]: [en Epoch 3/4] Loss: 1.7286 (Elapsed: 24.9s)
+2026-10-02 14:13:43,311 [INFO]: [en Epoch 4/4] Loss: 1.7200 (Elapsed: 33.2s)
+2026-10-02 14:13:43,352 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f3.npz (158.5 KB)
+2026-10-02 14:13:43,352 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f3.meta.json
+2026-10-02 14:13:44,490 [INFO]: Extracted 954275 train words for fold 4 HE shadow neural training
+2026-10-02 14:13:44,490 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 954275 words ...
+2026-10-02 14:13:53,353 [INFO]: [he Epoch 1/4] Loss: 2.2558 (Elapsed: 7.7s)
+2026-10-02 14:14:01,199 [INFO]: [he Epoch 2/4] Loss: 2.1473 (Elapsed: 15.5s)
+2026-10-02 14:14:09,041 [INFO]: [he Epoch 3/4] Loss: 2.1308 (Elapsed: 23.4s)
+2026-10-02 14:14:16,932 [INFO]: [he Epoch 4/4] Loss: 2.1224 (Elapsed: 31.2s)
+2026-10-02 14:14:16,972 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f3.npz (159.3 KB)
+2026-10-02 14:14:16,972 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f3.meta.json
+2026-10-02 14:14:16,972 [INFO]: Neural models trained for fold 4 in 68.8s
+
+2026-10-02 14:14:53,384 [INFO]: Fold 4 Results (delta=3.00):
+2026-10-02 14:14:53,384 [INFO]:   Quadgram: FP/1k=0.505, FN/1k=1.424, Latency=5.3 (med=4, p95=10), Switched=99.5%, Rec=105
+2026-10-02 14:14:53,384 [INFO]:   Neural:   FP/1k=1.518, FN/1k=2.597, Latency=4.4 (med=3, p95=9), Switched=99.8%, Rec=310
+2026-10-02 14:15:30,729 [INFO]: Fold 4 Results (delta=4.00):
+2026-10-02 14:15:30,729 [INFO]:   Quadgram: FP/1k=0.263, FN/1k=1.510, Latency=5.6 (med=5, p95=11), Switched=99.5%, Rec=57
+2026-10-02 14:15:30,729 [INFO]:   Neural:   FP/1k=1.058, FN/1k=2.580, Latency=4.5 (med=4, p95=9), Switched=99.8%, Rec=202
+2026-10-02 14:16:06,591 [INFO]: Fold 4 Results (delta=5.00):
+2026-10-02 14:16:06,591 [INFO]:   Quadgram: FP/1k=0.168, FN/1k=1.715, Latency=5.9 (med=5, p95=12), Switched=99.2%, Rec=37
+2026-10-02 14:16:06,591 [INFO]:   Neural:   FP/1k=0.738, FN/1k=2.601, Latency=4.7 (med=4, p95=9), Switched=99.7%, Rec=131
+2026-10-02 14:16:42,405 [INFO]: Fold 4 Results (delta=6.00):
+2026-10-02 14:16:42,405 [INFO]:   Quadgram: FP/1k=0.103, FN/1k=1.793, Latency=6.3 (med=5, p95=13), Switched=99.1%, Rec=24
+2026-10-02 14:16:42,405 [INFO]:   Neural:   FP/1k=0.513, FN/1k=2.634, Latency=4.9 (med=4, p95=10), Switched=99.6%, Rec=79
+2026-10-02 14:17:18,710 [INFO]: Fold 4 Results (delta=8.00):
+2026-10-02 14:17:18,711 [INFO]:   Quadgram: FP/1k=0.033, FN/1k=2.150, Latency=7.2 (med=6, p95=14), Switched=98.6%, Rec=7
+2026-10-02 14:17:18,711 [INFO]:   Neural:   FP/1k=0.324, FN/1k=2.732, Latency=5.4 (med=5, p95=11), Switched=99.5%, Rec=38
+2026-10-02 14:17:54,864 [INFO]: Fold 4 Results (delta=10.00):
+2026-10-02 14:17:54,864 [INFO]:   Quadgram: FP/1k=0.016, FN/1k=2.420, Latency=8.1 (med=7, p95=16), Switched=98.3%, Rec=4
+2026-10-02 14:17:54,864 [INFO]:   Neural:   FP/1k=0.275, FN/1k=2.876, Latency=6.1 (med=5, p95=12), Switched=99.2%, Rec=28
+2026-10-02 14:18:31,893 [INFO]: Fold 4 Results (delta=12.00):
+2026-10-02 14:18:31,893 [INFO]:   Quadgram: FP/1k=0.004, FN/1k=2.687, Latency=9.3 (med=8, p95=18), Switched=98.0%, Rec=1
+2026-10-02 14:18:31,893 [INFO]:   Neural:   FP/1k=0.230, FN/1k=2.958, Latency=7.1 (med=6, p95=13), Switched=99.1%, Rec=19
+2026-10-02 14:19:09,063 [INFO]: Fold 4 Results (delta=14.00):
+2026-10-02 14:19:09,063 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.163, Latency=10.5 (med=9, p95=19), Switched=97.4%, Rec=0
+2026-10-02 14:19:09,063 [INFO]:   Neural:   FP/1k=0.168, FN/1k=3.089, Latency=7.8 (med=7, p95=14), Switched=98.9%, Rec=12
+2026-10-02 14:19:45,750 [INFO]: Fold 4 Results (delta=17.00):
+2026-10-02 14:19:45,750 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.668, Latency=11.9 (med=11, p95=22), Switched=96.7%, Rec=0
+2026-10-02 14:19:45,750 [INFO]:   Neural:   FP/1k=0.090, FN/1k=3.356, Latency=8.8 (med=8, p95=16), Switched=98.6%, Rec=3
+2026-10-02 14:20:23,220 [INFO]: Fold 4 Results (delta=20.00):
+2026-10-02 14:20:23,220 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=4.402, Latency=13.5 (med=12, p95=24), Switched=95.9%, Rec=0
+2026-10-02 14:20:23,220 [INFO]:   Neural:   FP/1k=0.016, FN/1k=3.869, Latency=9.8 (med=9, p95=17), Switched=98.0%, Rec=1
+2026-10-02 14:20:23,233 [INFO]: ============================================================
+2026-10-02 14:20:23,233 [INFO]: STARTING FOLD 5/5 for EN
+2026-10-02 14:20:23,233 [INFO]: ============================================================
+2026-10-02 14:20:23,240 [INFO]: Fold 5: 25531 train lines, 6382 test lines (Zero overlap)
+2026-10-02 14:20:23,240 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 14:20:27,718 [INFO]: Pruned quadgrams at count<=2: 69,523 -> 34,546 keys
+2026-10-02 14:20:27,720 [INFO]: Packing 34546 quads, 17970 tris, 1839 bis...
+2026-10-02 14:20:27,726 [INFO]: Building RecordTrie with 54355 total entries...
+2026-10-02 14:20:27,750 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f4.marisa...
+2026-10-02 14:20:27,750 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_en_f4.meta.json...
+2026-10-02 14:20:27,750 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 14:20:27,757 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 14:20:32,929 [INFO]: Pruned quadgrams at count<=2: 107,611 -> 57,659 keys
+2026-10-02 14:20:32,933 [INFO]: Packing 57659 quads, 21590 tris, 1662 bis...
+2026-10-02 14:20:32,942 [INFO]: Building RecordTrie with 80911 total entries...
+2026-10-02 14:20:32,984 [INFO]: Saving trie to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f4.marisa...
+2026-10-02 14:20:32,984 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_1qslwhdn/quad_he_f4.meta.json...
+2026-10-02 14:20:32,984 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 14:20:32,988 [INFO]: Quadgram models built for fold 5 in 9.7s
+2026-10-02 14:20:33,822 [INFO]: Extracted 931384 train words for fold 5 EN neural training
+2026-10-02 14:20:33,823 [INFO]: Training en CharGRU (vocab_size=46, emb=32, hidden=96, drop=0.05, lr=0.0040) on 931384 words ...
+2026-10-02 14:20:43,252 [INFO]: [en Epoch 1/4] Loss: 1.8851 (Elapsed: 8.4s)
+2026-10-02 14:20:51,659 [INFO]: [en Epoch 2/4] Loss: 1.7504 (Elapsed: 16.8s)
+2026-10-02 14:20:59,935 [INFO]: [en Epoch 3/4] Loss: 1.7314 (Elapsed: 25.1s)
+2026-10-02 14:21:08,292 [INFO]: [en Epoch 4/4] Loss: 1.7220 (Elapsed: 33.4s)
+2026-10-02 14:21:08,331 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f4.npz (158.6 KB)
+2026-10-02 14:21:08,331 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_en_f4.meta.json
+2026-10-02 14:21:09,456 [INFO]: Extracted 953542 train words for fold 5 HE shadow neural training
+2026-10-02 14:21:09,456 [INFO]: Training he CharGRU (vocab_size=47, emb=32, hidden=96, drop=0.05, lr=0.0040) on 953542 words ...
+2026-10-02 14:21:18,851 [INFO]: [he Epoch 1/4] Loss: 2.2545 (Elapsed: 8.0s)
+2026-10-02 14:21:26,664 [INFO]: [he Epoch 2/4] Loss: 2.1491 (Elapsed: 15.8s)
+2026-10-02 14:21:34,629 [INFO]: [he Epoch 3/4] Loss: 2.1326 (Elapsed: 23.8s)
+2026-10-02 14:21:42,607 [INFO]: [he Epoch 4/4] Loss: 2.1244 (Elapsed: 31.8s)
+2026-10-02 14:21:42,647 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f4.npz (159.3 KB)
+2026-10-02 14:21:42,647 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_1qslwhdn/neural_he_f4.meta.json
+2026-10-02 14:21:42,647 [INFO]: Neural models trained for fold 5 in 69.7s
+
+2026-10-02 14:22:20,203 [INFO]: Fold 5 Results (delta=3.00):
+2026-10-02 14:22:20,203 [INFO]:   Quadgram: FP/1k=0.514, FN/1k=1.296, Latency=5.3 (med=4, p95=10), Switched=99.6%, Rec=110
+2026-10-02 14:22:20,203 [INFO]:   Neural:   FP/1k=1.392, FN/1k=1.898, Latency=4.3 (med=3, p95=9), Switched=99.7%, Rec=289
+2026-10-02 14:22:59,289 [INFO]: Fold 5 Results (delta=4.00):
+2026-10-02 14:22:59,289 [INFO]:   Quadgram: FP/1k=0.327, FN/1k=1.320, Latency=5.6 (med=5, p95=11), Switched=99.6%, Rec=68
+2026-10-02 14:22:59,289 [INFO]:   Neural:   FP/1k=0.949, FN/1k=1.890, Latency=4.4 (med=3, p95=9), Switched=99.7%, Rec=189
+2026-10-02 14:23:39,836 [INFO]: Fold 5 Results (delta=5.00):
+2026-10-02 14:23:39,836 [INFO]:   Quadgram: FP/1k=0.191, FN/1k=1.488, Latency=5.9 (med=5, p95=12), Switched=99.4%, Rec=38
+2026-10-02 14:23:39,836 [INFO]:   Neural:   FP/1k=0.690, FN/1k=1.902, Latency=4.6 (med=4, p95=9), Switched=99.7%, Rec=126
+2026-10-02 14:24:20,852 [INFO]: Fold 5 Results (delta=6.00):
+2026-10-02 14:24:20,852 [INFO]:   Quadgram: FP/1k=0.120, FN/1k=1.631, Latency=6.3 (med=5, p95=13), Switched=99.2%, Rec=22
+2026-10-02 14:24:20,852 [INFO]:   Neural:   FP/1k=0.483, FN/1k=1.930, Latency=4.9 (med=4, p95=10), Switched=99.6%, Rec=82
+2026-10-02 14:25:01,531 [INFO]: Fold 5 Results (delta=8.00):
+2026-10-02 14:25:01,531 [INFO]:   Quadgram: FP/1k=0.032, FN/1k=1.846, Latency=7.2 (med=6, p95=14), Switched=98.9%, Rec=6
+2026-10-02 14:25:01,531 [INFO]:   Neural:   FP/1k=0.299, FN/1k=2.002, Latency=5.4 (med=4, p95=11), Switched=99.5%, Rec=44
+2026-10-02 14:25:42,106 [INFO]: Fold 5 Results (delta=10.00):
+2026-10-02 14:25:42,106 [INFO]:   Quadgram: FP/1k=0.008, FN/1k=2.070, Latency=8.0 (med=7, p95=16), Switched=98.5%, Rec=1
+2026-10-02 14:25:42,106 [INFO]:   Neural:   FP/1k=0.195, FN/1k=2.074, Latency=6.0 (med=5, p95=12), Switched=99.4%, Rec=22
+2026-10-02 14:26:24,395 [INFO]: Fold 5 Results (delta=12.00):
+2026-10-02 14:26:24,395 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=2.369, Latency=9.3 (med=8, p95=17), Switched=98.2%, Rec=0
+2026-10-02 14:26:24,395 [INFO]:   Neural:   FP/1k=0.152, FN/1k=2.181, Latency=6.9 (med=6, p95=13), Switched=99.2%, Rec=22
+2026-10-02 14:27:03,012 [INFO]: Fold 5 Results (delta=14.00):
+2026-10-02 14:27:03,012 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=2.931, Latency=10.5 (med=9, p95=19), Switched=97.5%, Rec=0
+2026-10-02 14:27:03,012 [INFO]:   Neural:   FP/1k=0.132, FN/1k=2.341, Latency=7.6 (med=7, p95=14), Switched=99.0%, Rec=18
+2026-10-02 14:27:47,739 [INFO]: Fold 5 Results (delta=17.00):
+2026-10-02 14:27:47,739 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=3.478, Latency=11.9 (med=11, p95=22), Switched=96.9%, Rec=0
+2026-10-02 14:27:47,739 [INFO]:   Neural:   FP/1k=0.040, FN/1k=2.576, Latency=8.6 (med=8, p95=16), Switched=98.7%, Rec=6
+2026-10-02 14:29:00,538 [INFO]: Fold 5 Results (delta=20.00):
+2026-10-02 14:29:00,538 [INFO]:   Quadgram: FP/1k=0.000, FN/1k=4.303, Latency=13.4 (med=12, p95=23), Switched=96.2%, Rec=0
+2026-10-02 14:29:00,538 [INFO]:   Neural:   FP/1k=0.012, FN/1k=2.923, Latency=9.6 (med=9, p95=17), Switched=98.2%, Rec=3
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 3, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.550   1.449  +0.899 |   0.993   1.853  +86.6% |     4   3 |   5.4   4.4 |    11   9 | 117 288 | 99.4% 99.7%
+2      6,383  246,464 |   0.544   1.331  +0.787 |   1.246   1.242   -0.3% |     4   3 |   5.3   4.4 |    10   9 | 127 277 | 99.7% 99.8%
+3      6,383  254,298 |   0.586   1.313  +0.727 |   1.294   1.070  -17.3% |     4   3 |   5.4   4.3 |    10   9 | 132 275 | 99.4% 99.7%
+4      6,382  243,760 |   0.505   1.518  +1.013 |   1.424   2.597  +82.4% |     4   3 |   5.3   4.4 |    10   9 | 105 310 | 99.5% 99.8%
+5      6,382  250,745 |   0.514   1.392  +0.877 |   1.296   1.898  +46.5% |     4   3 |   5.3   4.3 |    10   9 | 110 289 | 99.6% 99.7%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.540   1.400  +0.861 |   1.250   1.732  +38.5% |     4   3 |   5.3   4.3 |    10   9 | 118.2 287.8 | 99.5% 99.8%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 4, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.314   1.056  +0.742 |   1.080   1.888  +74.9% |     5   4 |   5.7   4.6 |    11   9 |  64 195 | 99.3% 99.7%
+2      6,383  246,464 |   0.308   0.958  +0.649 |   1.359   1.286   -5.4% |     5   4 |   5.6   4.5 |    11   9 |  70 193 | 99.5% 99.7%
+3      6,383  254,298 |   0.330   0.967  +0.637 |   1.357   1.089  -19.7% |     5   4 |   5.7   4.4 |    11   9 |  70 195 | 99.3% 99.7%
+4      6,382  243,760 |   0.263   1.058  +0.796 |   1.510   2.580  +70.9% |     5   4 |   5.6   4.5 |    11   9 |  57 202 | 99.5% 99.8%
+5      6,382  250,745 |   0.327   0.949  +0.622 |   1.320   1.890  +43.2% |     5   3 |   5.6   4.4 |    11   9 |  68 189 | 99.6% 99.7%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.308   0.998  +0.689 |   1.325   1.747  +31.8% |     5   4 |   5.6   4.5 |    11   9 | 65.8 194.8 | 99.4% 99.7%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 5, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.220   0.750  +0.530 |   1.217   1.920  +57.7% |     5   4 |   6.0   4.7 |    12  10 |  45 124 | 99.1% 99.6%
+2      6,383  246,464 |   0.170   0.698  +0.527 |   1.517   1.327  -12.6% |     5   4 |   6.0   4.7 |    12   9 |  37 134 | 99.3% 99.6%
+3      6,383  254,298 |   0.173   0.720  +0.547 |   1.471   1.097  -25.4% |     5   4 |   6.0   4.7 |    12   9 |  39 140 | 99.2% 99.6%
+4      6,382  243,760 |   0.168   0.738  +0.570 |   1.715   2.601  +51.7% |     5   4 |   5.9   4.7 |    12   9 |  37 131 | 99.2% 99.7%
+5      6,382  250,745 |   0.191   0.690  +0.499 |   1.488   1.902  +27.9% |     5   4 |   5.9   4.6 |    12   9 |  38 126 | 99.4% 99.7%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.185   0.719  +0.535 |   1.481   1.769  +19.4% |     5   4 |   6.0   4.7 |    12   9 | 39.2 131.0 | 99.2% 99.6%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 6, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.130   0.616  +0.487 |   1.331   1.931  +45.1% |     5   4 |   6.4   5.0 |    13  10 |  24  93 | 98.9% 99.5%
+2      6,383  246,464 |   0.110   0.479  +0.369 |   1.659   1.323  -20.3% |     5   4 |   6.3   5.0 |    13  10 |  23  87 | 99.2% 99.6%
+3      6,383  254,298 |   0.087   0.554  +0.468 |   1.577   1.140  -27.7% |     5   4 |   6.4   4.9 |    12  10 |  19 102 | 99.0% 99.5%
+4      6,382  243,760 |   0.103   0.513  +0.410 |   1.793   2.634  +46.9% |     5   4 |   6.3   4.9 |    13  10 |  24  79 | 99.1% 99.6%
+5      6,382  250,745 |   0.120   0.483  +0.363 |   1.631   1.930  +18.3% |     5   4 |   6.3   4.9 |    13  10 |  22  82 | 99.2% 99.6%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.110   0.529  +0.419 |   1.598   1.792  +12.1% |     5   4 |   6.3   4.9 |    13  10 | 22.4 88.6 | 99.1% 99.6%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 8, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.039   0.393  +0.353 |   1.747   2.041  +16.9% |     6   5 |   7.3   5.6 |    15  11 |   6  49 | 98.4% 99.4%
+2      6,383  246,464 |   0.032   0.316  +0.284 |   1.887   1.453  -23.0% |     6   5 |   7.2   5.5 |    14  11 |   6  49 | 98.8% 99.4%
+3      6,383  254,298 |   0.031   0.299  +0.267 |   2.006   1.361  -32.2% |     6   5 |   7.2   5.5 |    14  11 |   7  45 | 98.5% 99.4%
+4      6,382  243,760 |   0.033   0.324  +0.291 |   2.150   2.732  +27.1% |     6   5 |   7.2   5.4 |    14  11 |   7  38 | 98.6% 99.5%
+5      6,382  250,745 |   0.032   0.299  +0.267 |   1.846   2.002   +8.4% |     6   4 |   7.2   5.4 |    14  11 |   6  44 | 98.9% 99.5%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.034   0.326  +0.293 |   1.927   1.918   -0.5% |     6   5 |   7.2   5.5 |    14  11 | 6.4 45.0 | 98.6% 99.4%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 10, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.016   0.314  +0.298 |   1.876   2.167  +15.5% |     7   5 |   8.1   6.1 |    16  12 |   1  33 | 98.2% 99.2%
+2      6,383  246,464 |   0.020   0.219  +0.199 |   2.195   1.517  -30.9% |     7   5 |   8.0   6.1 |    16  12 |   4  30 | 98.4% 99.3%
+3      6,383  254,298 |   0.012   0.208  +0.197 |   2.265   1.439  -36.5% |     7   5 |   8.1   6.3 |    16  12 |   2  25 | 98.1% 99.2%
+4      6,382  243,760 |   0.016   0.275  +0.258 |   2.420   2.876  +18.8% |     7   5 |   8.1   6.1 |    16  12 |   4  28 | 98.3% 99.2%
+5      6,382  250,745 |   0.008   0.195  +0.187 |   2.070   2.074   +0.2% |     7   5 |   8.0   6.0 |    16  12 |   1  22 | 98.5% 99.4%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.014   0.242  +0.228 |   2.165   2.015   -7.0% |     7   5 |   8.1   6.1 |    16  12 | 2.4 27.6 | 98.3% 99.3%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 12, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.008   0.267  +0.259 |   2.112   2.324  +10.0% |     8   6 |   9.4   7.1 |    18  13 |   1  25 | 97.9% 99.0%
+2      6,383  246,464 |   0.012   0.174  +0.162 |   2.605   1.733  -33.5% |     8   6 |   9.3   7.1 |    17  13 |   2  26 | 98.0% 99.1%
+3      6,383  254,298 |   0.012   0.130  +0.118 |   2.501   1.675  -33.0% |     8   6 |   9.3   7.1 |    18  13 |   2  17 | 97.8% 99.0%
+4      6,382  243,760 |   0.004   0.230  +0.226 |   2.687   2.958  +10.1% |     8   6 |   9.3   7.1 |    18  13 |   1  19 | 98.0% 99.1%
+5      6,382  250,745 |   0.000   0.152  +0.152 |   2.369   2.181   -7.9% |     8   6 |   9.3   6.9 |    17  13 |   0  22 | 98.2% 99.2%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.007   0.190  +0.183 |   2.455   2.174  -11.4% |     8   6 |   9.3   7.1 |    18  13 | 1.2 21.8 | 98.0% 99.1%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 14, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.008   0.232  +0.224 |   2.457   2.446   -0.5% |     9   7 |  10.5   7.8 |    19  15 |   1  21 | 97.4% 98.8%
+2      6,383  246,464 |   0.008   0.118  +0.110 |   2.954   1.923  -34.9% |     9   7 |  10.4   7.8 |    19  14 |   1  20 | 97.7% 98.8%
+3      6,383  254,298 |   0.004   0.106  +0.102 |   2.902   1.880  -35.2% |     9   7 |  10.4   7.9 |    19  14 |   1  12 | 97.3% 98.7%
+4      6,382  243,760 |   0.000   0.168  +0.168 |   3.163   3.089   -2.3% |     9   7 |  10.5   7.8 |    19  14 |   0  12 | 97.4% 98.9%
+5      6,382  250,745 |   0.000   0.132  +0.132 |   2.931   2.341  -20.1% |     9   7 |  10.5   7.6 |    19  14 |   0  18 | 97.5% 99.0%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.004   0.151  +0.147 |   2.881   2.336  -18.9% |     9   7 |  10.4   7.8 |    19  14 | 0.6 16.6 | 97.5% 98.9%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 17, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.000   0.114  +0.114 |   3.066   2.693  -12.2% |    11   8 |  12.0   8.9 |    22  16 |   0  10 | 96.6% 98.5%
+2      6,383  246,464 |   0.000   0.041  +0.041 |   3.575   2.195  -38.6% |    10   8 |  11.8   8.9 |    21  16 |   0   6 | 97.0% 98.6%
+3      6,383  254,298 |   0.004   0.075  +0.071 |   3.382   2.261  -33.1% |    11   8 |  11.8   8.9 |    21  16 |   1   9 | 96.6% 98.3%
+4      6,382  243,760 |   0.000   0.090  +0.090 |   3.668   3.356   -8.5% |    11   8 |  11.9   8.8 |    22  16 |   0   3 | 96.7% 98.6%
+5      6,382  250,745 |   0.000   0.040  +0.040 |   3.478   2.576  -25.9% |    11   8 |  11.9   8.6 |    22  16 |   0   6 | 96.9% 98.7%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.001   0.072  +0.071 |   3.433   2.616  -23.8% |    11   8 |  11.9   8.8 |    22  16 | 0.2 6.8 | 96.8% 98.5%
+===================================================================================================================
+
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (5 FOLDS, DELTA 20, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+1      6,383  254,744 |   0.000   0.027  +0.027 |   3.643   3.058  -16.1% |    12   9 |  13.5   9.9 |    24  18 |   0   1 | 96.0% 97.9%
+2      6,383  246,464 |   0.000   0.012  +0.012 |   4.236   2.633  -37.8% |    12   9 |  13.4   9.9 |    24  18 |   0   3 | 96.3% 98.0%
+3      6,383  254,298 |   0.000   0.020  +0.020 |   3.897   2.584  -33.7% |    12   9 |  13.3   9.9 |    23  17 |   0   4 | 95.9% 97.9%
+4      6,382  243,760 |   0.000   0.016  +0.016 |   4.402   3.869  -12.1% |    12   9 |  13.5   9.8 |    24  17 |   0   1 | 95.9% 98.0%
+5      6,382  250,745 |   0.000   0.012  +0.012 |   4.303   2.923  -32.1% |    12   9 |  13.4   9.6 |    23  17 |   0   3 | 96.2% 98.2%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,383  250,002 |   0.000   0.018  +0.018 |   4.096   3.013  -26.4% |    12   9 |  13.4   9.8 |    24  17 | 0.0 2.4 | 96.1% 98.0%
+===================================================================================================================
+

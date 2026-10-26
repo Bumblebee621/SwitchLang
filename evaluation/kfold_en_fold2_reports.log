@@ -1,0 +1,3874 @@
+2026-10-02 19:49:43,253 [INFO]: Running 5-fold Cross-Validation for EN on 31982 unique lines (mode=standard, K=2, symmetric=True)...
+2026-10-02 19:49:43,253 [INFO]: ============================================================
+2026-10-02 19:49:43,253 [INFO]: STARTING FOLD 2/5 for EN
+2026-10-02 19:49:43,254 [INFO]: ============================================================
+2026-10-02 19:49:43,259 [INFO]: Fold 2: 25585 train lines, 6397 test lines (Zero overlap)
+2026-10-02 19:49:43,259 [INFO]: Building models using 11 processes...
+  Progress: 1/1 chunks merged...2026-10-02 19:49:49,054 [INFO]: Pruned quadgrams at count<=2: 70,990 -> 35,209 keys
+2026-10-02 19:49:49,055 [INFO]: Packing 35209 quads, 18190 tris, 1854 bis...
+2026-10-02 19:49:49,066 [INFO]: Building RecordTrie with 55253 total entries...
+2026-10-02 19:49:49,090 [INFO]: Saving trie to /tmp/switchlang_kfold_en_ocqqukfm/quad_en_f1.marisa...
+2026-10-02 19:49:49,090 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_ocqqukfm/quad_en_f1.meta.json...
+2026-10-02 19:49:49,091 [INFO]: Done! Trie: 0.16 MB, Meta: 1.0 KB
+2026-10-02 19:49:49,097 [INFO]: Building models using 11 processes...
+
+  Progress: 1/1 chunks merged...2026-10-02 19:49:54,401 [INFO]: Pruned quadgrams at count<=2: 108,725 -> 58,372 keys
+2026-10-02 19:49:54,403 [INFO]: Packing 58372 quads, 21807 tris, 1683 bis...
+2026-10-02 19:49:54,416 [INFO]: Building RecordTrie with 81862 total entries...
+2026-10-02 19:49:54,464 [INFO]: Saving trie to /tmp/switchlang_kfold_en_ocqqukfm/quad_he_f1.marisa...
+2026-10-02 19:49:54,464 [INFO]: Saving metadata to /tmp/switchlang_kfold_en_ocqqukfm/quad_he_f1.meta.json...
+2026-10-02 19:49:54,464 [INFO]: Done! Trie: 0.24 MB, Meta: 1.1 KB
+2026-10-02 19:49:54,470 [INFO]: Quadgram models built for fold 2 in 11.2s
+2026-10-02 19:49:55,284 [INFO]: Extracted 941589 train words for fold 2 EN neural training
+2026-10-02 19:49:55,287 [INFO]: Training en CharGRU (vocab_size=61, emb=32, hidden=96, drop=0.05, lr=0.0040) on 941589 words ...
+2026-10-02 19:50:07,424 [INFO]: [en Epoch 1/4] Loss: 1.9187 (Elapsed: 10.0s)
+2026-10-02 19:50:15,960 [INFO]: [en Epoch 2/4] Loss: 1.7654 (Elapsed: 18.6s)
+2026-10-02 19:50:24,604 [INFO]: [en Epoch 3/4] Loss: 1.7420 (Elapsed: 27.2s)
+2026-10-02 19:50:33,080 [INFO]: [en Epoch 4/4] Loss: 1.7305 (Elapsed: 35.7s)
+2026-10-02 19:50:33,121 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_ocqqukfm/neural_en_f1.npz (165.8 KB)
+2026-10-02 19:50:33,122 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_ocqqukfm/neural_en_f1.meta.json
+2026-10-02 19:50:34,268 [INFO]: Extracted 967345 train words for fold 2 HE shadow neural training
+2026-10-02 19:50:34,271 [INFO]: Training he CharGRU (vocab_size=62, emb=32, hidden=96, drop=0.05, lr=0.0040) on 967345 words ...
+2026-10-02 19:50:43,578 [INFO]: [he Epoch 1/4] Loss: 2.2875 (Elapsed: 8.1s)
+2026-10-02 19:50:51,796 [INFO]: [he Epoch 2/4] Loss: 2.1679 (Elapsed: 16.3s)
+2026-10-02 19:50:59,856 [INFO]: [he Epoch 3/4] Loss: 2.1496 (Elapsed: 24.4s)
+2026-10-02 19:51:08,122 [INFO]: [he Epoch 4/4] Loss: 2.1412 (Elapsed: 32.7s)
+2026-10-02 19:51:08,161 [INFO]: Saved NumPy weights: /tmp/switchlang_kfold_en_ocqqukfm/neural_he_f1.npz (166.6 KB)
+2026-10-02 19:51:08,161 [INFO]: Saved metadata: /tmp/switchlang_kfold_en_ocqqukfm/neural_he_f1.meta.json
+2026-10-02 19:51:08,162 [INFO]: Neural models trained for fold 2 in 73.7s
+
+2026-10-02 19:51:47,637 [INFO]: Fold 2 Results (delta=6.00):
+2026-10-02 19:51:47,637 [INFO]:   Quadgram: FP/1k=0.171, FN/1k=1.179, Latency=6.0 (med=5, p95=11), Switched=99.0%, Rec=36
+2026-10-02 19:51:47,637 [INFO]:   Neural:   FP/1k=0.546, FN/1k=2.636, Latency=4.8 (med=4, p95=9), Switched=99.3%, Rec=94
+
+===================================================================================================================
+ EN K-FOLD CROSS-VALIDATION RESULTS (1 FOLDS, DELTA 6, ZERO DATA LEAKAGE)
+===================================================================================================================
+Fold   Lines    Words | Quad FP Neur FP     ΔFP | Quad FN Neur FN    ΔFN% |   Med (c) |    Mean (c) |   P95 (c) |   Recov |   Switched%
+                      |     /1k     /1k         |     /1k     /1k         |     Q   N |     Q     N |     Q   N |   Q   N |    Q      N
+-------------------------------------------------------------------------------------------------------------------
+2      6,397  240,096 |   0.171   0.546  +0.375 |   1.179   2.636 +123.7% |     5   4 |   6.0   4.8 |    11   9 |  36  94 | 99.0% 99.3%
+-------------------------------------------------------------------------------------------------------------------
+MEAN   6,397  240,096 |   0.171   0.546  +0.375 |   1.179   2.636 +123.7% |     5   4 |   6.0   4.8 |    11   9 | 36.0 94.0 | 99.0% 99.3%
+===================================================================================================================
+
+
+######################################################################
+ QUADGRAM BENCHMARK REPORTS (ALL FOLDS COMBINED)
+######################################################################
+
+=================================================================
+ FALSE POSITIVE TEST  (valid EN, layout=en)
+=================================================================
+Corpus:           data/en_corpus.txt
+Split:            K-Fold CV Aggregated (EN)
+Model:            Fold-specific Quadgram MARISA
+Delta (Δ):        6.0
+Confirmations (K):2
+Mode:             standard
+Jobs:             11
+Lines tested:     6397
+Words tested:     240096
+False positives:  41/240096  (0.017%)
+FP per 1k words:  0.171
+  first in line:  39   later in line: 2
+Lines with FP:    39/6397
+Recoveries:       36
+Time:             1.3s
+
+Worst 39 of 39 lines with FPs (most FPs, then furthest past Δ; scores are log-probs of the word being typed):
+
+ #1   line fold 2:3363 · 2 FP · 2 recovery · margin +0.48
+     FIRST FP  word 5 "NB," (on delimiter)  EN=-14.38  HE=-6.30  diff=+8.08 > Δ=7.60
+       New Brunswick: Blacks Harbour NB,
+     recovery  word 8 "Riverside-Albert" (mid-word @char 6)  EN=-12.15  HE=-23.32  diff=+11.17 > Δ=6.40
+       New Brunswick: Blacks Harbour NB, Bath NB, Rivers
+     LATER FP  word 9 "NB," (on delimiter)  EN=-14.38  HE=-6.30  diff=+8.08 > Δ=6.00
+       New Brunswick: Blacks Harbour NB, Bath NB, Riverside-Albert NB,
+     recovery  word 11 "Canada," (mid-word @char 6)  EN=-12.75  HE=-18.52  diff=+5.77 > Δ=6.10
+       New Brunswick: Blacks Harbour NB, Bath NB, Riverside-Albert NB, NB Canada
+
+ #2   line fold 2:25 · 2 FP · 1 recovery · margin -3.99
+     FIRST FP  word 7 ",," (on delimiter)  EN=-14.01  HE=-8.39  diff=+5.61 > Δ=9.60
+       Molecular Location: base pairs ,, to ,,
+     recovery  word 8 "on" (on delimiter)  EN=-5.09  HE=-17.68  diff=+12.59 > Δ=6.00
+       Molecular Location: base pairs ,, to ,, on
+     LATER FP  word 17 "NCBI" (on delimiter)  EN=-18.60  HE=-13.98  diff=+4.61 > Δ=12.40
+       Molecular Location: base pairs ,, to ,, on chromosome Homo sapiens Updated Annotation Release ., GRCh.p NCBI
+
+ #3   line fold 2:307 · 1 FP · 1 recovery · margin +3.39
+     FIRST FP  word 2 "nghi" (on delimiter)  EN=-18.27  HE=-8.78  diff=+9.49 > Δ=6.10
+       theo nghi
+     recovery  word 4 "an" (on delimiter)  EN=-6.24  HE=-12.74  diff=+6.51 > Δ=6.10
+       theo nghi thay an
+
+ #4   line fold 2:3097 · 1 FP · 1 recovery · margin +3.15
+     FIRST FP  word 4 "UsThe" (mid-word @char 5)  EN=-21.91  HE=-11.86  diff=+10.05 > Δ=6.90
+       Grizzly Hills Contact UsThe
+     recovery  word 5 "ConsortiumArchiveTop" (mid-word @char 7)  EN=-14.54  HE=-24.99  diff=+10.45 > Δ=6.00
+       Grizzly Hills Contact UsThe Consort
+
+ #5   line fold 2:3762 · 1 FP · 1 recovery · margin +3.12
+     FIRST FP  word 5 "Pukhtunkhwa's" (mid-word @char 9)  EN=-38.69  HE=-27.97  diff=+10.72 > Δ=7.60
+       A PESCO maintains Khyber Pukhtunkh
+     recovery  word 6 "electricity" (mid-word @char 5)  EN=-7.20  HE=-18.26  diff=+11.06 > Δ=6.00
+       A PESCO maintains Khyber Pukhtunkhwa's elect
+
+ #6   line fold 2:4609 · 1 FP · 1 recovery · margin +3.03
+     FIRST FP  word 4 "Tekno" (on delimiter)  EN=-27.96  HE=-18.03  diff=+9.93 > Δ=6.90
+       TKR Front EB Tekno
+     recovery  word 10 "buggy" (on delimiter)  EN=-20.04  HE=-23.89  diff=+3.86 > Δ=8.50
+       TKR Front EB Tekno RC Tekno : EB WD buggy
+
+ #7   line fold 2:248 · 1 FP · 1 recovery · margin +2.69
+     FIRST FP  word 2 "Anhydrous" (mid-word @char 4)  EN=-18.84  HE=-10.05  diff=+8.79 > Δ=6.10
+       Lanolin: Anhy
+     recovery  word 3 "waterless" (mid-word @char 4)  EN=-7.70  HE=-17.56  diff=+9.86 > Δ=6.00
+       Lanolin: Anhydrous wate
+
+ #8   line fold 2:4014 · 1 FP · 1 recovery · margin +2.29
+     FIRST FP  word 2 "Byu" (on delimiter)  EN=-17.40  HE=-9.01  diff=+8.39 > Δ=6.10
+       OFF Byu
+     recovery  word 3 "Store" (mid-word @char 5)  EN=-9.65  HE=-18.98  diff=+9.32 > Δ=6.00
+       OFF Byu Store
+
+ #9   line fold 2:4717 · 1 FP · 1 recovery · margin +2.25
+     FIRST FP  word 4 ",he" (on delimiter)  EN=-18.08  HE=-8.93  diff=+9.15 > Δ=6.90
+       During his speech ,he
+     recovery  word 5 "said" (on delimiter)  EN=-6.73  HE=-19.12  diff=+12.39 > Δ=6.00
+       During his speech ,he said
+
+ #10  line fold 2:3353 · 1 FP · 1 recovery · margin +2.24
+     FIRST FP  word 5 "mujer" (on delimiter)  EN=-26.18  HE=-16.34  diff=+9.84 > Δ=7.60
+       Dissatisfied Wilmar detribalizing verges mujer
+     recovery  word 8 "lowers" (mid-word @char 4)  EN=-9.68  HE=-23.02  diff=+13.35 > Δ=6.40
+       Dissatisfied Wilmar detribalizing verges mujer busca hombre lowe
+
+ #11  line fold 2:5534 · 1 FP · 1 recovery · margin +2.02
+     FIRST FP  word 3 "Vanesa" (on delimiter)  EN=-26.13  HE=-17.71  diff=+8.42 > Δ=6.40
+       Antonio Prieto, Vanesa
+     recovery  word 5 "Julia" (mid-word @char 4)  EN=-11.37  HE=-18.32  diff=+6.95 > Δ=6.10
+       Antonio Prieto, Vanesa Peinado, Juli
+
+ #12  line fold 2:4379 · 1 FP · 1 recovery · margin +1.77
+     FIRST FP  word 2 "Pomapoochi" (on delimiter)  EN=-46.61  HE=-38.74  diff=+7.87 > Δ=6.10
+       The Pomapoochi
+     recovery  word 3 "is" (on delimiter)  EN=-4.56  HE=-17.68  diff=+13.12 > Δ=6.00
+       The Pomapoochi is
+
+ #13  line fold 2:469 · 1 FP · 0 recovery · margin +1.77
+     FIRST FP  word 2 "kerikeri" (on delimiter)  EN=-35.88  HE=-28.01  diff=+7.87 > Δ=6.10
+       Cakes kerikeri
+
+ #14  line fold 2:5398 · 1 FP · 1 recovery · margin +1.66
+     FIRST FP  word 1 ""Avihai" (on delimiter)  EN=-35.99  HE=-28.34  diff=+7.66 > Δ=6.00
+       "Avihai
+     recovery  word 2 "Shorshan," (mid-word @char 4)  EN=-7.29  HE=-22.15  diff=+14.86 > Δ=6.00
+       "Avihai Shor
+
+ #15  line fold 2:3650 · 1 FP · 1 recovery · margin +1.57
+     FIRST FP  word 8 "Chhattisgarh" (on delimiter)  EN=-55.84  HE=-43.37  diff=+12.47 > Δ=10.90
+       We are one of the renowned Raipur Chhattisgarh
+     recovery  word 9 "based" (mid-word @char 4)  EN=-7.00  HE=-16.98  diff=+9.98 > Δ=6.00
+       We are one of the renowned Raipur Chhattisgarh base
+
+ #16  line fold 2:2078 · 1 FP · 0 recovery · margin +1.40
+     FIRST FP  word 1 "Gesundheitsbote" (mid-word @char 8)  EN=-38.28  HE=-30.88  diff=+7.40 > Δ=6.00
+       Gesundhe
+
+ #17  line fold 2:3469 · 1 FP · 1 recovery · margin +1.11
+     FIRST FP  word 2 "th," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.10
+       June th,
+     recovery  word 4 "Posted" (mid-word @char 5)  EN=-9.28  HE=-18.18  diff=+8.90 > Δ=6.10
+       June th, | Poste
+
+ #18  line fold 2:4340 · 1 FP · 1 recovery · margin +1.11
+     FIRST FP  word 2 "th," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.10
+       October th,
+     recovery  word 3 "on" (on delimiter)  EN=-5.09  HE=-17.68  diff=+12.59 > Δ=6.00
+       October th, on
+
+ #19  line fold 2:4944 · 1 FP · 1 recovery · margin +1.11
+     FIRST FP  word 2 "TH," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.10
+       AUGUST TH,
+     recovery  word 3 "METAL" (on delimiter)  EN=-12.05  HE=-21.09  diff=+9.04 > Δ=6.00
+       AUGUST TH, METAL
+
+ #20  line fold 2:4720 · 1 FP · 1 recovery · margin +1.02
+     FIRST FP  word 2 "Angus" (on delimiter)  EN=-17.60  HE=-10.48  diff=+7.12 > Δ=6.10
+       -ounce Angus
+     recovery  word 3 "sirloin-steak" (on delimiter)  EN=-50.17  HE=-56.30  diff=+6.13 > Δ=6.00
+       -ounce Angus sirloin-steak
+
+ #21  line fold 2:5317 · 1 FP · 1 recovery · margin +0.98
+     FIRST FP  word 1 "nonlatching" (mid-word @char 6)  EN=-27.48  HE=-20.50  diff=+6.98 > Δ=6.00
+       nonlat
+     recovery  word 2 "relayA" (mid-word @char 5)  EN=-11.57  HE=-21.72  diff=+10.15 > Δ=6.00
+       nonlatching relay
+
+ #22  line fold 2:1489 · 1 FP · 1 recovery · margin +0.81
+     FIRST FP  word 3 "th," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.40
+       Joined: August th,
+     recovery  word 6 "pm" (on delimiter)  EN=-5.25  HE=-10.65  diff=+5.41 > Δ=6.40
+       Joined: August th, , :: pm
+
+ #23  line fold 2:1380 · 1 FP · 1 recovery · margin +0.75
+     FIRST FP  word 3 "FERC's" (mid-word @char 6)  EN=-27.13  HE=-19.98  diff=+7.15 > Δ=6.40
+       How will FERC's
+     recovery  word 4 "latest" (mid-word @char 4)  EN=-8.14  HE=-23.02  diff=+14.88 > Δ=6.00
+       How will FERC's late
+
+ #24  line fold 2:1505 · 1 FP · 1 recovery · margin +0.59
+     FIRST FP  word 12 "Rucho" (on delimiter)  EN=-30.21  HE=-11.52  diff=+18.69 > Δ=18.10
+       In a joint statement, Republican Representative David Lewis and Senator Bob Rucho
+     recovery  word 13 "blasted" (mid-word @char 6)  EN=-11.21  HE=-21.94  diff=+10.73 > Δ=6.00
+       In a joint statement, Republican Representative David Lewis and Senator Bob Rucho blaste
+
+ #25  line fold 2:824 · 1 FP · 1 recovery · margin +0.50
+     FIRST FP  word 7 "konjac" (on delimiter)  EN=-28.26  HE=-18.17  diff=+10.10 > Δ=9.60
+       Glucomannan The soluble fiber of the konjac
+     recovery  word 8 "root" (on delimiter)  EN=-11.25  HE=-18.30  diff=+7.04 > Δ=6.00
+       Glucomannan The soluble fiber of the konjac root
+
+ #26  line fold 2:2649 · 1 FP · 1 recovery · margin +0.47
+     FIRST FP  word 6 "Derahkshi," (mid-word @char 9)  EN=-37.04  HE=-28.07  diff=+8.97 > Δ=8.50
+       Bahari, A., Roodbari, S. M., Derahkshi
+     recovery  word 8 "Jamali," (mid-word @char 4)  EN=-11.24  HE=-17.23  diff=+6.00 > Δ=6.10
+       Bahari, A., Roodbari, S. M., Derahkshi, M., Jama
+
+ #27  line fold 2:6271 · 1 FP · 1 recovery · margin +0.39
+     FIRST FP  word 2 "USITC" (on delimiter)  EN=-29.05  HE=-22.56  diff=+6.49 > Δ=6.10
+       Source: USITC
+     recovery  word 3 "Publication" (mid-word @char 5)  EN=-6.74  HE=-19.62  diff=+12.88 > Δ=6.00
+       Source: USITC Publi
+
+ #28  line fold 2:5808 · 1 FP · 1 recovery · margin +0.34
+     FIRST FP  word 2 "cautelarsi" (on delimiter)  EN=-47.99  HE=-41.54  diff=+6.44 > Δ=6.10
+       Maniera cautelarsi
+     recovery  word 4 "ricatti" (mid-word @char 6)  EN=-14.51  HE=-23.77  diff=+9.26 > Δ=6.10
+       Maniera cautelarsi da ricatt
+
+ #29  line fold 2:2485 · 1 FP · 1 recovery · margin +0.34
+     FIRST FP  word 5 "CRD" (on delimiter)  EN=-16.81  HE=-8.88  diff=+7.94 > Δ=7.60
+       The BC Transit and CRD
+     recovery  word 6 "Boards" (mid-word @char 6)  EN=-9.70  HE=-22.23  diff=+12.53 > Δ=6.00
+       The BC Transit and CRD Boards
+
+ #30  line fold 2:3015 · 1 FP · 1 recovery · margin +0.31
+     FIRST FP  word 4 "th," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.90
+       On to the th,
+     recovery  word 6 "Provencher" (mid-word @char 5)  EN=-8.16  HE=-22.54  diff=+14.38 > Δ=6.10
+       On to the th, as Prove
+
+ #31  line fold 2:3036 · 1 FP · 1 recovery · margin +0.31
+     FIRST FP  word 4 "th," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.90
+       To start the th,
+     recovery  word 5 "Hubbard" (mid-word @char 6)  EN=-10.68  HE=-23.66  diff=+12.98 > Δ=6.00
+       To start the th, Hubbar
+
+ #32  line fold 2:4273 · 1 FP · 0 recovery · margin +0.31
+     FIRST FP  word 4 "th," (on delimiter)  EN=-15.23  HE=-8.02  diff=+7.21 > Δ=6.90
+       Customer Service February th,
+
+ #33  line fold 2:5038 · 1 FP · 1 recovery · margin +0.24
+     FIRST FP  word 3 "Nanjappagowda" (mid-word @char 12)  EN=-53.78  HE=-47.14  diff=+6.64 > Δ=6.40
+       A S Nanjappagowd
+     recovery  word 5 "State" (mid-word @char 5)  EN=-7.60  HE=-19.01  diff=+11.41 > Δ=6.10
+       A S Nanjappagowda vs State
+
+ #34  line fold 2:3039 · 1 FP · 1 recovery · margin +0.22
+     FIRST FP  word 2 "byHeatherLong:" (mid-word @char 4)  EN=-17.46  HE=-11.14  diff=+6.32 > Δ=6.10
+       RT byHe
+     recovery  word 3 "Just" (on delimiter)  EN=-7.94  HE=-16.99  diff=+9.06 > Δ=6.00
+       RT byHeatherLong: Just
+
+ #35  line fold 2:806 · 1 FP · 1 recovery · margin +0.19
+     FIRST FP  word 1 "RIAAN." (mid-word @char 5)  EN=-24.65  HE=-18.46  diff=+6.19 > Δ=6.00
+       RIAAN
+     recovery  word 2 "For" (on delimiter)  EN=-5.53  HE=-13.13  diff=+7.61 > Δ=6.00
+       RIAAN. For
+
+ #36  line fold 2:499 · 1 FP · 1 recovery · margin +0.17
+     FIRST FP  word 2 "Saryu," (on delimiter)  EN=-25.26  HE=-18.99  diff=+6.27 > Δ=6.10
+       INS Saryu,
+     recovery  word 3 "carried" (mid-word @char 6)  EN=-10.98  HE=-22.11  diff=+11.13 > Δ=6.00
+       INS Saryu, carrie
+
+ #37  line fold 2:5492 · 1 FP · 0 recovery · margin +0.14
+     FIRST FP  word 1 "TRD" (on delimiter)  EN=-16.43  HE=-10.29  diff=+6.14 > Δ=6.00
+       TRD
+
+ #38  line fold 2:5646 · 1 FP · 1 recovery · margin -2.57
+     FIRST FP  word 2 "Ulft," (mid-word @char 4)  EN=-16.35  HE=-12.81  diff=+3.53 > Δ=6.10
+       BJ, Ulft
+     recovery  word 3 "Netherlands" (mid-word @char 6)  EN=-14.75  HE=-24.05  diff=+9.30 > Δ=6.00
+       BJ, Ulft, Nether
+
+ #39  line fold 2:1630 · 1 FP · 1 recovery · margin -6.57
+     FIRST FP  word 7 "JM," (on delimiter)  EN=-15.34  HE=-12.31  diff=+3.03 > Δ=9.60
+       . Bhananker SM, Ramamoorthy C, Geiduschek JM,
+     recovery  word 10 "Domino" (mid-word @char 4)  EN=-10.32  HE=-18.51  diff=+8.19 > Δ=6.40
+       . Bhananker SM, Ramamoorthy C, Geiduschek JM, Posner KL, Domi
+
+=================================================================
+ FALSE NEGATIVE TEST  (inverted EN, layout=he)
+=================================================================
+Corpus:             data/en_corpus.txt
+Split:              K-Fold CV Aggregated (EN)
+Model:              Fold-specific Quadgram MARISA
+Delta (Δ):          6.0
+Confirmations (K):  2
+Mode:               standard
+Jobs:               11
+Lines tested:       6397
+Words tested:       240096
+Lines switched:     6331/6397  (98.968%)
+Words not switched: 283  (0.118%)
+FN per 1k words:    1.179
+Mean latency:       6.0 chars
+Median latency:     5 chars
+P95 latency:        11 chars
+Time:               1.2s
+
+Worst 187 of 187 flagged lines (most uncorrected words, then latency; text shown is what the user meant to type):
+
+ #1   line fold 2:2182 · 11/11 words uncorrected · latency 38 chars
+     NO SWITCH  best diff +1.62 vs Δ=6.00
+       [index] [422] [478] [361] [1] [272] [384] [72] [30] [409] [172]
+
+ #2   line fold 2:1297 · 7/7 words uncorrected · latency 19 chars
+     NO SWITCH  best diff +5.02 vs Δ=6.00
+       08:59 AM Nov 14, 2021 | PTI |
+
+ #3   line fold 2:4864 · 5/12 words uncorrected · latency 25 chars
+     SWITCH    word 6 "OPS" (on delimiter)  EN=-11.38  HE=-21.77  diff=+10.39 > Δ=8.50
+       R, HR, RBI, SB, AVG, OPS
+
+ #4   line fold 2:4593 · 5/5 words uncorrected · latency 15 chars
+     NO SWITCH  best diff +8.70 vs Δ=6.00
+       Sep 8, 2016 at 15:28 UTC
+
+ #5   line fold 2:2076 · 4/4 words uncorrected · latency 15 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       Telefax: +49 (0) 22 42 - 93 30-30
+
+ #6   line fold 2:881 · 4/4 words uncorrected · latency 11 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       Aug 24, 2012 01:38 PM
+
+ #7   line fold 2:5038 · 3/36 words uncorrected · latency 26 chars
+     SWITCH    word 5 "State" (mid-word @char 5)  EN=-7.60  HE=-19.01  diff=+11.41 > Δ=7.60
+       A S Nanjappagowda vs State
+
+ #8   line fold 2:2993 · 3/3 words uncorrected · latency 21 chars
+     NO SWITCH  best diff +1.77 vs Δ=6.00
+       Astridya, Fara Wahyu
+
+ #9   line fold 2:803 · 3/3 words uncorrected · latency 15 chars
+     NO SWITCH  best diff +4.24 vs Δ=6.00
+       maclamb, Jan 14, 2004
+
+ #10  line fold 2:5505 · 3/3 words uncorrected · latency 11 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       13:17 UTC+8, 2018-08-19 0
+
+ #11  line fold 2:1247 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       01-31-2013, 12:16 PM #2
+
+ #12  line fold 2:1663 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       05-17-07, 11:09 PM
+
+ #13  line fold 2:1666 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       05-18-07, 10:07 PM
+
+ #14  line fold 2:1672 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.02 vs Δ=6.00
+       05-25-07, 06:11 AM
+
+ #15  line fold 2:2766 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.02 vs Δ=6.00
+       09-03-2012, 07:46 AM #7
+
+ #16  line fold 2:2768 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.02 vs Δ=6.00
+       09-03-2012, 08:49 AM #10
+
+ #17  line fold 2:3334 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       03-23-2020, 4:58 PM
+
+ #18  line fold 2:3518 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       08-12-2018, 12:58 PM #2
+
+ #19  line fold 2:5430 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       03-06-14, 08:57 PM #14
+
+ #20  line fold 2:5431 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       03-06-14, 09:09 PM #15
+
+ #21  line fold 2:5585 · 3/3 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       06-11-2012, 03:40 PM #121
+
+ #22  line fold 2:3543 · 3/3 words uncorrected · latency 8 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       09-06-2016 01:24 PM #3
+
+ #23  line fold 2:3545 · 3/3 words uncorrected · latency 8 chars
+     NO SWITCH  best diff +5.41 vs Δ=6.00
+       09-07-2016 02:06 PM #8
+
+ #24  line fold 2:3362 · 2/17 words uncorrected · latency 62 chars
+     SWITCH    word 1 "Alberta:" (mid-word @char 8)  EN=-22.30  HE=-30.80  diff=+8.50 > Δ=6.00
+       Alberta:
+
+ #25  line fold 2:4609 · 2/12 words uncorrected · latency 32 chars
+     SWITCH    word 2 "Front" (mid-word @char 5)  EN=-9.55  HE=-17.37  diff=+7.81 > Δ=6.10
+       TKR Front
+
+ #26  line fold 2:3363 · 2/13 words uncorrected · latency 28 chars
+     SWITCH    word 1 "New" (on delimiter)  EN=-7.02  HE=-16.55  diff=+9.53 > Δ=6.00
+       New
+
+ #27  line fold 2:1428 · 2/14 words uncorrected · latency 21 chars
+     SWITCH    word 3 "Modding" (on delimiter)  EN=-18.06  HE=-31.21  diff=+13.15 > Δ=6.40
+       Soekris DAC: Modding
+
+ #28  line fold 2:1635 · 2/19 words uncorrected · latency 21 chars
+     SWITCH    word 3 "LW," (on delimiter)  EN=-13.58  HE=-23.02  diff=+9.44 > Δ=6.40
+       . Faberowski LW,
+
+ #29  line fold 2:2078 · 2/2 words uncorrected · latency 20 chars
+     NO SWITCH  best diff +2.26 vs Δ=6.00
+       Gesundheitsbote NRW
+
+ #30  line fold 2:307 · 2/8 words uncorrected · latency 18 chars
+     SWITCH    word 4 "an" (on delimiter)  EN=-6.24  HE=-12.74  diff=+6.51 > Δ=6.90
+       theo nghi thay an
+
+ #31  line fold 2:61 · 2/47 words uncorrected · latency 17 chars
+     SWITCH    word 5 "AYALA" (mid-word @char 5)  EN=-10.85  HE=-19.10  diff=+8.25 > Δ=7.60
+       G. R. No. - AYALA
+
+ #32  line fold 2:3576 · 2/14 words uncorrected · latency 17 chars
+     SWITCH    word 3 "is" (on delimiter)  EN=-4.56  HE=-17.68  diff=+13.12 > Δ=6.40
+       Tommykaira ZZ is
+
+ #33  line fold 2:4172 · 2/43 words uncorrected · latency 17 chars
+     SWITCH    word 4 "Thanks" (mid-word @char 5)  EN=-10.05  HE=-19.63  diff=+9.58 > Δ=6.90
+       Hi Gigi Ann Thank
+
+ #34  line fold 2:3469 · 2/20 words uncorrected · latency 16 chars
+     SWITCH    word 4 "Posted" (mid-word @char 5)  EN=-9.28  HE=-18.18  diff=+8.90 > Δ=6.90
+       June th, | Poste
+
+ #35  line fold 2:5646 · 2/3 words uncorrected · latency 16 chars
+     SWITCH    word 3 "Netherlands" (mid-word @char 6)  EN=-14.75  HE=-24.05  diff=+9.30 > Δ=6.40
+       BJ, Ulft, Nether
+
+ #36  line fold 2:3378 · 2/64 words uncorrected · latency 14 chars
+     SWITCH    word 3 "Automatic" (mid-word @char 5)  EN=-7.20  HE=-19.89  diff=+12.69 > Δ=6.40
+       Da vinci Autom
+
+ #37  line fold 2:2613 · 2/2 words uncorrected · latency 13 chars
+     NO SWITCH  best diff +0.82 vs Δ=6.00
+       Ali Hajimiri
+
+ #38  line fold 2:5243 · 2/13 words uncorrected · latency 13 chars
+     SWITCH    word 4 "deep" (mid-word @char 4)  EN=-9.61  HE=-14.27  diff=+4.66 > Δ=6.90
+       . "To be deep
+
+ #39  line fold 2:132 · 2/12 words uncorrected · latency 12 chars
+     SWITCH    word 3 "records," (mid-word @char 5)  EN=-10.53  HE=-21.85  diff=+11.32 > Δ=6.40
+       [] DAR recor
+
+ #40  line fold 2:1629 · 2/26 words uncorrected · latency 12 chars
+     SWITCH    word 3 "Vargel" (on delimiter)  EN=-18.87  HE=-25.52  diff=+6.65 > Δ=6.40
+       . G, Vargel
+
+ #41  line fold 2:138 · 2/10 words uncorrected · latency 11 chars
+     SWITCH    word 3 "Opinion" (mid-word @char 4)  EN=-8.32  HE=-21.77  diff=+13.45 > Δ=6.40
+       [] DAR Opin
+
+ #42  line fold 2:923 · 2/2 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +0.77 vs Δ=6.00
+       ED Refnr. 1644472
+
+ #43  line fold 2:2704 · 2/2 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +2.57 vs Δ=6.00
+       [Pam, 07/02/2013]
+
+ #44  line fold 2:3626 · 2/2 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +2.10 vs Δ=6.00
+       Dear Ron;
+
+ #45  line fold 2:1072 · 2/2 words uncorrected · latency 9 chars
+     NO SWITCH  best diff -0.71 vs Δ=6.00
+       SKU B0035RE22C
+
+ #46  line fold 2:2411 · 2/2 words uncorrected · latency 8 chars
+     NO SWITCH  best diff +3.34 vs Δ=6.00
+       Tel: 0086-574-8622 9263
+
+ #47  line fold 2:3525 · 2/2 words uncorrected · latency 8 chars
+     NO SWITCH  best diff +4.22 vs Δ=6.00
+       By Awwt
+
+ #48  line fold 2:1702 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +1.36 vs Δ=6.00
+       5-2A DII
+
+ #49  line fold 2:3832 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +4.36 vs Δ=6.00
+       GMT-6 03:03
+
+ #50  line fold 2:4559 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +4.53 vs Δ=6.00
+       June 30, 2021
+
+ #51  line fold 2:1699 · 2/2 words uncorrected · latency 6 chars
+     NO SWITCH  best diff -0.73 vs Δ=6.00
+       2-3A DI
+
+ #52  line fold 2:1700 · 2/2 words uncorrected · latency 6 chars
+     NO SWITCH  best diff -0.73 vs Δ=6.00
+       1-2A DI
+
+ #53  line fold 2:6197 · 2/2 words uncorrected · latency 6 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       0.29 k/h
+
+ #54  line fold 2:1293 · 2/2 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +3.41 vs Δ=6.00
+       US 176692 A
+
+ #55  line fold 2:2643 · 2/2 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +0.51 vs Δ=6.00
+       8 . 2 E+ 09
+
+ #56  line fold 2:4692 · 1/1 words uncorrected · latency 27 chars
+     NO SWITCH  best diff -1.43 vs Δ=6.00
+       pubs.acs.org/doi/pdf/10.1021/ac60080a023
+
+ #57  line fold 2:2637 · 1/6 words uncorrected · latency 26 chars
+     SWITCH    word 4 "Department" (mid-word @char 6)  EN=-10.24  HE=-26.16  diff=+15.92 > Δ=6.90
+       Sani Garba Danjumma Depart
+
+ #58  line fold 2:137 · 1/51 words uncorrected · latency 25 chars
+     SWITCH    word 5 "Jr.," (on delimiter)  EN=-12.42  HE=-20.11  diff=+7.70 > Δ=7.60
+       [] Taghoy v. Tigol, Jr.,
+
+ #59  line fold 2:1462 · 1/11 words uncorrected · latency 25 chars
+     SWITCH    word 5 "November" (mid-word @char 7)  EN=-13.80  HE=-24.15  diff=+10.35 > Δ=7.60
+       Josue O Herrera | Novembe
+
+ #60  line fold 2:5550 · 1/12 words uncorrected · latency 24 chars
+     SWITCH    word 4 "Qian," (mid-word @char 4)  EN=-13.32  HE=-17.89  diff=+4.57 > Δ=6.90
+       Xinrui Yang, Binbin Qian
+
+ #61  line fold 2:3097 · 1/1337 words uncorrected · latency 21 chars
+     SWITCH    word 2 "Hills" (on delimiter)  EN=-14.24  HE=-21.71  diff=+7.46 > Δ=6.10
+       Grizzly Hills
+
+ #62  line fold 2:3572 · 1/8 words uncorrected · latency 21 chars
+     SWITCH    word 2 "Sunset" (mid-word @char 6)  EN=-14.46  HE=-25.85  diff=+11.38 > Δ=6.10
+       EmbothriumUSDA Sunset
+
+ #63  line fold 2:5481 · 1/153 words uncorrected · latency 21 chars
+     SWITCH    word 2 "tumors" (mid-word @char 6)  EN=-15.46  HE=-23.33  diff=+7.87 > Δ=6.10
+       Neuroendocrine tumors
+
+ #64  line fold 2:4318 · 1/44 words uncorrected · latency 19 chars
+     SWITCH    word 4 "The" (on delimiter)  EN=-4.31  HE=-15.19  diff=+10.87 > Δ=6.90
+       ALBANY, N.Y. - The
+
+ #65  line fold 2:3467 · 1/4 words uncorrected · latency 18 chars
+     SWITCH    word 3 "March" (mid-word @char 4)  EN=-9.38  HE=-14.83  diff=+5.45 > Δ=6.40
+       Bhavvna Jolly Marc
+
+ #66  line fold 2:4154 · 1/27 words uncorrected · latency 18 chars
+     SWITCH    word 5 "LED" (on delimiter)  EN=-8.95  HE=-23.02  diff=+14.08 > Δ=7.60
+       Sanwo W V RGB LED
+
+ #67  line fold 2:26 · 1/19 words uncorrected · latency 16 chars
+     SWITCH    word 3 "Engel" (on delimiter)  EN=-14.01  HE=-22.61  diff=+8.60 > Δ=6.40
+       Selcen D, Engel
+
+ #68  line fold 2:739 · 1/15 words uncorrected · latency 16 chars
+     SWITCH    word 3 "Morlot" (on delimiter)  EN=-21.59  HE=-27.11  diff=+5.52 > Δ=6.40
+       Dupuy C. Morlot
+
+ #69  line fold 2:4708 · 1/13 words uncorrected · latency 16 chars
+     SWITCH    word 3 "IS" (on delimiter)  EN=-4.56  HE=-17.68  diff=+13.12 > Δ=6.40
+       YOGENDRA SIR IS
+
+ #70  line fold 2:5662 · 1/6 words uncorrected · latency 16 chars
+     SWITCH    word 2 "biodegradable" (mid-word @char 9)  EN=-23.57  HE=-34.42  diff=+10.85 > Δ=6.10
+       Amtrak biodegrad
+
+ #71  line fold 2:308 · 1/5 words uncorrected · latency 15 chars
+     SWITCH    word 2 "September" (mid-word @char 5)  EN=-10.13  HE=-20.23  diff=+10.10 > Δ=6.10
+       ThinhDinh Septe
+
+ #72  line fold 2:382 · 1/65 words uncorrected · latency 15 chars
+     SWITCH    word 4 "porcelain" (mid-word @char 6)  EN=-16.73  HE=-22.62  diff=+5.89 > Δ=6.90
+       A: I use porcel
+
+ #73  line fold 2:1235 · 1/49 words uncorrected · latency 15 chars
+     SWITCH    word 2 "Humphrey," (on delimiter)  EN=-26.76  HE=-36.44  diff=+9.68 > Δ=6.10
+       Dana Humphrey,
+
+ #74  line fold 2:5528 · 1/2 words uncorrected · latency 15 chars
+     SWITCH    word 2 "Bhattacharjee[protected]" (mid-word @char 8)  EN=-20.13  HE=-29.30  diff=+9.17 > Δ=6.10
+       Saurav Bhattach
+
+ #75  line fold 2:5638 · 1/2 words uncorrected · latency 15 chars
+     SWITCH    word 2 "Courtois" (mid-word @char 7)  EN=-19.02  HE=-28.08  diff=+9.06 > Δ=6.10
+       Thibaut Courtoi
+
+ #76  line fold 2:5971 · 1/35 words uncorrected · latency 15 chars
+     SWITCH    word 2 "Joined:" (mid-word @char 6)  EN=-14.16  HE=-22.74  diff=+8.59 > Δ=6.10
+       corundum Joined
+
+ #77  line fold 2:400 · 1/9 words uncorrected · latency 14 chars
+     SWITCH    word 3 "labios" (mid-word @char 4)  EN=-12.02  HE=-23.02  diff=+11.00 > Δ=6.40
+       Crayon de labi
+
+ #78  line fold 2:3634 · 1/10 words uncorrected · latency 14 chars
+     SWITCH    word 3 "Sign" (on delimiter)  EN=-7.67  HE=-19.12  diff=+11.44 > Δ=6.40
+       NOC Mavs Sign
+
+ #79  line fold 2:3701 · 1/37 words uncorrected · latency 14 chars
+     SWITCH    word 4 "wish" (on delimiter)  EN=-10.68  HE=-20.70  diff=+10.02 > Δ=6.90
+       Crud - I wish
+
+ #80  line fold 2:4051 · 1/1 words uncorrected · latency 14 chars
+     NO SWITCH  best diff -0.52 vs Δ=6.00
+       KK_14_0430_FNM_182.tif
+
+ #81  line fold 2:5966 · 1/21 words uncorrected · latency 14 chars
+     SWITCH    word 2 "took" (on delimiter)  EN=-9.52  HE=-20.41  diff=+10.89 > Δ=6.10
+       Heitzman took
+
+ #82  line fold 2:6103 · 1/53 words uncorrected · latency 14 chars
+     SWITCH    word 3 "who" (on delimiter)  EN=-6.64  HE=-14.49  diff=+7.84 > Δ=6.40
+       Karwan, , who
+
+ #83  line fold 2:1096 · 1/46 words uncorrected · latency 13 chars
+     SWITCH    word 2 "gasolina," (mid-word @char 7)  EN=-19.72  HE=-28.52  diff=+8.79 > Δ=6.10
+       Dura, gasolin
+
+ #84  line fold 2:1577 · 1/13 words uncorrected · latency 13 chars
+     SWITCH    word 2 "Intel" (mid-word @char 4)  EN=-7.42  HE=-21.79  diff=+14.36 > Δ=6.10
+       XIGMATEK Inte
+
+ #85  line fold 2:2897 · 1/9 words uncorrected · latency 13 chars
+     SWITCH    word 3 "INTJs" (mid-word @char 4)  EN=-15.19  HE=-21.79  diff=+6.60 > Δ=6.40
+       [INTJ] - INTJ
+
+ #86  line fold 2:3055 · 1/9 words uncorrected · latency 13 chars
+     SWITCH    word 3 "Camini" (mid-word @char 6)  EN=-14.86  HE=-25.10  diff=+10.24 > Δ=6.40
+       Eglo A Camini
+
+ #87  line fold 2:4324 · 1/26 words uncorrected · latency 13 chars
+     SWITCH    word 2 "the" (on delimiter)  EN=-4.31  HE=-15.19  diff=+10.87 > Δ=6.10
+       Colbert, the
+
+ #88  line fold 2:5150 · 1/82 words uncorrected · latency 13 chars
+     SWITCH    word 2 "is" (on delimiter)  EN=-4.56  HE=-17.68  diff=+13.12 > Δ=6.10
+       Pagliacci is
+
+ #89  line fold 2:650 · 1/8 words uncorrected · latency 12 chars
+     SWITCH    word 3 "Updated" (mid-word @char 6)  EN=-9.92  HE=-21.89  diff=+11.97 > Δ=6.40
+       AFP | Update
+
+ #90  line fold 2:795 · 1/48 words uncorrected · latency 12 chars
+     SWITCH    word 2 "viewership" (mid-word @char 6)  EN=-12.42  HE=-22.37  diff=+9.95 > Δ=6.10
+       TLDR; viewer
+
+ #91  line fold 2:947 · 1/6 words uncorrected · latency 12 chars
+     SWITCH    word 3 "NEW" (on delimiter)  EN=-7.02  HE=-16.55  diff=+9.53 > Δ=6.40
+       ASLI AT NEW
+
+ #92  line fold 2:2319 · 1/17 words uncorrected · latency 12 chars
+     SWITCH    word 2 "Vickers" (on delimiter)  EN=-19.24  HE=-33.93  diff=+14.69 > Δ=6.10
+       Zoe Vickers
+
+ #93  line fold 2:2822 · 1/48 words uncorrected · latency 12 chars
+     SWITCH    word 2 "the" (on delimiter)  EN=-4.31  HE=-15.19  diff=+10.87 > Δ=6.10
+       Geyser, the
+
+ #94  line fold 2:3687 · 1/3 words uncorrected · latency 12 chars
+     SWITCH    word 2 "on" (on delimiter)  EN=-5.09  HE=-17.68  diff=+12.59 > Δ=6.10
+       Tuzshura on
+
+ #95  line fold 2:4304 · 1/16 words uncorrected · latency 12 chars
+     SWITCH    word 2 "Member" (mid-word @char 5)  EN=-7.90  HE=-19.23  diff=+11.33 > Δ=6.10
+       rodske Membe
+
+ #96  line fold 2:4574 · 1/113 words uncorrected · latency 12 chars
+     SWITCH    word 2 "mold" (on delimiter)  EN=-11.17  HE=-18.93  diff=+7.75 > Δ=6.10
+       Cork'd mold
+
+ #97  line fold 2:4957 · 1/17 words uncorrected · latency 12 chars
+     SWITCH    word 2 "Grant" (on delimiter)  EN=-11.96  HE=-22.97  diff=+11.02 > Δ=6.10
+       COBRE Grant
+
+ #98  line fold 2:5398 · 1/55 words uncorrected · latency 12 chars
+     SWITCH    word 2 "Shorshan," (mid-word @char 4)  EN=-7.29  HE=-22.15  diff=+14.86 > Δ=6.10
+       "Avihai Shor
+
+ #99  line fold 2:5527 · 1/1 words uncorrected · latency 12 chars
+     NO SWITCH  best diff +1.35 vs Δ=6.00
+       saurav_47_kol
+
+ #100 line fold 2:5696 · 1/56 words uncorrected · latency 12 chars
+     SWITCH    word 2 "an" (on delimiter)  EN=-6.24  HE=-12.74  diff=+6.51 > Δ=6.10
+       Digiweb, an
+
+ #101 line fold 2:6337 · 1/9 words uncorrected · latency 12 chars
+     SWITCH    word 2 "PREMIUM" (mid-word @char 6)  EN=-13.88  HE=-23.54  diff=+9.66 > Δ=6.10
+       MOPAR PREMIU
+
+ #102 line fold 2:89 · 1/16 words uncorrected · latency 11 chars
+     SWITCH    word 2 "Decision" (mid-word @char 6)  EN=-11.09  HE=-22.46  diff=+11.37 > Δ=6.10
+       []OP Decisi
+
+ #103 line fold 2:130 · 1/5 words uncorrected · latency 11 chars
+     SWITCH    word 3 "rollo," (mid-word @char 5)  EN=-9.62  HE=-18.30  diff=+8.68 > Δ=6.40
+       [] CA rollo
+
+ #104 line fold 2:264 · 1/19 words uncorrected · latency 11 chars
+     SWITCH    word 2 "said:" (mid-word @char 5)  EN=-9.26  HE=-19.12  diff=+9.86 > Δ=6.10
+       Parul said:
+
+ #105 line fold 2:806 · 1/43 words uncorrected · latency 11 chars
+     SWITCH    word 2 "For" (on delimiter)  EN=-5.53  HE=-13.13  diff=+7.61 > Δ=6.10
+       RIAAN. For
+
+ #106 line fold 2:2843 · 1/51 words uncorrected · latency 11 chars
+     SWITCH    word 2 "said" (on delimiter)  EN=-6.73  HE=-19.12  diff=+12.39 > Δ=6.10
+       Fayez said
+
+ #107 line fold 2:3318 · 1/4 words uncorrected · latency 11 chars
+     SWITCH    word 3 "Google" (mid-word @char 5)  EN=-9.65  HE=-21.65  diff=+12.00 > Δ=6.40
+       AMC / Googl
+
+ #108 line fold 2:5686 · 1/41 words uncorrected · latency 11 chars
+     SWITCH    word 2 "also" (on delimiter)  EN=-6.06  HE=-16.55  diff=+10.49 > Δ=6.10
+       Hesse also
+
+ #109 line fold 2:5916 · 1/37 words uncorrected · latency 11 chars
+     SWITCH    word 2 "Mumbai:" (mid-word @char 6)  EN=-19.01  HE=-26.81  diff=+7.80 > Δ=6.10
+       Navi Mumbai
+
+ #110 line fold 2:407 · 1/15 words uncorrected · latency 10 chars
+     SWITCH    word 3 "lord"" (mid-word @char 4)  EN=-11.76  HE=-23.02  diff=+11.26 > Δ=6.40
+       "O my lord
+
+ #111 line fold 2:682 · 1/2 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Magazines" (mid-word @char 6)  EN=-14.78  HE=-24.49  diff=+9.71 > Δ=6.10
+       CSU Magazi
+
+ #112 line fold 2:782 · 1/37 words uncorrected · latency 10 chars
+     SWITCH    word 2 "knew" (on delimiter)  EN=-10.95  HE=-17.35  diff=+6.39 > Δ=6.10
+       Zeus knew
+
+ #113 line fold 2:2631 · 1/16 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Victoria" (mid-word @char 7)  EN=-15.31  HE=-26.67  diff=+11.36 > Δ=6.10
+       [] Victori
+
+ #114 line fold 2:3221 · 1/1 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +3.89 vs Δ=6.00
+       Rienhardt
+
+ #115 line fold 2:3481 · 1/19 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Furniture" (mid-word @char 6)  EN=-11.35  HE=-23.57  diff=+12.21 > Δ=6.10
+       ADG Furnit
+
+ #116 line fold 2:3584 · 1/2 words uncorrected · latency 10 chars
+     SWITCH    word 2 ".+GST" (on delimiter)  EN=-22.31  HE=-31.23  diff=+8.91 > Δ=6.10
+       NZD .+GST
+
+ #117 line fold 2:3987 · 1/4 words uncorrected · latency 10 chars
+     SWITCH    word 2 "mutations" (mid-word @char 5)  EN=-10.16  HE=-23.38  diff=+13.22 > Δ=6.10
+       TERC mutat
+
+ #118 line fold 2:4060 · 1/64 words uncorrected · latency 10 chars
+     SWITCH    word 2 "PEERS" (on delimiter)  EN=-14.04  HE=-22.34  diff=+8.30 > Δ=6.10
+       XA. PEERS
+
+ #119 line fold 2:5045 · 1/15 words uncorrected · latency 10 chars
+     SWITCH    word 2 "contractors" (mid-word @char 6)  EN=-9.96  HE=-22.35  diff=+12.38 > Δ=6.10
+       SEZ contra
+
+ #120 line fold 2:5570 · 1/31 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Oh" (on delimiter)  EN=-6.26  HE=-17.68  diff=+11.42 > Δ=6.10
+       Heehee Oh
+
+ #121 line fold 2:5747 · 1/1 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +3.35 vs Δ=6.00
+       2832-3070-1-PB.pdf
+
+ #122 line fold 2:6350 · 1/9 words uncorrected · latency 10 chars
+     SWITCH    word 2 "AGING." (mid-word @char 5)  EN=-9.15  HE=-20.45  diff=+11.30 > Δ=6.10
+       ANTI AGING
+
+ #123 line fold 2:92 · 1/12 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Respondent" (mid-word @char 6)  EN=-11.78  HE=-22.92  diff=+11.14 > Δ=6.10
+       [] Respon
+
+ #124 line fold 2:93 · 1/12 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Madrid" (mid-word @char 6)  EN=-17.46  HE=-24.42  diff=+6.96 > Δ=6.10
+       [] Madrid
+
+ #125 line fold 2:94 · 1/9 words uncorrected · latency 9 chars
+     SWITCH    word 2 "CONSTITUTION," (mid-word @char 6)  EN=-12.33  HE=-19.28  diff=+6.95 > Δ=6.10
+       [] CONSTI
+
+ #126 line fold 2:339 · 1/200 words uncorrected · latency 9 chars
+     SWITCH    word 2 "and" (on delimiter)  EN=-4.28  HE=-13.24  diff=+8.95 > Δ=6.10
+       Anna and
+
+ #127 line fold 2:498 · 1/44 words uncorrected · latency 9 chars
+     SWITCH    word 2 "today" (mid-word @char 5)  EN=-8.44  HE=-20.41  diff=+11.97 > Δ=6.10
+       CAE today
+
+ #128 line fold 2:959 · 1/104 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Most" (on delimiter)  EN=-7.57  HE=-18.93  diff=+11.35 > Δ=6.10
+       NV: Most
+
+ #129 line fold 2:1080 · 1/6 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Recruitment" (mid-word @char 5)  EN=-12.69  HE=-19.10  diff=+6.41 > Δ=6.10
+       Gpw Recru
+
+ #130 line fold 2:1846 · 1/7 words uncorrected · latency 9 chars
+     SWITCH    word 2 "WILL" (mid-word @char 4)  EN=-6.08  HE=-16.61  diff=+10.53 > Δ=6.10
+       JOMA WILL
+
+ #131 line fold 2:3975 · 1/120 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Report" (mid-word @char 5)  EN=-9.34  HE=-21.92  diff=+12.58 > Δ=6.10
+       Hey Repor
+
+ #132 line fold 2:4088 · 1/15 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Offers" (mid-word @char 4)  EN=-7.98  HE=-21.77  diff=+13.79 > Δ=6.10
+       NIMC Offe
+
+ #133 line fold 2:4390 · 1/55 words uncorrected · latency 9 chars
+     SWITCH    word 2 "was" (on delimiter)  EN=-5.52  HE=-17.56  diff=+12.04 > Δ=6.10
+       STS- was
+
+ #134 line fold 2:4442 · 1/15 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Front-of-Package" (mid-word @char 6)  EN=-14.64  HE=-21.46  diff=+6.82 > Δ=6.10
+       E- Front-
+
+ #135 line fold 2:4548 · 1/2 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Number:" (mid-word @char 5)  EN=-6.87  HE=-18.20  diff=+11.33 > Δ=6.10
+       VAT Numbe
+
+ #136 line fold 2:5305 · 1/26 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Data" (on delimiter)  EN=-8.02  HE=-18.27  diff=+10.25 > Δ=6.10
+       DAQ Data
+
+ #137 line fold 2:5476 · 1/1 words uncorrected · latency 9 chars
+     NO SWITCH  best diff -1.17 vs Δ=6.00
+       Moroff[8]
+
+ #138 line fold 2:5605 · 1/92 words uncorrected · latency 9 chars
+     SWITCH    word 2 "cultivated" (mid-word @char 5)  EN=-9.31  HE=-20.56  diff=+11.24 > Δ=6.10
+       Kim culti
+
+ #139 line fold 2:6265 · 1/66 words uncorrected · latency 9 chars
+     SWITCH    word 2 "can" (on delimiter)  EN=-5.99  HE=-13.16  diff=+7.17 > Δ=6.10
+       MGUI can
+
+ #140 line fold 2:91 · 1/6 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Petition," (mid-word @char 5)  EN=-10.12  HE=-19.91  diff=+9.79 > Δ=6.10
+       [] Petit
+
+ #141 line fold 2:127 · 1/28 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Opinion" (mid-word @char 4)  EN=-8.32  HE=-21.77  diff=+13.45 > Δ=6.10
+       DAR Opin
+
+ #142 line fold 2:136 · 1/9 words uncorrected · latency 8 chars
+     SWITCH    word 2 "G.R." (on delimiter)  EN=-10.27  HE=-18.21  diff=+7.94 > Δ=6.10
+       [] G.R.
+
+ #143 line fold 2:200 · 1/18 words uncorrected · latency 8 chars
+     SWITCH    word 2 "you" (on delimiter)  EN=-6.39  HE=-14.97  diff=+8.59 > Δ=6.10
+       "Do you
+
+ #144 line fold 2:958 · 1/81 words uncorrected · latency 8 chars
+     SWITCH    word 2 "For" (on delimiter)  EN=-5.53  HE=-13.13  diff=+7.61 > Δ=6.10
+       NV: For
+
+ #145 line fold 2:1325 · 1/34 words uncorrected · latency 8 chars
+     SWITCH    word 2 "yeah." (mid-word @char 4)  EN=-9.87  HE=-16.33  diff=+6.46 > Δ=6.10
+       'Oh yeah
+
+ #146 line fold 2:1884 · 1/9 words uncorrected · latency 8 chars
+     SWITCH    word 2 "activity" (mid-word @char 5)  EN=-7.19  HE=-16.99  diff=+9.80 > Δ=6.10
+       MA activ
+
+ #147 line fold 2:2449 · 1/5 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Attfield" (mid-word @char 4)  EN=-10.49  HE=-17.02  diff=+6.54 > Δ=6.10
+       Reg Attf
+
+ #148 line fold 2:3195 · 1/25 words uncorrected · latency 8 chars
+     SWITCH    word 2 "This" (on delimiter)  EN=-6.75  HE=-17.95  diff=+11.21 > Δ=6.10
+       /: This
+
+ #149 line fold 2:3708 · 1/7 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Watch" (mid-word @char 4)  EN=-8.20  HE=-17.56  diff=+9.36 > Δ=6.10
+       Hey Watc
+
+ #150 line fold 2:4057 · 1/26 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Booking" (mid-word @char 5)  EN=-8.19  HE=-17.81  diff=+9.62 > Δ=6.10
+       A: Booki
+
+ #151 line fold 2:4136 · 1/17 words uncorrected · latency 8 chars
+     SWITCH    word 2 "will" (mid-word @char 4)  EN=-6.08  HE=-16.61  diff=+10.53 > Δ=6.10
+       U-U will
+
+ #152 line fold 2:4280 · 1/7 words uncorrected · latency 8 chars
+     SWITCH    word 2 "css" (on delimiter)  EN=-8.41  HE=-16.17  diff=+7.76 > Δ=6.10
+       var css
+
+ #153 line fold 2:4387 · 1/41 words uncorrected · latency 8 chars
+     SWITCH    word 2 "yeah," (mid-word @char 4)  EN=-9.87  HE=-16.33  diff=+6.46 > Δ=6.10
+       "Aw yeah
+
+ #154 line fold 2:95 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Id." (on delimiter)  EN=-8.73  HE=-21.77  diff=+13.04 > Δ=6.10
+       [] Id.
+
+ #155 line fold 2:131 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Id." (on delimiter)  EN=-8.73  HE=-21.77  diff=+13.04 > Δ=6.10
+       [] Id.
+
+ #156 line fold 2:133 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Id." (on delimiter)  EN=-8.73  HE=-21.77  diff=+13.04 > Δ=6.10
+       [] Id.
+
+ #157 line fold 2:135 · 1/9 words uncorrected · latency 7 chars
+     SWITCH    word 2 "See" (on delimiter)  EN=-7.03  HE=-13.78  diff=+6.74 > Δ=6.10
+       [] See
+
+ #158 line fold 2:139 · 1/11 words uncorrected · latency 7 chars
+     SWITCH    word 2 "See" (on delimiter)  EN=-7.03  HE=-13.78  diff=+6.74 > Δ=6.10
+       [] See
+
+ #159 line fold 2:1546 · 1/55 words uncorrected · latency 7 chars
+     SWITCH    word 2 "doesn't" (mid-word @char 4)  EN=-7.55  HE=-18.51  diff=+10.97 > Δ=6.10
+       HW does
+
+ #160 line fold 2:2402 · 1/1 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +0.65 vs Δ=6.00
+       DY-C50DZ
+
+ #161 line fold 2:2407 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 2 "indicates" (mid-word @char 4)  EN=-8.72  HE=-21.79  diff=+13.06 > Δ=6.10
+       "" indi
+
+ #162 line fold 2:3792 · 1/49 words uncorrected · latency 7 chars
+     SWITCH    word 2 "The" (on delimiter)  EN=-4.31  HE=-15.19  diff=+10.87 > Δ=6.10
+       -- The
+
+ #163 line fold 2:90 · 1/8 words uncorrected · latency 6 chars
+     SWITCH    word 2 "OP" (on delimiter)  EN=-8.45  HE=-17.68  diff=+9.23 > Δ=6.10
+       [] OP
+
+ #164 line fold 2:96 · 1/7 words uncorrected · latency 6 chars
+     SWITCH    word 2 "OP" (on delimiter)  EN=-8.45  HE=-17.68  diff=+9.23 > Δ=6.10
+       [] OP
+
+ #165 line fold 2:1911 · 1/18 words uncorrected · latency 6 chars
+     SWITCH    word 2 "is" (on delimiter)  EN=-4.56  HE=-17.68  diff=+13.12 > Δ=6.10
+       "Q is
+
+ #166 line fold 2:689 · 1/1 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +1.59 vs Δ=6.00
+       09 Sep, 2020
+
+ #167 line fold 2:3384 · 1/1 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +2.06 vs Δ=6.00
+       S/N:21135
+
+ #168 line fold 2:2228 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +5.78 vs Δ=6.00
+       PAN
+
+ #169 line fold 2:2404 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +2.70 vs Δ=6.00
+       50dB(A)
+
+ #170 line fold 2:4462 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -1.19 vs Δ=6.00
+       (NMO))
+
+ #171 line fold 2:4814 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +1.31 vs Δ=6.00
+       TNC
+
+ #172 line fold 2:5017 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +5.08 vs Δ=6.00
+       Jul 2021
+
+ #173 line fold 2:5018 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +4.24 vs Δ=6.00
+       Jan 2021
+
+ #174 line fold 2:5019 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +3.87 vs Δ=6.00
+       Jun 2020
+
+ #175 line fold 2:5020 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +4.24 vs Δ=6.00
+       Jan 2020
+
+ #176 line fold 2:5021 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +5.52 vs Δ=6.00
+       Sep 2017
+
+ #177 line fold 2:5022 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +4.24 vs Δ=6.00
+       Jan 2017
+
+ #178 line fold 2:5023 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +3.72 vs Δ=6.00
+       Aug 2016
+
+ #179 line fold 2:5024 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +3.35 vs Δ=6.00
+       Feb 2016
+
+ #180 line fold 2:5492 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -6.14 vs Δ=6.00
+       TRD
+
+ #181 line fold 2:2230 · 1/1 words uncorrected · latency 3 chars
+     NO SWITCH  best diff +4.61 vs Δ=6.00
+       QR
+
+ #182 line fold 2:2405 · 1/1 words uncorrected · latency 3 chars
+     NO SWITCH  best diff +4.42 vs Δ=6.00
+       900 435 372 mm
+
+ #183 line fold 2:2771 · 1/1 words uncorrected · latency 3 chars
+     NO SWITCH  best diff +1.07 vs Δ=6.00
+       DG0246
+
+ #184 line fold 2:1703 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       E4130732
+
+ #185 line fold 2:3649 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       #7S182083
+
+ #186 line fold 2:4542 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       U8527
+
+ #187 line fold 2:6169 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +0.00 vs Δ=6.00
+       F
+
+######################################################################
+ NEURAL CHAR-GRU BENCHMARK REPORTS (ALL FOLDS COMBINED)
+######################################################################
+
+=================================================================
+ FALSE POSITIVE TEST  (valid EN, layout=en)
+=================================================================
+Corpus:           data/en_corpus.txt
+Split:            K-Fold CV Aggregated (EN)
+Model:            Fold-specific Char-GRU NPZ
+Delta (Δ):        6.0
+Confirmations (K):2
+Mode:             standard
+Jobs:             11
+Lines tested:     6397
+Words tested:     240096
+False positives:  131/240096  (0.055%)
+FP per 1k words:  0.546
+  first in line:  114   later in line: 17
+Lines with FP:    114/6397
+Recoveries:       94
+Time:             18.6s
+
+Worst 114 of 114 lines with FPs (most FPs, then furthest past Δ; scores are log-probs of the word being typed):
+
+ #1   line fold 2:3547 · 7 FP · 7 recovery · margin +2.70
+     FIRST FP  word 2 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.10
+       Home //
+     recovery  word 3 "Search" (mid-word @char 5)  EN=-8.07  HE=-20.59  diff=+12.52 > Δ=6.00
+       Home // Searc
+     LATER FP  word 4 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       Home // Search //
+     recovery  word 5 "Search" (mid-word @char 5)  EN=-8.07  HE=-20.59  diff=+12.52 > Δ=6.00
+       Home // Search // Searc
+     LATER FP  word 7 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.10
+       Home // Search // Search results //
+     recovery  word 8 "news" (mid-word @char 4)  EN=-7.74  HE=-15.98  diff=+8.23 > Δ=6.00
+       Home // Search // Search results // news
+     LATER FP  word 22 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=22.90
+       Home // Search // Search results // news bauman moves cooperative development specialist position // Agriculture and Natural Resources // pwxd //
+     recovery  word 27 "International" (mid-word @char 4)  EN=-6.60  HE=-20.05  diff=+13.45 > Δ=7.60
+       … Search // Search results // news bauman moves cooperative development specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // Inte
+     LATER FP  word 31 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.90
+       …uman moves cooperative development specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // International Programs in Agriculture //
+     recovery  word 32 "Franklin" (mid-word @char 6)  EN=-17.20  HE=-26.10  diff=+8.90 > Δ=6.00
+       …ves cooperative development specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // International Programs in Agriculture // Frankl
+     LATER FP  word 33 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       …ooperative development specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // International Programs in Agriculture // Franklin //
+     recovery  word 34 "Fairfield" (mid-word @char 4)  EN=-8.88  HE=-19.47  diff=+10.59 > Δ=6.00
+       …ative development specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // International Programs in Agriculture // Franklin // Fair
+     LATER FP  word 35 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       …velopment specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // International Programs in Agriculture // Franklin // Fairfield //
+     recovery  word 36 "Site" (mid-word @char 3)  EN=-6.87  HE=-17.24  diff=+10.36 > Δ=6.00
+       …pment specialist position // Agriculture and Natural Resources // pwxd // prwnh // mbny // International Programs in Agriculture // Franklin // Fairfield // Sit
+
+ #2   line fold 2:1185 · 6 FP · 6 recovery · margin +1.90
+     FIRST FP  word 4 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.90
+       Blue Table Lamp //
+     recovery  word 6 "Renanculus" (mid-word @char 4)  EN=-10.52  HE=-16.48  diff=+5.96 > Δ=6.10
+       Blue Table Lamp // Faux Rena
+     LATER FP  word 8 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.10
+       Blue Table Lamp // Faux Renanculus Arrangement //
+     recovery  word 9 "Marble-topped" (mid-word @char 4)  EN=-10.69  HE=-18.86  diff=+8.17 > Δ=6.00
+       Blue Table Lamp // Faux Renanculus Arrangement // Marb
+     LATER FP  word 12 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table //
+     recovery  word 13 "Tie" (on delimiter)  EN=-12.68  HE=-21.22  diff=+8.53 > Δ=6.00
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie
+     LATER FP  word 16 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie Dye Throw //
+     recovery  word 17 "Golden" (mid-word @char 4)  EN=-8.83  HE=-26.15  diff=+17.33 > Δ=6.00
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie Dye Throw // Gold
+     LATER FP  word 19 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.10
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie Dye Throw // Golden Pillow //
+     recovery  word 20 "Blue" (mid-word @char 4)  EN=-10.89  HE=-21.91  diff=+11.02 > Δ=6.00
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie Dye Throw // Golden Pillow // Blue
+     LATER FP  word 22 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.10
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie Dye Throw // Golden Pillow // Blue Pillow //
+     recovery  word 23 "Red" (on delimiter)  EN=-9.65  HE=-17.15  diff=+7.50 > Δ=6.00
+       Blue Table Lamp // Faux Renanculus Arrangement // Marble-topped Moroccan Table // Tie Dye Throw // Golden Pillow // Blue Pillow // Red
+
+ #3   line fold 2:3762 · 3 FP · 3 recovery · margin +4.00
+     FIRST FP  word 5 "Pukhtunkhwa's" (mid-word @char 4)  EN=-19.62  HE=-8.01  diff=+11.60 > Δ=7.60
+       A PESCO maintains Khyber Pukh
+     recovery  word 6 "electricity" (mid-word @char 3)  EN=-7.72  HE=-19.44  diff=+11.72 > Δ=6.00
+       A PESCO maintains Khyber Pukhtunkhwa's ele
+     LATER FP  word 10 "KV" (on delimiter)  EN=-15.84  HE=-7.47  diff=+8.38 > Δ=6.90
+       A PESCO maintains Khyber Pukhtunkhwa's electricity distribution system via KV
+     recovery  word 11 "sub-transmission" (mid-word @char 4)  EN=-11.48  HE=-20.12  diff=+8.64 > Δ=6.00
+       A PESCO maintains Khyber Pukhtunkhwa's electricity distribution system via KV sub-
+     LATER FP  word 15 "KV" (on delimiter)  EN=-15.84  HE=-7.47  diff=+8.38 > Δ=6.90
+       A PESCO maintains Khyber Pukhtunkhwa's electricity distribution system via KV sub-transmission lines, sub-stations, and KV
+     recovery  word 17 "low" (mid-word @char 3)  EN=-7.11  HE=-19.64  diff=+12.52 > Δ=6.10
+       A PESCO maintains Khyber Pukhtunkhwa's electricity distribution system via KV sub-transmission lines, sub-stations, and KV V low
+
+ #4   line fold 2:2519 · 2 FP · 1 recovery · margin +3.81
+     FIRST FP  word 3 "NTN" (mid-word @char 3)  EN=-17.17  HE=-6.96  diff=+10.21 > Δ=6.40
+       SKF SACE/PA NTN
+     recovery  word 5 "LLUNR" (mid-word @char 3)  EN=-11.64  HE=-21.56  diff=+9.93 > Δ=6.10
+       SKF SACE/PA NTN NTN LLU
+     LATER FP  word 7 "NJECJ" (mid-word @char 5)  EN=-29.57  HE=-19.38  diff=+10.19 > Δ=6.10
+       SKF SACE/PA NTN NTN LLUNR SKF NJECJ
+
+ #5   line fold 2:4866 · 2 FP · 2 recovery · margin +3.13
+     FIRST FP  word 3 "href='/search/in/Ashley'>" (mid-word @char 7)  EN=-44.70  HE=-35.16  diff=+9.53 > Δ=6.40
+       No availability?<a href='/
+     recovery  word 4 "See" (on delimiter)  EN=-6.97  HE=-14.84  diff=+7.87 > Δ=6.00
+       No availability?<a href='/search/in/Ashley'> See
+     LATER FP  word 10 "href='/enquiry.aspx?type=AvailAlertvendor=stockfarmbytattonbfwv'>we" (mid-word @char 8)  EN=-50.63  HE=-40.65  diff=+9.98 > Δ=8.50
+       No availability?<a href='/search/in/Ashley'> See other properties nearby</a> or <a href='/e
+     recovery  word 11 "can" (on delimiter)  EN=-5.38  HE=-14.12  diff=+8.74 > Δ=6.00
+       No availability?<a href='/search/in/Ashley'> See other properties nearby</a> or <a href='/enquiry.aspx?type=AvailAlertvendor=stockfarmbytattonbfwv'>we can
+
+ #6   line fold 2:1486 · 2 FP · 2 recovery · margin +2.07
+     FIRST FP  word 5 "hstil_tkvr" (mid-word @char 10)  EN=-60.81  HE=-51.15  diff=+9.67 > Δ=7.60
+       I am Ivan AKA hstil_tkvr
+     recovery  word 7 "lmongrb." (mid-word @char 4)  EN=-16.57  HE=-27.86  diff=+11.29 > Δ=6.10
+       I am Ivan AKA hstil_tkvr AKA lmon
+     LATER FP  word 12 "haxxr" (on delimiter)  EN=-31.02  HE=-23.23  diff=+7.79 > Δ=7.60
+       I am Ivan AKA hstil_tkvr AKA lmongrb. I am a lt haxxr
+     recovery  word 13 "and" (on delimiter)  EN=-3.33  HE=-12.84  diff=+9.50 > Δ=6.00
+       I am Ivan AKA hstil_tkvr AKA lmongrb. I am a lt haxxr and
+
+ #7   line fold 2:1009 · 2 FP · 2 recovery · margin +1.69
+     FIRST FP  word 2 "Fakhr," (on delimiter)  EN=-25.21  HE=-17.42  diff=+7.79 > Δ=6.10
+       Amer Fakhr,
+     recovery  word 3 "Farzana" (on delimiter)  EN=-22.94  HE=-30.01  diff=+7.07 > Δ=6.00
+       Amer Fakhr, Farzana
+     LATER FP  word 6 "Khurshid" (mid-word @char 4)  EN=-18.87  HE=-12.22  diff=+6.66 > Δ=6.40
+       Amer Fakhr, Farzana Hakim, Sabeen Khur
+     recovery  word 7 "Zaidi," (mid-word @char 4)  EN=-13.57  HE=-25.87  diff=+12.31 > Δ=6.00
+       Amer Fakhr, Farzana Hakim, Sabeen Khurshid Zaid
+
+ #8   line fold 2:762 · 1 FP · 1 recovery · margin +8.44
+     FIRST FP  word 8 "http://www.blackberry.com/btsc/KB" (mid-word @char 10)  EN=-68.47  HE=-49.13  diff=+19.34 > Δ=10.90
+       Resend the service books to your phone, http://www
+     recovery  word 9 "Then" (mid-word @char 4)  EN=-7.22  HE=-15.18  diff=+7.96 > Δ=6.00
+       Resend the service books to your phone, http://www.blackberry.com/btsc/KB Then
+
+ #9   line fold 2:617 · 1 FP · 1 recovery · margin +5.73
+     FIRST FP  word 3 "Shakuhachi" (mid-word @char 6)  EN=-30.65  HE=-18.52  diff=+12.13 > Δ=6.40
+       Japanese flute Shakuh
+     recovery  word 4 "is" (on delimiter)  EN=-4.67  HE=-16.30  diff=+11.64 > Δ=6.00
+       Japanese flute Shakuhachi is
+
+ #10  line fold 2:4810 · 1 FP · 1 recovery · margin +5.44
+     FIRST FP  word 6 "Uhuru" (on delimiter)  EN=-30.32  HE=-16.38  diff=+13.94 > Δ=8.50
+       In a meeting between President Uhuru
+     recovery  word 7 "Kenyatta" (mid-word @char 8)  EN=-29.48  HE=-39.41  diff=+9.93 > Δ=6.00
+       In a meeting between President Uhuru Kenyatta
+
+ #11  line fold 2:6265 · 1 FP · 1 recovery · margin +5.27
+     FIRST FP  word 1 "MGUI" (on delimiter)  EN=-23.98  HE=-12.71  diff=+11.27 > Δ=6.00
+       MGUI
+     recovery  word 2 "can" (on delimiter)  EN=-5.38  HE=-14.12  diff=+8.74 > Δ=6.00
+       MGUI can
+
+ #12  line fold 2:1024 · 1 FP · 0 recovery · margin +5.24
+     FIRST FP  word 10 "http://www.vanguardngr.com///criver-establish-homeland-security-outfit/" (mid-word @char 10)  EN=-68.47  HE=-49.13  diff=+19.34 > Δ=14.10
+       C/River to establish homeland security outfit Read more at: http://www
+
+ #13  line fold 2:1130 · 1 FP · 1 recovery · margin +4.94
+     FIRST FP  word 1 "wvfurandroot" (mid-word @char 4)  EN=-25.53  HE=-14.59  diff=+10.94 > Δ=6.00
+       wvfu
+     recovery  word 2 "on" (on delimiter)  EN=-5.22  HE=-18.16  diff=+12.94 > Δ=6.00
+       wvfurandroot on
+
+ #14  line fold 2:4277 · 1 FP · 1 recovery · margin +4.92
+     FIRST FP  word 1 "GuruQBC" (mid-word @char 6)  EN=-36.10  HE=-25.18  diff=+10.92 > Δ=6.00
+       GuruQB
+     recovery  word 2 "answered" (mid-word @char 5)  EN=-10.70  HE=-20.38  diff=+9.68 > Δ=6.00
+       GuruQBC answe
+
+ #15  line fold 2:276 · 1 FP · 1 recovery · margin +4.90
+     FIRST FP  word 1 "http://www.biology-online.org/kb/tutorials.html" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.00
+       http://
+     recovery  word 2 "This" (mid-word @char 4)  EN=-5.18  HE=-17.55  diff=+12.37 > Δ=6.00
+       http://www.biology-online.org/kb/tutorials.html This
+
+ #16  line fold 2:280 · 1 FP · 0 recovery · margin +4.90
+     FIRST FP  word 1 "http://tech.tln.lib.mi.us/tutor" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.00
+       http://
+
+ #17  line fold 2:1023 · 1 FP · 0 recovery · margin +4.90
+     FIRST FP  word 1 "http://crossriverwatch.com///police-nabs-man-who-poisoned-restaurant-that-killed--left--hospitalized-in-ogoja/" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.00
+       http://
+
+ #18  line fold 2:1067 · 1 FP · 0 recovery · margin +4.90
+     FIRST FP  word 1 "http://www.thisfullhouse.com/reviews" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.00
+       http://
+
+ #19  line fold 2:1879 · 1 FP · 1 recovery · margin +4.90
+     FIRST FP  word 1 "http://www.foxnews.com/story/,,,..." (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.00
+       http://
+     recovery  word 2 "Reply" (mid-word @char 4)  EN=-8.78  HE=-19.62  diff=+10.84 > Δ=6.00
+       http://www.foxnews.com/story/,,,... Repl
+
+ #20  line fold 2:2964 · 1 FP · 0 recovery · margin +4.90
+     FIRST FP  word 1 "http://www.luminous-landscape.com/essays/why_what_works.shtml" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.00
+       http://
+
+ #21  line fold 2:961 · 1 FP · 0 recovery · margin +4.80
+     FIRST FP  word 2 "http://www.facebook.com/thedifferenceenginemusic?fref=ts" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.10
+       Facebook: http://
+
+ #22  line fold 2:2652 · 1 FP · 1 recovery · margin +4.75
+     FIRST FP  word 4 "Yakubu," (mid-word @char 7)  EN=-31.23  HE=-19.58  diff=+11.65 > Δ=6.90
+       Sani, G. D., Yakubu,
+     recovery  word 6 "Sahabi," (mid-word @char 6)  EN=-20.94  HE=-27.83  diff=+6.89 > Δ=6.10
+       Sani, G. D., Yakubu, A., Sahabi
+
+ #23  line fold 2:2471 · 1 FP · 0 recovery · margin +4.50
+     FIRST FP  word 3 "http://jakartaglobe.beritasatu.com/business/foreign-investors-dont-like-getting-paid-rupiah-pwc-report/" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.40
+       original source: http://
+
+ #24  line fold 2:2520 · 1 FP · 1 recovery · margin +4.21
+     FIRST FP  word 1 "NTN" (mid-word @char 3)  EN=-17.17  HE=-6.96  diff=+10.21 > Δ=6.00
+       NTN
+     recovery  word 3 "bearing" (mid-word @char 6)  EN=-12.01  HE=-30.35  diff=+18.34 > Δ=6.10
+       NTN X bearin
+
+ #25  line fold 2:4967 · 1 FP · 1 recovery · margin +4.20
+     FIRST FP  word 1 "[http://www.hrs-spiratube.com/en/resources/aseptic_filling_fundamentals.aspx" (mid-word @char 8)  EN=-51.80  HE=-41.59  diff=+10.20 > Δ=6.00
+       [http://
+     recovery  word 2 "Aseptic" (mid-word @char 6)  EN=-18.07  HE=-28.51  diff=+10.44 > Δ=6.00
+       [http://www.hrs-spiratube.com/en/resources/aseptic_filling_fundamentals.aspx Asepti
+
+ #26  line fold 2:5166 · 1 FP · 1 recovery · margin +4.12
+     FIRST FP  word 7 "https://www.products-near-me.co.uk/wetpour-deicer/devon/allaleigh/" (mid-word @char 11)  EN=-68.68  HE=-54.96  diff=+13.72 > Δ=9.60
+       We would recommend using a de-icer https://www
+     recovery  word 8 "on" (on delimiter)  EN=-5.22  HE=-18.16  diff=+12.94 > Δ=6.00
+       We would recommend using a de-icer https://www.products-near-me.co.uk/wetpour-deicer/devon/allaleigh/ on
+
+ #27  line fold 2:6048 · 1 FP · 1 recovery · margin +4.07
+     FIRST FP  word 1 "Uhhhh.....Cookie" (mid-word @char 3)  EN=-19.09  HE=-9.02  diff=+10.07 > Δ=6.00
+       Uhh
+     recovery  word 2 "Crisp....COOKIE" (mid-word @char 4)  EN=-10.18  HE=-22.69  diff=+12.51 > Δ=6.00
+       Uhhhh.....Cookie Cris
+
+ #28  line fold 2:307 · 1 FP · 1 recovery · margin +4.01
+     FIRST FP  word 2 "nghi" (on delimiter)  EN=-20.24  HE=-10.13  diff=+10.11 > Δ=6.10
+       theo nghi
+     recovery  word 4 "an" (on delimiter)  EN=-6.27  HE=-12.12  diff=+5.85 > Δ=6.10
+       theo nghi thay an
+
+ #29  line fold 2:1069 · 1 FP · 0 recovery · margin +4.00
+     FIRST FP  word 4 "http://www.absolutelyalexander.blogspot.com/" (mid-word @char 7)  EN=-44.32  HE=-33.43  diff=+10.90 > Δ=6.90
+       Alex's blog is http://
+
+ #30  line fold 2:613 · 1 FP · 1 recovery · margin +3.76
+     FIRST FP  word 7 "http://www.worldcat.org/oclc/" (mid-word @char 9)  EN=-58.26  HE=-44.90  diff=+13.36 > Δ=9.60
+       si, by mohl tento dokument ve http://ww
+     recovery  word 9 "terrible" (mid-word @char 5)  EN=-9.01  HE=-22.09  diff=+13.08 > Δ=6.10
+       si, by mohl tento dokument ve http://www.worldcat.org/oclc/ A terri
+
+ #31  line fold 2:5653 · 1 FP · 1 recovery · margin +3.73
+     FIRST FP  word 3 "SSL" (on delimiter)  EN=-24.16  HE=-14.03  diff=+10.13 > Δ=6.40
+       VeriSign - SSL
+     recovery  word 4 "Certificates" (mid-word @char 6)  EN=-12.84  HE=-26.88  diff=+14.04 > Δ=6.00
+       VeriSign - SSL Certif
+
+ #32  line fold 2:6267 · 1 FP · 1 recovery · margin +3.67
+     FIRST FP  word 5 "MGUI" (on delimiter)  EN=-23.98  HE=-12.71  diff=+11.27 > Δ=7.60
+       And the "GUI" in MGUI
+     recovery  word 6 "meant" (mid-word @char 4)  EN=-7.71  HE=-20.44  diff=+12.73 > Δ=6.00
+       And the "GUI" in MGUI mean
+
+ #33  line fold 2:2704 · 1 FP · 0 recovery · margin +3.53
+     FIRST FP  word 2 "//]" (mid-word @char 3)  EN=-24.36  HE=-14.73  diff=+9.63 > Δ=6.10
+       [Pam, //]
+
+ #34  line fold 2:3687 · 1 FP · 1 recovery · margin +3.51
+     FIRST FP  word 1 "Tuzshura" (mid-word @char 6)  EN=-27.19  HE=-17.68  diff=+9.51 > Δ=6.00
+       Tuzshu
+     recovery  word 2 "on" (on delimiter)  EN=-5.22  HE=-18.16  diff=+12.94 > Δ=6.00
+       Tuzshura on
+
+ #35  line fold 2:2993 · 1 FP · 0 recovery · margin +3.39
+     FIRST FP  word 3 "Wahyu" (on delimiter)  EN=-28.88  HE=-19.09  diff=+9.79 > Δ=6.40
+       Astridya, Fara Wahyu
+
+ #36  line fold 2:2238 · 1 FP · 0 recovery · margin +3.02
+     FIRST FP  word 2 "SDK" (on delimiter)  EN=-21.49  HE=-12.37  diff=+9.12 > Δ=6.10
+       Mobile SDK
+
+ #37  line fold 2:2252 · 1 FP · 1 recovery · margin +3.02
+     FIRST FP  word 2 "SDK" (on delimiter)  EN=-21.49  HE=-12.37  diff=+9.12 > Δ=6.10
+       Wallet SDK
+     recovery  word 3 "has" (on delimiter)  EN=-5.92  HE=-13.76  diff=+7.84 > Δ=6.00
+       Wallet SDK has
+
+ #38  line fold 2:4609 · 1 FP · 1 recovery · margin +2.99
+     FIRST FP  word 1 "TKR" (on delimiter)  EN=-21.94  HE=-12.96  diff=+8.99 > Δ=6.00
+       TKR
+     recovery  word 2 "Front" (mid-word @char 4)  EN=-7.73  HE=-20.55  diff=+12.81 > Δ=6.00
+       TKR Fron
+
+ #39  line fold 2:6202 · 1 FP · 1 recovery · margin +2.95
+     FIRST FP  word 1 "KDP=Killer" (mid-word @char 5)  EN=-34.76  HE=-25.82  diff=+8.95 > Δ=6.00
+       KDP=K
+     recovery  word 2 "Dowel" (mid-word @char 4)  EN=-10.78  HE=-18.58  diff=+7.81 > Δ=6.00
+       KDP=Killer Dowe
+
+ #40  line fold 2:16 · 1 FP · 1 recovery · margin +2.90
+     FIRST FP  word 5 "HDFC" (mid-word @char 4)  EN=-29.76  HE=-19.26  diff=+10.50 > Δ=7.60
+       pre-approved personal loan - HDFC
+     recovery  word 8 "When" (mid-word @char 3)  EN=-5.05  HE=-12.58  diff=+7.53 > Δ=6.40
+       pre-approved personal loan - HDFC Bank - Whe
+
+ #41  line fold 2:49 · 1 FP · 1 recovery · margin +2.80
+     FIRST FP  word 1 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       //
+     recovery  word 2 "Sawdust-a" (mid-word @char 4)  EN=-14.82  HE=-22.26  diff=+7.44 > Δ=6.00
+       // Sawd
+
+ #42  line fold 2:924 · 1 FP · 1 recovery · margin +2.80
+     FIRST FP  word 1 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       //
+     recovery  word 3 "LeatherPenguin" (mid-word @char 3)  EN=-5.93  HE=-15.59  diff=+9.66 > Δ=6.10
+       // - Lea
+
+ #43  line fold 2:1526 · 1 FP · 1 recovery · margin +2.80
+     FIRST FP  word 1 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       //
+     recovery  word 2 "by" (on delimiter)  EN=-5.92  HE=-13.13  diff=+7.20 > Δ=6.00
+       // by
+
+ #44  line fold 2:3922 · 1 FP · 1 recovery · margin +2.80
+     FIRST FP  word 1 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       //
+     recovery  word 3 "pm" (on delimiter)  EN=-10.12  HE=-16.82  diff=+6.70 > Δ=6.10
+       // : pm
+
+ #45  line fold 2:3923 · 1 FP · 1 recovery · margin +2.80
+     FIRST FP  word 1 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       //
+     recovery  word 3 "pm" (on delimiter)  EN=-10.12  HE=-16.82  diff=+6.70 > Δ=6.10
+       // : pm
+
+ #46  line fold 2:5820 · 1 FP · 1 recovery · margin +2.80
+     FIRST FP  word 1 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.00
+       //
+     recovery  word 2 "Property" (mid-word @char 4)  EN=-7.17  HE=-21.25  diff=+14.08 > Δ=6.00
+       // Prop
+
+ #47  line fold 2:32 · 1 FP · 1 recovery · margin +2.74
+     FIRST FP  word 5 "HGTV,PVC" (mid-word @char 4)  EN=-25.72  HE=-15.38  diff=+10.34 > Δ=7.60
+       Plastic vs. Composite Decking HGTV
+     recovery  word 6 "polyvinylchloride" (mid-word @char 3)  EN=-7.49  HE=-20.96  diff=+13.47 > Δ=6.00
+       Plastic vs. Composite Decking HGTV,PVC pol
+
+ #48  line fold 2:2241 · 1 FP · 1 recovery · margin +2.72
+     FIRST FP  word 3 "SDK" (on delimiter)  EN=-21.49  HE=-12.37  diff=+9.12 > Δ=6.40
+       Wallet Mobile SDK
+     recovery  word 5 "The" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.10
+       Wallet Mobile SDK - The
+
+ #49  line fold 2:3321 · 1 FP · 0 recovery · margin +2.72
+     FIRST FP  word 1 "https://www.roughguides.com/article/breaking-bad-film-locations/" (mid-word @char 10)  EN=-59.44  HE=-50.73  diff=+8.72 > Δ=6.00
+       https://ww
+
+ #50  line fold 2:3519 · 1 FP · 0 recovery · margin +2.72
+     FIRST FP  word 1 "https://www.rockauto.com/en/catalog/...hermostat," (mid-word @char 10)  EN=-59.44  HE=-50.73  diff=+8.72 > Δ=6.00
+       https://ww
+
+ #51  line fold 2:3529 · 1 FP · 0 recovery · margin +2.72
+     FIRST FP  word 1 "https://www.npr.org/sections/goatsandsoda/////coronavirus-is-changing-the-rituals-of-death-for-many-religions" (mid-word @char 10)  EN=-59.44  HE=-50.73  diff=+8.72 > Δ=6.00
+       https://ww
+
+ #52  line fold 2:6022 · 1 FP · 0 recovery · margin +2.72
+     FIRST FP  word 1 "https://www.myplate.gov/eat-healthy/protein-foods" (mid-word @char 10)  EN=-59.44  HE=-50.73  diff=+8.72 > Δ=6.00
+       https://ww
+
+ #53  line fold 2:3272 · 1 FP · 1 recovery · margin +2.70
+     FIRST FP  word 2 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.10
+       UPDATE //
+     recovery  word 4 "predicted," (mid-word @char 5)  EN=-9.34  HE=-20.82  diff=+11.47 > Δ=6.10
+       UPDATE // As predi
+
+ #54  line fold 2:3584 · 1 FP · 0 recovery · margin +2.64
+     FIRST FP  word 1 "NZD" (mid-word @char 3)  EN=-19.36  HE=-10.72  diff=+8.64 > Δ=6.00
+       NZD
+
+ #55  line fold 2:6167 · 1 FP · 0 recovery · margin +2.62
+     FIRST FP  word 2 "https://www.calabrio.com/" (mid-word @char 10)  EN=-59.44  HE=-50.73  diff=+8.72 > Δ=6.10
+       Visit https://ww
+
+ #56  line fold 2:4155 · 1 FP · 1 recovery · margin +2.42
+     FIRST FP  word 3 "GPHL/H," (mid-word @char 4)  EN=-23.84  HE=-15.02  diff=+8.82 > Δ=6.40
+       Ankway Upgraded GPHL
+     recovery  word 5 "Submersible" (mid-word @char 5)  EN=-9.62  HE=-19.92  diff=+10.29 > Δ=6.10
+       Ankway Upgraded GPHL/H, W Subme
+
+ #57  line fold 2:2309 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       Posted bythebody //
+     recovery  word 4 "Posted" (mid-word @char 3)  EN=-6.00  HE=-19.09  diff=+13.08 > Δ=6.00
+       Posted bythebody // Pos
+
+ #58  line fold 2:3062 · 1 FP · 0 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       Posted on //
+
+ #59  line fold 2:3709 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       posted on //
+     recovery  word 5 "PM" (on delimiter)  EN=-10.12  HE=-16.82  diff=+6.70 > Δ=6.10
+       posted on // :: PM
+
+ #60  line fold 2:5971 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       corundum Joined: //
+     recovery  word 4 "MGoPoints:" (mid-word @char 5)  EN=-21.34  HE=-30.00  diff=+8.66 > Δ=6.00
+       corundum Joined: // MGoPo
+
+ #61  line fold 2:5972 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       Magnus Joined: //
+     recovery  word 4 "MGoPoints:" (mid-word @char 5)  EN=-21.34  HE=-30.00  diff=+8.66 > Δ=6.00
+       Magnus Joined: // MGoPo
+
+ #62  line fold 2:5973 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       Trebor Joined: //
+     recovery  word 4 "MGoPoints:" (mid-word @char 5)  EN=-21.34  HE=-30.00  diff=+8.66 > Δ=6.00
+       Trebor Joined: // MGoPo
+
+ #63  line fold 2:5974 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       turtleboy Joined: //
+     recovery  word 4 "MGoPoints:" (mid-word @char 5)  EN=-21.34  HE=-30.00  diff=+8.66 > Δ=6.00
+       turtleboy Joined: // MGoPo
+
+ #64  line fold 2:5975 · 1 FP · 1 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       BK-bloo Joined: //
+     recovery  word 4 "MGoPoints:" (mid-word @char 5)  EN=-21.34  HE=-30.00  diff=+8.66 > Δ=6.00
+       BK-bloo Joined: // MGoPo
+
+ #65  line fold 2:6211 · 1 FP · 0 recovery · margin +2.40
+     FIRST FP  word 3 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.40
+       - updated //
+
+ #66  line fold 2:5272 · 1 FP · 1 recovery · margin +2.31
+     FIRST FP  word 1 "UNFPA" (on delimiter)  EN=-27.89  HE=-19.58  diff=+8.31 > Δ=6.00
+       UNFPA
+     recovery  word 2 "and" (on delimiter)  EN=-3.33  HE=-12.84  diff=+9.50 > Δ=6.00
+       UNFPA and
+
+ #67  line fold 2:2232 · 1 FP · 0 recovery · margin +2.22
+     FIRST FP  word 4 "SDK" (on delimiter)  EN=-21.49  HE=-12.37  diff=+9.12 > Δ=6.90
+       Verestro PP Wallet SDK
+
+ #68  line fold 2:3286 · 1 FP · 1 recovery · margin +2.19
+     FIRST FP  word 3 "EMV" (on delimiter)  EN=-18.74  HE=-10.16  diff=+8.59 > Δ=6.40
+       Asked about EMV
+     recovery  word 4 "pushback" (mid-word @char 8)  EN=-25.34  HE=-34.30  diff=+8.96 > Δ=6.00
+       Asked about EMV pushback
+
+ #69  line fold 2:2253 · 1 FP · 1 recovery · margin +2.15
+     FIRST FP  word 2 "SDK" (mid-word @char 3)  EN=-20.06  HE=-11.81  diff=+8.25 > Δ=6.10
+       MDC SDK
+     recovery  word 3 "integration." (mid-word @char 3)  EN=-5.96  HE=-14.55  diff=+8.59 > Δ=6.00
+       MDC SDK int
+
+ #70  line fold 2:2142 · 1 FP · 0 recovery · margin +2.08
+     FIRST FP  word 2 "McGuigan" (mid-word @char 4)  EN=-19.66  HE=-11.48  diff=+8.18 > Δ=6.10
+       Pat McGu
+
+ #71  line fold 2:351 · 1 FP · 0 recovery · margin +1.90
+     FIRST FP  word 4 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.90
+       Emmy K. en //
+
+ #72  line fold 2:353 · 1 FP · 0 recovery · margin +1.90
+     FIRST FP  word 4 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.90
+       George C. en //
+
+ #73  line fold 2:355 · 1 FP · 0 recovery · margin +1.90
+     FIRST FP  word 4 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.90
+       Richard F. en //
+
+ #74  line fold 2:4844 · 1 FP · 1 recovery · margin +1.90
+     FIRST FP  word 4 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=6.90
+       By: Jim Kevlin //
+     recovery  word 6 "pm" (on delimiter)  EN=-10.12  HE=-16.82  diff=+6.70 > Δ=6.10
+       By: Jim Kevlin // : pm
+
+ #75  line fold 2:2199 · 1 FP · 1 recovery · margin +1.89
+     FIRST FP  word 2 "href="http://www.samsung.com/"" (mid-word @char 11)  EN=-68.11  HE=-60.13  diff=+7.99 > Δ=6.10
+       Finally href="http:
+     recovery  word 3 "rel="homepage"" (mid-word @char 3)  EN=-6.84  HE=-15.64  diff=+8.80 > Δ=6.00
+       Finally href="http://www.samsung.com/" rel
+
+ #76  line fold 2:1998 · 1 FP · 0 recovery · margin +1.80
+     FIRST FP  word 2 "href="https://www.thefreelibrary.com/ChemoCentryx+Presents+Clinical+and+Preclinical+Data+on+Traficet-ENR...-a</a>" (mid-word @char 11)  EN=-66.35  HE=-58.45  diff=+7.90 > Δ=6.10
+       <a href="https
+
+ #77  line fold 2:2075 · 1 FP · 0 recovery · margin +1.71
+     FIRST FP  word 3 "GmbH" (on delimiter)  EN=-23.38  HE=-15.27  diff=+8.11 > Δ=6.40
+       AIRNERGY International GmbH
+
+ #78  line fold 2:2644 · 1 FP · 1 recovery · margin +1.66
+     FIRST FP  word 3 "GHz," (mid-word @char 4)  EN=-23.39  HE=-15.33  diff=+8.06 > Δ=6.40
+       At . GHz,
+     recovery  word 4 "it" (on delimiter)  EN=-5.16  HE=-15.57  diff=+10.42 > Δ=6.00
+       At . GHz, it
+
+ #79  line fold 2:2246 · 1 FP · 1 recovery · margin +1.49
+     FIRST FP  word 4 "SDKs" (on delimiter)  EN=-26.28  HE=-17.89  diff=+8.39 > Δ=6.90
+       Note that both SDKs
+     recovery  word 6 "separated." (mid-word @char 6)  EN=-14.14  HE=-25.02  diff=+10.87 > Δ=6.10
+       Note that both SDKs are separa
+
+ #80  line fold 2:840 · 1 FP · 1 recovery · margin +1.39
+     FIRST FP  word 2 "WKCR" (mid-word @char 4)  EN=-23.51  HE=-16.02  diff=+7.49 > Δ=6.10
+       WIJO WKCR
+     recovery  word 3 "Playlist_" (mid-word @char 3)  EN=-5.76  HE=-17.62  diff=+11.85 > Δ=6.00
+       WIJO WKCR Pla
+
+ #81  line fold 2:2184 · 1 FP · 0 recovery · margin +1.20
+     FIRST FP  word 5 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=7.60
+       "Short One Night Stay" //
+
+ #82  line fold 2:2775 · 1 FP · 1 recovery · margin +1.16
+     FIRST FP  word 3 "ctrl-c" (mid-word @char 6)  EN=-27.16  HE=-19.59  diff=+7.56 > Δ=6.40
+       Fixed, used ctrl-c
+     recovery  word 4 "instead." (mid-word @char 3)  EN=-5.87  HE=-14.99  diff=+9.12 > Δ=6.00
+       Fixed, used ctrl-c ins
+
+ #83  line fold 2:2381 · 1 FP · 0 recovery · margin +1.13
+     FIRST FP  word 3 "https://www.valka.cz/CZE-AUT-KOT-Zdr-Pandur-II-CZ-obrnene-zdravotnicke-vozidlo-tVersion" (mid-word @char 8)  EN=-47.08  HE=-39.56  diff=+7.53 > Δ=6.40
+       URL : https://
+
+ #84  line fold 2:2382 · 1 FP · 0 recovery · margin +1.13
+     FIRST FP  word 3 "https://www.valka.cz/CZE-AUT-KOT-Zdr-Pandur-II-CZ-obrnene-zdravotnicke-vozidlo-tVersion" (mid-word @char 8)  EN=-47.08  HE=-39.56  diff=+7.53 > Δ=6.40
+       URL : https://
+
+ #85  line fold 2:1491 · 1 FP · 0 recovery · margin +1.12
+     FIRST FP  word 6 "AAAAAAAAAAHFJFMDSFDS" (mid-word @char 14)  EN=-97.41  HE=-87.79  diff=+9.62 > Δ=8.50
+       Don't panic, don't panic... panics AAAAAAAAAAHFJF
+
+ #86  line fold 2:839 · 1 FP · 0 recovery · margin +1.09
+     FIRST FP  word 3 "WKCR" (mid-word @char 4)  EN=-23.51  HE=-16.02  diff=+7.49 > Δ=6.40
+       WIJO on WKCR
+
+ #87  line fold 2:6300 · 1 FP · 0 recovery · margin +1.03
+     FIRST FP  word 6 "TDI" (on delimiter)  EN=-20.33  HE=-10.80  diff=+9.53 > Δ=8.50
+       L- T HP , L- TDI
+
+ #88  line fold 2:5506 · 1 FP · 1 recovery · margin +0.94
+     FIRST FP  word 8 "Xuhui" (on delimiter)  EN=-27.94  HE=-16.10  diff=+11.84 > Δ=10.90
+       The annual reading marathon was initiated in Xuhui
+     recovery  word 9 "last" (mid-word @char 3)  EN=-6.98  HE=-18.17  diff=+11.19 > Δ=6.00
+       The annual reading marathon was initiated in Xuhui las
+
+ #89  line fold 2:795 · 1 FP · 1 recovery · margin +0.93
+     FIRST FP  word 1 "TLDR;" (on delimiter)  EN=-29.88  HE=-22.95  diff=+6.93 > Δ=6.00
+       TLDR;
+     recovery  word 2 "viewership" (mid-word @char 4)  EN=-7.90  HE=-20.95  diff=+13.04 > Δ=6.00
+       TLDR; view
+
+ #90  line fold 2:5825 · 1 FP · 1 recovery · margin +0.92
+     FIRST FP  word 1 "SSTH" (on delimiter)  EN=-21.40  HE=-14.48  diff=+6.92 > Δ=6.00
+       SSTH
+     recovery  word 2 "Swiss" (mid-word @char 4)  EN=-11.90  HE=-23.77  diff=+11.86 > Δ=6.00
+       SSTH Swis
+
+ #91  line fold 2:5829 · 1 FP · 1 recovery · margin +0.92
+     FIRST FP  word 1 "Ssth" (on delimiter)  EN=-21.40  HE=-14.48  diff=+6.92 > Δ=6.00
+       Ssth
+     recovery  word 2 "Swiss" (mid-word @char 4)  EN=-11.90  HE=-23.77  diff=+11.86 > Δ=6.00
+       Ssth Swis
+
+ #92  line fold 2:4156 · 1 FP · 1 recovery · margin +0.68
+     FIRST FP  word 2 "GPH" (on delimiter)  EN=-19.38  HE=-12.60  diff=+6.78 > Δ=6.10
+       Lyqily GPH
+     recovery  word 3 "Water" (mid-word @char 4)  EN=-8.35  HE=-17.72  diff=+9.37 > Δ=6.00
+       Lyqily GPH Wate
+
+ #93  line fold 2:4157 · 1 FP · 1 recovery · margin +0.68
+     FIRST FP  word 2 "GPH" (on delimiter)  EN=-19.38  HE=-12.60  diff=+6.78 > Δ=6.10
+       GROWNEER GPH
+     recovery  word 3 "Submersible" (mid-word @char 5)  EN=-9.62  HE=-19.92  diff=+10.29 > Δ=6.00
+       GROWNEER GPH Subme
+
+ #94  line fold 2:4158 · 1 FP · 1 recovery · margin +0.68
+     FIRST FP  word 2 "GPH" (on delimiter)  EN=-19.38  HE=-12.60  diff=+6.78 > Δ=6.10
+       GROWNEER GPH
+     recovery  word 3 "Submersible" (mid-word @char 5)  EN=-9.62  HE=-19.92  diff=+10.29 > Δ=6.00
+       GROWNEER GPH Subme
+
+ #95  line fold 2:4365 · 1 FP · 1 recovery · margin +0.60
+     FIRST FP  word 2 "AucklandWellingtonHamilton" (mid-word @char 5)  EN=-23.80  HE=-17.10  diff=+6.70 > Δ=6.10
+       ChristchurchPictonQueenstownDunedinWanaka Auckl
+     recovery  word 3 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.00
+       ChristchurchPictonQueenstownDunedinWanaka AucklandWellingtonHamilton am
+
+ #96  line fold 2:5550 · 1 FP · 1 recovery · margin +0.50
+     FIRST FP  word 1 "Xinrui" (on delimiter)  EN=-33.57  HE=-27.07  diff=+6.50 > Δ=6.00
+       Xinrui
+     recovery  word 3 "Binbin" (mid-word @char 3)  EN=-8.89  HE=-17.96  diff=+9.07 > Δ=6.10
+       Xinrui Yang, Bin
+
+ #97  line fold 2:5492 · 1 FP · 0 recovery · margin +0.44
+     FIRST FP  word 1 "TRD" (on delimiter)  EN=-18.81  HE=-12.37  diff=+6.44 > Δ=6.00
+       TRD
+
+ #98  line fold 2:739 · 1 FP · 1 recovery · margin +0.42
+     FIRST FP  word 1 "Dupuy" (on delimiter)  EN=-25.10  HE=-18.68  diff=+6.42 > Δ=6.00
+       Dupuy
+     recovery  word 3 "Morlot" (mid-word @char 3)  EN=-5.56  HE=-18.05  diff=+12.49 > Δ=6.10
+       Dupuy C. Mor
+
+ #99  line fold 2:6266 · 1 FP · 1 recovery · margin +0.37
+     FIRST FP  word 8 "MGUI" (on delimiter)  EN=-23.98  HE=-12.71  diff=+11.27 > Δ=10.90
+       It is an interesting fact that any MGUI
+     recovery  word 9 "disk" (mid-word @char 3)  EN=-5.88  HE=-18.30  diff=+12.43 > Δ=6.00
+       It is an interesting fact that any MGUI dis
+
+ #100 line fold 2:970 · 1 FP · 0 recovery · margin +0.30
+     FIRST FP  word 6 "//" (on delimiter)  EN=-19.77  HE=-10.97  diff=+8.80 > Δ=8.50
+       Ukraine: Saakashvili's return, Poroshenko's power //
+
+ #101 line fold 2:5434 · 1 FP · 1 recovery · margin +0.28
+     FIRST FP  word 4 "Khufu's" (mid-word @char 4)  EN=-20.50  HE=-13.32  diff=+7.18 > Δ=6.90
+       The Mystery of Khuf
+     recovery  word 5 "Tomb" (mid-word @char 3)  EN=-8.46  HE=-17.34  diff=+8.88 > Δ=6.00
+       The Mystery of Khufu's Tom
+
+ #102 line fold 2:4039 · 1 FP · 1 recovery · margin +0.27
+     FIRST FP  word 3 "VRE" (on delimiter)  EN=-15.99  HE=-9.33  diff=+6.67 > Δ=6.40
+       Establishing A VRE
+     recovery  word 4 "Business" (mid-word @char 5)  EN=-7.50  HE=-23.87  diff=+16.37 > Δ=6.00
+       Establishing A VRE Busin
+
+ #103 line fold 2:424 · 1 FP · 1 recovery · margin +0.23
+     FIRST FP  word 3 "WVNS" (mid-word @char 4)  EN=-20.82  HE=-14.19  diff=+6.63 > Δ=6.40
+       BEAVER, WV WVNS
+     recovery  word 5 "The" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.10
+       BEAVER, WV WVNS - The
+
+ #104 line fold 2:653 · 1 FP · 1 recovery · margin +0.18
+     FIRST FP  word 5 "hca/" (on delimiter)  EN=-24.47  HE=-16.69  diff=+7.78 > Δ=7.60
+       Change and innovation paper hca/
+     recovery  word 6 "change" (mid-word @char 5)  EN=-7.69  HE=-14.93  diff=+7.24 > Δ=6.00
+       Change and innovation paper hca/ chang
+
+ #105 line fold 2:4864 · 1 FP · 1 recovery · margin -1.39
+     FIRST FP  word 2 "HR," (mid-word @char 3)  EN=-16.44  HE=-11.72  diff=+4.71 > Δ=6.10
+       R, HR,
+     recovery  word 6 "OPS" (on delimiter)  EN=-13.77  HE=-21.88  diff=+8.11 > Δ=6.90
+       R, HR, RBI, SB, AVG, OPS
+
+ #106 line fold 2:3362 · 1 FP · 1 recovery · margin -1.80
+     FIRST FP  word 4 "Drumheller" (mid-word @char 5)  EN=-20.63  HE=-15.53  diff=+5.10 > Δ=6.90
+       Alberta: Falher AB, Drumh
+     recovery  word 6 "Grimshaw" (mid-word @char 4)  EN=-11.12  HE=-25.63  diff=+14.52 > Δ=6.10
+       Alberta: Falher AB, Drumheller AB, Grim
+
+ #107 line fold 2:4631 · 1 FP · 1 recovery · margin -2.47
+     FIRST FP  word 7 "t.co/qyTHfbCs" (mid-word @char 11)  EN=-64.99  HE=-57.87  diff=+7.13 > Δ=9.60
+       Cloud and complexity in IT t.co/NzlpUzT t.co/qyTHfb
+     recovery  word 8 "Time" (mid-word @char 3)  EN=-6.01  HE=-19.75  diff=+13.74 > Δ=6.00
+       Cloud and complexity in IT t.co/NzlpUzT t.co/qyTHfbCs Tim
+
+ #108 line fold 2:2015 · 1 FP · 1 recovery · margin -2.86
+     FIRST FP  word 6 "th," (mid-word @char 3)  EN=-12.55  HE=-6.90  diff=+5.64 > Δ=8.50
+       Cadent houses, namely the rd, th,
+     recovery  word 8 "and" (on delimiter)  EN=-3.33  HE=-12.84  diff=+9.50 > Δ=6.10
+       Cadent houses, namely the rd, th, th and
+
+ #109 line fold 2:4242 · 1 FP · 1 recovery · margin -2.96
+     FIRST FP  word 5 "/" (on delimiter)  EN=-14.64  HE=-10.00  diff=+4.64 > Δ=7.60
+       The Envelope / x /
+     recovery  word 6 "Download" (mid-word @char 4)  EN=-6.90  HE=-17.64  diff=+10.73 > Δ=6.00
+       The Envelope / x / Down
+
+ #110 line fold 2:61 · 1 FP · 1 recovery · margin -3.10
+     FIRST FP  word 2 "R." (on delimiter)  EN=-13.67  HE=-10.67  diff=+3.00 > Δ=6.10
+       G. R.
+     recovery  word 3 "No." (mid-word @char 3)  EN=-9.42  HE=-20.42  diff=+11.00 > Δ=6.00
+       G. R. No.
+
+ #111 line fold 2:3363 · 1 FP · 1 recovery · margin -3.74
+     FIRST FP  word 7 "NB," (on delimiter)  EN=-14.78  HE=-8.91  diff=+5.86 > Δ=9.60
+       New Brunswick: Blacks Harbour NB, Bath NB,
+     recovery  word 8 "Riverside-Albert" (mid-word @char 3)  EN=-9.33  HE=-20.91  diff=+11.58 > Δ=6.00
+       New Brunswick: Blacks Harbour NB, Bath NB, Riv
+
+ #112 line fold 2:3961 · 1 FP · 1 recovery · margin -3.90
+     FIRST FP  word 4 "R." (on delimiter)  EN=-13.67  HE=-10.67  diff=+3.00 > Δ=6.90
+       Review by: Rj R.
+     recovery  word 5 "in" (on delimiter)  EN=-4.32  HE=-18.73  diff=+14.41 > Δ=6.00
+       Review by: Rj R. in
+
+ #113 line fold 2:5528 · 1 FP · 0 recovery · margin -4.23
+     FIRST FP  word 2 "Bhattacharjee[protected]" (mid-word @char 4)  EN=-11.92  HE=-10.04  diff=+1.87 > Δ=6.10
+       Saurav Bhat
+
+ #114 line fold 2:4280 · 1 FP · 0 recovery · margin -4.97
+     FIRST FP  word 7 "?>";" (mid-word @char 3)  EN=-25.76  HE=-21.13  diff=+4.63 > Δ=9.60
+       var css = "<?php echo css; ?>"
+
+=================================================================
+ FALSE NEGATIVE TEST  (inverted EN, layout=he)
+=================================================================
+Corpus:             data/en_corpus.txt
+Split:              K-Fold CV Aggregated (EN)
+Model:              Fold-specific Char-GRU NPZ
+Delta (Δ):          6.0
+Confirmations (K):  2
+Mode:               standard
+Jobs:               11
+Lines tested:       6397
+Words tested:       240096
+Lines switched:     6354/6397  (99.328%)
+Words not switched: 633  (0.264%)
+FN per 1k words:    2.636
+Mean latency:       4.8 chars
+Median latency:     4 chars
+P95 latency:        9 chars
+Time:               18.4s
+
+Worst 517 of 517 flagged lines (most uncorrected words, then latency; text shown is what the user meant to type):
+
+ #1   line fold 2:6300 · 18/18 words uncorrected · latency 53 chars
+     NO SWITCH  best diff +5.07 vs Δ=6.00
+       2L-4 T (248 HP 330)*, 2L-4 TDI 184 HP), 2L-4 H (180 HP), 3L-6 T (320 HP 340i), 3L-6 T (425 HP: M3).
+
+ #2   line fold 2:4280 · 7/7 words uncorrected · latency 32 chars
+     NO SWITCH  best diff +0.03 vs Δ=6.00
+       var css = "<?php echo ($css); ?>";
+
+ #3   line fold 2:4864 · 5/12 words uncorrected · latency 28 chars
+     SWITCH    word 7 "W," (on delimiter)  EN=-11.79  HE=-15.08  diff=+3.29 > Δ=9.60
+       R, HR, RBI, SB, AVG, OPS W,
+
+ #4   line fold 2:3547 · 4/36 words uncorrected · latency 51 chars
+     SWITCH    word 1 "Home" (mid-word @char 3)  EN=-6.82  HE=-19.51  diff=+12.69 > Δ=6.00
+       Hom
+
+ #5   line fold 2:4154 · 4/27 words uncorrected · latency 17 chars
+     SWITCH    word 5 "LED" (mid-word @char 3)  EN=-8.29  HE=-19.58  diff=+11.29 > Δ=7.60
+       Sanwo W V RGB LED
+
+ #6   line fold 2:3536 · 4/19 words uncorrected · latency 15 chars
+     SWITCH    word 5 "special" (mid-word @char 4)  EN=-6.77  HE=-18.41  diff=+11.64 > Δ=7.60
+       To go to a spec
+
+ #7   line fold 2:2151 · 3/80 words uncorrected · latency 16 chars
+     SWITCH    word 5 "of" (on delimiter)  EN=-3.68  HE=-19.05  diff=+15.37 > Δ=7.60
+       I have a set of
+
+ #8   line fold 2:1542 · 3/31 words uncorrected · latency 14 chars
+     SWITCH    word 4 "camera" (mid-word @char 5)  EN=-9.36  HE=-21.62  diff=+12.27 > Δ=6.90
+       I have a camer
+
+ #9   line fold 2:2644 · 3/23 words uncorrected · latency 13 chars
+     SWITCH    word 4 "it" (on delimiter)  EN=-5.16  HE=-15.57  diff=+10.42 > Δ=6.90
+       At . GHz, it
+
+ #10  line fold 2:6056 · 3/101 words uncorrected · latency 13 chars
+     SWITCH    word 4 "whole" (mid-word @char 4)  EN=-8.01  HE=-24.14  diff=+16.13 > Δ=6.90
+       I have a whol
+
+ #11  line fold 2:4835 · 3/50 words uncorrected · latency 12 chars
+     SWITCH    word 4 "marketer," (mid-word @char 4)  EN=-7.03  HE=-20.29  diff=+13.26 > Δ=6.90
+       So as a mark
+
+ #12  line fold 2:5581 · 3/3 words uncorrected · latency 12 chars
+     NO SWITCH  best diff +8.27 vs Δ=6.00
+       Add to cart
+
+ #13  line fold 2:5505 · 3/3 words uncorrected · latency 11 chars
+     NO SWITCH  best diff +2.15 vs Δ=6.00
+       13:17 UTC+8, 2018-08-19 0
+
+ #14  line fold 2:1246 · 3/9 words uncorrected · latency 10 chars
+     SWITCH    word 4 "Weekly" (mid-word @char 4)  EN=-7.93  HE=-18.86  diff=+10.92 > Δ=6.90
+       C C > Week
+
+ #15  line fold 2:2654 · 2/149 words uncorrected · latency 23 chars
+     SWITCH    word 1 "September" (mid-word @char 5)  EN=-11.67  HE=-23.54  diff=+11.87 > Δ=6.00
+       Septe
+
+ #16  line fold 2:3762 · 2/44 words uncorrected · latency 23 chars
+     SWITCH    word 3 "maintains" (mid-word @char 3)  EN=-8.00  HE=-17.43  diff=+9.43 > Δ=6.40
+       A PESCO mai
+
+ #17  line fold 2:3412 · 2/40 words uncorrected · latency 20 chars
+     SWITCH    word 5 "re-telling" (mid-word @char 7)  EN=-18.20  HE=-37.58  diff=+19.39 > Δ=7.60
+       Have a go at re-tell
+
+ #18  line fold 2:307 · 2/8 words uncorrected · latency 18 chars
+     SWITCH    word 4 "an" (on delimiter)  EN=-6.27  HE=-12.12  diff=+5.85 > Δ=6.90
+       theo nghi thay an
+
+ #19  line fold 2:3236 · 2/21 words uncorrected · latency 18 chars
+     SWITCH    word 3 "is" (on delimiter)  EN=-4.67  HE=-16.30  diff=+11.64 > Δ=6.40
+       BHRoy +SPD/-HP is
+
+ #20  line fold 2:1629 · 2/26 words uncorrected · latency 15 chars
+     SWITCH    word 4 "I," (on delimiter)  EN=-10.67  HE=-15.74  diff=+5.07 > Δ=6.90
+       . G, Vargel I,
+
+ #21  line fold 2:2242 · 2/11 words uncorrected · latency 14 chars
+     SWITCH    word 4 "server" (mid-word @char 5)  EN=-8.07  HE=-24.34  diff=+16.27 > Δ=6.90
+       DC API - serve
+
+ #22  line fold 2:3218 · 2/3 words uncorrected · latency 14 chars
+     SWITCH    word 3 "Smoke" (mid-word @char 4)  EN=-13.18  HE=-23.65  diff=+10.47 > Δ=6.40
+       Seal: Atk Smok
+
+ #23  line fold 2:3469 · 2/20 words uncorrected · latency 14 chars
+     SWITCH    word 4 "Posted" (mid-word @char 3)  EN=-6.00  HE=-19.09  diff=+13.08 > Δ=6.90
+       June th, | Pos
+
+ #24  line fold 2:5839 · 2/23 words uncorrected · latency 14 chars
+     SWITCH    word 3 "dizzily" (mid-word @char 6)  EN=-25.43  HE=-38.06  diff=+12.63 > Δ=6.40
+       Ah Zhao dizzil
+
+ #25  line fold 2:739 · 2/15 words uncorrected · latency 12 chars
+     SWITCH    word 3 "Morlot" (mid-word @char 3)  EN=-5.56  HE=-18.05  diff=+12.49 > Δ=6.40
+       Dupuy C. Mor
+
+ #26  line fold 2:2253 · 2/3 words uncorrected · latency 12 chars
+     SWITCH    word 3 "integration." (mid-word @char 4)  EN=-6.60  HE=-20.05  diff=+13.45 > Δ=6.40
+       MDC SDK inte
+
+ #27  line fold 2:2520 · 2/5 words uncorrected · latency 12 chars
+     SWITCH    word 3 "bearing" (mid-word @char 6)  EN=-12.01  HE=-30.35  diff=+18.34 > Δ=6.40
+       NTN X bearin
+
+ #28  line fold 2:2906 · 2/9 words uncorrected · latency 12 chars
+     SWITCH    word 3 "Gummies" (mid-word @char 5)  EN=-11.47  HE=-21.63  diff=+10.16 > Δ=6.40
+       mg Cbd Gummi
+
+ #29  line fold 2:3032 · 2/208 words uncorrected · latency 12 chars
+     SWITCH    word 4 "The" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.90
+       SAT / - The
+
+ #30  line fold 2:3037 · 2/87 words uncorrected · latency 12 chars
+     SWITCH    word 4 "This" (mid-word @char 4)  EN=-5.18  HE=-17.55  diff=+12.37 > Δ=6.90
+       SAT / - This
+
+ #31  line fold 2:132 · 2/12 words uncorrected · latency 11 chars
+     SWITCH    word 3 "records," (mid-word @char 4)  EN=-7.10  HE=-17.85  diff=+10.75 > Δ=6.40
+       [] DAR reco
+
+ #32  line fold 2:2701 · 2/4 words uncorrected · latency 11 chars
+     SWITCH    word 3 "Milford," (mid-word @char 3)  EN=-7.52  HE=-21.33  diff=+13.81 > Δ=6.40
+       Bay Rd, Mil
+
+ #33  line fold 2:3252 · 2/92 words uncorrected · latency 11 chars
+     SWITCH    word 3 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.40
+       yeah, i was
+
+ #34  line fold 2:4850 · 2/3 words uncorrected · latency 11 chars
+     SWITCH    word 3 "starter" (mid-word @char 5)  EN=-7.24  HE=-16.90  diff=+9.66 > Δ=6.40
+       Gt mk start
+
+ #35  line fold 2:4895 · 2/11 words uncorrected · latency 11 chars
+     SWITCH    word 3 "Small" (mid-word @char 4)  EN=-8.05  HE=-18.57  diff=+10.52 > Δ=6.40
+       SBS TV Smal
+
+ #36  line fold 2:5217 · 2/28 words uncorrected · latency 11 chars
+     SWITCH    word 3 "day" (on delimiter)  EN=-7.58  HE=-17.17  diff=+9.58 > Δ=6.40
+       Take a day
+
+ #37  line fold 2:138 · 2/10 words uncorrected · latency 10 chars
+     SWITCH    word 3 "Opinion" (mid-word @char 3)  EN=-9.38  HE=-18.65  diff=+9.27 > Δ=6.40
+       [] DAR Opi
+
+ #38  line fold 2:263 · 2/119 words uncorrected · latency 10 chars
+     SWITCH    word 3 "danced" (mid-word @char 5)  EN=-11.07  HE=-23.80  diff=+12.73 > Δ=6.40
+       So I dance
+
+ #39  line fold 2:465 · 2/40 words uncorrected · latency 10 chars
+     SWITCH    word 3 "keep" (on delimiter)  EN=-8.69  HE=-21.59  diff=+12.90 > Δ=6.40
+       As I keep
+
+ #40  line fold 2:778 · 2/28 words uncorrected · latency 10 chars
+     SWITCH    word 3 "nature" (mid-word @char 6)  EN=-8.22  HE=-21.76  diff=+13.54 > Δ=6.40
+       - a nature
+
+ #41  line fold 2:1841 · 2/34 words uncorrected · latency 10 chars
+     SWITCH    word 3 "start," (mid-word @char 5)  EN=-7.24  HE=-16.90  diff=+9.66 > Δ=6.40
+       As a start
+
+ #42  line fold 2:2337 · 2/25 words uncorrected · latency 10 chars
+     SWITCH    word 3 "look" (mid-word @char 3)  EN=-6.51  HE=-20.62  diff=+14.11 > Δ=6.40
+       Have a loo
+
+ #43  line fold 2:2704 · 2/2 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +1.59 vs Δ=6.00
+       [Pam, 07/02/2013]
+
+ #44  line fold 2:3142 · 2/103 words uncorrected · latency 10 chars
+     SWITCH    word 3 "result," (mid-word @char 5)  EN=-7.87  HE=-21.25  diff=+13.38 > Δ=6.40
+       As a resul
+
+ #45  line fold 2:3318 · 2/4 words uncorrected · latency 10 chars
+     SWITCH    word 3 "Google" (mid-word @char 4)  EN=-9.73  HE=-26.57  diff=+16.84 > Δ=6.40
+       AMC / Goog
+
+ #46  line fold 2:3368 · 2/23 words uncorrected · latency 10 chars
+     SWITCH    word 3 "result" (mid-word @char 5)  EN=-7.87  HE=-21.25  diff=+13.38 > Δ=6.40
+       As a resul
+
+ #47  line fold 2:3498 · 2/104 words uncorrected · latency 10 chars
+     SWITCH    word 3 "numbers" (mid-word @char 5)  EN=-7.20  HE=-18.43  diff=+11.24 > Δ=6.40
+       As a numbe
+
+ #48  line fold 2:3584 · 2/2 words uncorrected · latency 10 chars
+     NO SWITCH  best diff +2.41 vs Δ=6.00
+       NZD $ 309.00+GST
+
+ #49  line fold 2:3757 · 2/33 words uncorrected · latency 10 chars
+     SWITCH    word 3 "press" (mid-word @char 5)  EN=-8.78  HE=-19.67  diff=+10.89 > Δ=6.40
+       At a press
+
+ #50  line fold 2:3944 · 2/43 words uncorrected · latency 10 chars
+     SWITCH    word 3 "of" (on delimiter)  EN=-3.68  HE=-19.05  diff=+15.37 > Δ=6.40
+       As CEO of
+
+ #51  line fold 2:61 · 2/47 words uncorrected · latency 9 chars
+     SWITCH    word 3 "No." (mid-word @char 3)  EN=-9.42  HE=-20.42  diff=+11.00 > Δ=6.40
+       G. R. No.
+
+ #52  line fold 2:517 · 2/69 words uncorrected · latency 9 chars
+     SWITCH    word 3 "rule," (mid-word @char 4)  EN=-8.92  HE=-20.36  diff=+11.44 > Δ=6.40
+       As a rule
+
+ #53  line fold 2:1072 · 2/2 words uncorrected · latency 9 chars
+     NO SWITCH  best diff -2.11 vs Δ=6.00
+       SKU B0035RE22C
+
+ #54  line fold 2:1262 · 2/19 words uncorrected · latency 9 chars
+     SWITCH    word 3 "rally" (mid-word @char 4)  EN=-10.57  HE=-24.24  diff=+13.67 > Δ=6.40
+       At a rall
+
+ #55  line fold 2:1401 · 2/2 words uncorrected · latency 9 chars
+     NO SWITCH  best diff +3.28 vs Δ=6.00
+       ISBN-13: 978-0830613816
+
+ #56  line fold 2:2728 · 2/24 words uncorrected · latency 9 chars
+     SWITCH    word 3 "kid," (mid-word @char 4)  EN=-13.16  HE=-21.55  diff=+8.39 > Δ=6.40
+       As a kid,
+
+ #57  line fold 2:2870 · 2/33 words uncorrected · latency 9 chars
+     SWITCH    word 3 "new" (on delimiter)  EN=-6.03  HE=-15.58  diff=+9.54 > Δ=6.40
+       As a new
+
+ #58  line fold 2:3130 · 2/58 words uncorrected · latency 9 chars
+     SWITCH    word 3 "masonry" (mid-word @char 4)  EN=-10.69  HE=-22.09  diff=+11.41 > Δ=6.40
+       As a maso
+
+ #59  line fold 2:4491 · 2/35 words uncorrected · latency 9 chars
+     SWITCH    word 3 "Shellshear" (mid-word @char 5)  EN=-9.23  HE=-27.76  diff=+18.53 > Δ=6.40
+       J L Shell
+
+ #60  line fold 2:4920 · 2/25 words uncorrected · latency 9 chars
+     SWITCH    word 3 "put" (on delimiter)  EN=-8.59  HE=-15.36  diff=+6.76 > Δ=6.40
+       Do I put
+
+ #61  line fold 2:5179 · 2/25 words uncorrected · latency 9 chars
+     SWITCH    word 3 "heel," (mid-word @char 4)  EN=-11.46  HE=-23.56  diff=+12.11 > Δ=6.40
+       As a heel
+
+ #62  line fold 2:1203 · 2/2 words uncorrected · latency 8 chars
+     NO SWITCH  best diff +4.53 vs Δ=6.00
+       Req ID: 12449
+
+ #63  line fold 2:1331 · 2/45 words uncorrected · latency 8 chars
+     SWITCH    word 3 "cleaned" (mid-word @char 3)  EN=-7.68  HE=-17.13  diff=+9.45 > Δ=6.40
+       As I cle
+
+ #64  line fold 2:2411 · 2/2 words uncorrected · latency 8 chars
+     NO SWITCH  best diff +2.15 vs Δ=6.00
+       Tel: 0086-574-8622 9263
+
+ #65  line fold 2:4116 · 2/39 words uncorrected · latency 8 chars
+     SWITCH    word 3 "couple" (mid-word @char 3)  EN=-6.00  HE=-17.33  diff=+11.33 > Δ=6.40
+       As a cou
+
+ #66  line fold 2:5280 · 2/4 words uncorrected · latency 8 chars
+     SWITCH    word 3 "Melaine" (mid-word @char 4)  EN=-10.42  HE=-26.27  diff=+15.86 > Δ=6.40
+       . / Mela
+
+ #67  line fold 2:6216 · 2/3 words uncorrected · latency 8 chars
+     SWITCH    word 3 "Glance" (mid-word @char 3)  EN=-8.45  HE=-20.16  diff=+11.71 > Δ=6.40
+       At a Gla
+
+ #68  line fold 2:1403 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +1.30 vs Δ=6.00
+       978-0830613816 epub
+
+ #69  line fold 2:1702 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +1.13 vs Δ=6.00
+       5-2A DII
+
+ #70  line fold 2:3832 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +0.50 vs Δ=6.00
+       GMT-6 03:03
+
+ #71  line fold 2:4559 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +3.03 vs Δ=6.00
+       June 30, 2021
+
+ #72  line fold 2:5281 · 2/4 words uncorrected · latency 7 chars
+     SWITCH    word 3 "Felicia" (mid-word @char 3)  EN=-8.14  HE=-18.75  diff=+10.61 > Δ=6.40
+       . / Fel
+
+ #73  line fold 2:5300 · 2/2 words uncorrected · latency 7 chars
+     NO SWITCH  best diff +3.56 vs Δ=6.00
+       10-3 ohms
+
+ #74  line fold 2:1699 · 2/2 words uncorrected · latency 6 chars
+     NO SWITCH  best diff -0.20 vs Δ=6.00
+       2-3A DI
+
+ #75  line fold 2:1700 · 2/2 words uncorrected · latency 6 chars
+     NO SWITCH  best diff -0.20 vs Δ=6.00
+       1-2A DI
+
+ #76  line fold 2:6197 · 2/2 words uncorrected · latency 6 chars
+     NO SWITCH  best diff +2.56 vs Δ=6.00
+       0.29 k/h
+
+ #77  line fold 2:1293 · 2/2 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +5.62 vs Δ=6.00
+       US 176692 A
+
+ #78  line fold 2:2643 · 2/2 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +2.56 vs Δ=6.00
+       8 . 2 E+ 09
+
+ #79  line fold 2:2381 · 1/4 words uncorrected · latency 39 chars
+     SWITCH    word 3 "https://www.valka.cz/CZE-AUT-KOT-Zdr-Pandur-II-CZ-obrnene-zdravotnicke-vozidlo-tVersion" (mid-word @char 33)  EN=-182.08  HE=-188.60  diff=+6.53 > Δ=6.40
+       URL : https://www.valka.cz/CZE-AUT-KOT-
+
+ #80  line fold 2:2382 · 1/4 words uncorrected · latency 39 chars
+     SWITCH    word 3 "https://www.valka.cz/CZE-AUT-KOT-Zdr-Pandur-II-CZ-obrnene-zdravotnicke-vozidlo-tVersion" (mid-word @char 33)  EN=-182.08  HE=-188.60  diff=+6.53 > Δ=6.40
+       URL : https://www.valka.cz/CZE-AUT-KOT-
+
+ #81  line fold 2:1998 · 1/2 words uncorrected · latency 30 chars
+     SWITCH    word 2 "href="https://www.thefreelibrary.com/ChemoCentryx+Presents+Clinical+and+Preclinical+Data+on+Traficet-ENR...-a</a>" (mid-word @char 27)  EN=-141.65  HE=-155.40  diff=+13.75 > Δ=6.10
+       <a href="https://www.thefreeli
+
+ #82  line fold 2:3806 · 1/8 words uncorrected · latency 18 chars
+     SWITCH    word 6 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=8.50
+       JMS Apr , at : am
+
+ #83  line fold 2:273 · 1/167 words uncorrected · latency 17 chars
+     SWITCH    word 5 "see" (mid-word @char 3)  EN=-6.20  HE=-13.62  diff=+7.42 > Δ=7.60
+       I so wanna go see
+
+ #84  line fold 2:474 · 1/6 words uncorrected · latency 17 chars
+     SWITCH    word 3 "Jorhat" (mid-word @char 6)  EN=-21.35  HE=-29.66  diff=+8.32 > Δ=6.40
+       Jodhpur to Jorhat
+
+ #85  line fold 2:1486 · 1/176 words uncorrected · latency 17 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #86  line fold 2:1583 · 1/11 words uncorrected · latency 17 chars
+     SWITCH    word 5 "inspected" (mid-word @char 4)  EN=-9.29  HE=-19.29  diff=+10.01 > Δ=7.60
+       CPU - I have insp
+
+ #87  line fold 2:5528 · 1/2 words uncorrected · latency 17 chars
+     SWITCH    word 2 "Bhattacharjee[protected]" (mid-word @char 10)  EN=-28.00  HE=-37.52  diff=+9.52 > Δ=6.10
+       Saurav Bhattachar
+
+ #88  line fold 2:5550 · 1/12 words uncorrected · latency 16 chars
+     SWITCH    word 3 "Binbin" (mid-word @char 3)  EN=-8.89  HE=-17.96  diff=+9.07 > Δ=6.40
+       Xinrui Yang, Bin
+
+ #89  line fold 2:5646 · 1/3 words uncorrected · latency 16 chars
+     SWITCH    word 3 "Netherlands" (mid-word @char 6)  EN=-12.05  HE=-22.67  diff=+10.62 > Δ=6.40
+       BJ, Ulft, Nether
+
+ #90  line fold 2:2519 · 1/7 words uncorrected · latency 15 chars
+     SWITCH    word 2 "SACE/PA" (mid-word @char 4)  EN=-9.63  HE=-19.12  diff=+9.50 > Δ=6.10
+       SKF SACE
+
+ #91  line fold 2:475 · 1/4 words uncorrected · latency 14 chars
+     SWITCH    word 2 "Jorhat" (mid-word @char 6)  EN=-21.35  HE=-29.66  diff=+8.32 > Δ=6.10
+       Jodhpur Jorhat
+
+ #92  line fold 2:613 · 1/24 words uncorrected · latency 14 chars
+     SWITCH    word 2 "by" (on delimiter)  EN=-5.92  HE=-13.13  diff=+7.20 > Δ=6.10
+       si, by
+
+ #93  line fold 2:3212 · 1/3 words uncorrected · latency 14 chars
+     SWITCH    word 3 "IVs" (on delimiter)  EN=-14.42  HE=-20.82  diff=+6.40 > Δ=6.40
+       +ATK -SPD IVs
+
+ #94  line fold 2:4301 · 1/19 words uncorrected · latency 14 chars
+     SWITCH    word 4 "Or" (on delimiter)  EN=-5.85  HE=-16.54  diff=+10.69 > Δ=6.90
+       I Have Bad Or
+
+ #95  line fold 2:383 · 1/7 words uncorrected · latency 13 chars
+     SWITCH    word 3 "numerous" (mid-word @char 6)  EN=-12.82  HE=-23.55  diff=+10.73 > Δ=6.40
+       I have numero
+
+ #96  line fold 2:523 · 1/54 words uncorrected · latency 13 chars
+     SWITCH    word 4 "idea" (mid-word @char 3)  EN=-7.73  HE=-18.94  diff=+11.21 > Δ=6.90
+       I have no ide
+
+ #97  line fold 2:782 · 1/37 words uncorrected · latency 13 chars
+     SWITCH    word 3 "he" (on delimiter)  EN=-6.18  HE=-11.38  diff=+5.20 > Δ=6.40
+       Zeus knew he
+
+ #98  line fold 2:3160 · 1/82 words uncorrected · latency 13 chars
+     SWITCH    word 3 "actually" (mid-word @char 6)  EN=-9.10  HE=-20.18  diff=+11.07 > Δ=6.40
+       I have actual
+
+ #99  line fold 2:3362 · 1/17 words uncorrected · latency 13 chars
+     SWITCH    word 1 "Alberta:" (mid-word @char 5)  EN=-13.21  HE=-22.53  diff=+9.32 > Δ=6.00
+       Alber
+
+ #100 line fold 2:4155 · 1/26 words uncorrected · latency 13 chars
+     SWITCH    word 1 "Ankway" (mid-word @char 6)  EN=-16.16  HE=-27.95  diff=+11.79 > Δ=6.00
+       Ankway
+
+ #101 line fold 2:4277 · 1/4 words uncorrected · latency 13 chars
+     SWITCH    word 2 "answered" (mid-word @char 5)  EN=-10.70  HE=-20.38  diff=+9.68 > Δ=6.10
+       GuruQBC answe
+
+ #102 line fold 2:536 · 1/4 words uncorrected · latency 12 chars
+     SWITCH    word 2 "recruitment" (mid-word @char 7)  EN=-15.29  HE=-31.24  diff=+15.96 > Δ=6.10
+       Tag: recruit
+
+ #103 line fold 2:591 · 1/3 words uncorrected · latency 12 chars
+     SWITCH    word 2 "chi-squared-test" (mid-word @char 10)  EN=-26.02  HE=-36.90  diff=+10.88 > Δ=6.10
+       r chi-square
+
+ #104 line fold 2:650 · 1/8 words uncorrected · latency 12 chars
+     SWITCH    word 3 "Updated" (mid-word @char 6)  EN=-12.08  HE=-27.54  diff=+15.46 > Δ=6.40
+       AFP | Update
+
+ #105 line fold 2:2712 · 1/54 words uncorrected · latency 12 chars
+     SWITCH    word 3 "she's" (mid-word @char 5)  EN=-10.46  HE=-21.78  diff=+11.32 > Δ=6.40
+       Ah, so she's
+
+ #106 line fold 2:3467 · 1/4 words uncorrected · latency 12 chars
+     SWITCH    word 2 "Jolly" (mid-word @char 4)  EN=-11.56  HE=-27.43  diff=+15.88 > Δ=6.10
+       Bhavvna Joll
+
+ #107 line fold 2:3687 · 1/3 words uncorrected · latency 12 chars
+     SWITCH    word 2 "on" (on delimiter)  EN=-5.22  HE=-18.16  diff=+12.94 > Δ=6.10
+       Tuzshura on
+
+ #108 line fold 2:3701 · 1/37 words uncorrected · latency 12 chars
+     SWITCH    word 4 "wish" (mid-word @char 3)  EN=-8.39  HE=-20.89  diff=+12.50 > Δ=6.90
+       Crud - I wis
+
+ #109 line fold 2:5398 · 1/55 words uncorrected · latency 12 chars
+     SWITCH    word 2 "Shorshan," (mid-word @char 4)  EN=-7.85  HE=-19.15  diff=+11.30 > Δ=6.10
+       "Avihai Shor
+
+ #110 line fold 2:136 · 1/9 words uncorrected · latency 11 chars
+     SWITCH    word 3 "No." (mid-word @char 3)  EN=-9.42  HE=-20.42  diff=+11.00 > Δ=6.40
+       [] G.R. No.
+
+ #111 line fold 2:884 · 1/33 words uncorrected · latency 11 chars
+     SWITCH    word 2 "quoteThe" (mid-word @char 4)  EN=-10.43  HE=-23.97  diff=+13.54 > Δ=6.10
+       Buddha quot
+
+ #112 line fold 2:1080 · 1/6 words uncorrected · latency 11 chars
+     SWITCH    word 2 "Recruitment" (mid-word @char 7)  EN=-15.29  HE=-31.24  diff=+15.96 > Δ=6.10
+       Gpw Recruit
+
+ #113 line fold 2:1096 · 1/46 words uncorrected · latency 11 chars
+     SWITCH    word 2 "gasolina," (mid-word @char 5)  EN=-16.30  HE=-28.51  diff=+12.21 > Δ=6.10
+       Dura, gasol
+
+ #114 line fold 2:1426 · 1/54 words uncorrected · latency 11 chars
+     SWITCH    word 3 "the" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.40
+       I have the
+
+ #115 line fold 2:1427 · 1/38 words uncorrected · latency 11 chars
+     SWITCH    word 3 "the" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.40
+       I have the
+
+ #116 line fold 2:1464 · 1/16 words uncorrected · latency 11 chars
+     SWITCH    word 3 "bird" (mid-word @char 3)  EN=-9.11  HE=-20.04  diff=+10.93 > Δ=6.40
+       A snake bir
+
+ #117 line fold 2:1612 · 1/47 words uncorrected · latency 11 chars
+     SWITCH    word 3 "been" (mid-word @char 4)  EN=-6.66  HE=-17.01  diff=+10.34 > Δ=6.40
+       I have been
+
+ #118 line fold 2:1767 · 1/18 words uncorrected · latency 11 chars
+     SWITCH    word 3 "those" (mid-word @char 4)  EN=-7.29  HE=-20.76  diff=+13.47 > Δ=6.40
+       I have thos
+
+ #119 line fold 2:2175 · 1/6 words uncorrected · latency 11 chars
+     SWITCH    word 2 "March" (mid-word @char 4)  EN=-8.55  HE=-21.78  diff=+13.24 > Δ=6.10
+       NateJP Marc
+
+ #120 line fold 2:2177 · 1/6 words uncorrected · latency 11 chars
+     SWITCH    word 2 "March" (mid-word @char 4)  EN=-8.55  HE=-21.78  diff=+13.24 > Δ=6.10
+       NateJP Marc
+
+ #121 line fold 2:2358 · 1/37 words uncorrected · latency 11 chars
+     SWITCH    word 3 "never" (mid-word @char 4)  EN=-7.76  HE=-18.00  diff=+10.24 > Δ=6.40
+       I have neve
+
+ #122 line fold 2:2449 · 1/5 words uncorrected · latency 11 chars
+     SWITCH    word 2 "Attfield" (mid-word @char 7)  EN=-23.75  HE=-37.68  diff=+13.93 > Δ=6.10
+       Reg Attfiel
+
+ #123 line fold 2:2640 · 1/150 words uncorrected · latency 11 chars
+     SWITCH    word 3 "al." (mid-word @char 3)  EN=-11.16  HE=-18.84  diff=+7.68 > Δ=6.40
+       Ajai et al.
+
+ #124 line fold 2:3560 · 1/79 words uncorrected · latency 11 chars
+     SWITCH    word 3 "joined" (mid-word @char 4)  EN=-9.80  HE=-28.51  diff=+18.72 > Δ=6.40
+       I have join
+
+ #125 line fold 2:3758 · 1/61 words uncorrected · latency 11 chars
+     SWITCH    word 3 "tried" (mid-word @char 4)  EN=-8.81  HE=-23.19  diff=+14.39 > Δ=6.40
+       I have trie
+
+ #126 line fold 2:4198 · 1/10 words uncorrected · latency 11 chars
+     SWITCH    word 3 "the" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.40
+       I kept the
+
+ #127 line fold 2:4219 · 1/5 words uncorrected · latency 11 chars
+     SWITCH    word 2 "xdg-settings" (mid-word @char 9)  EN=-37.43  HE=-48.56  diff=+11.13 > Δ=6.10
+       ~ xdg-setti
+
+ #128 line fold 2:4583 · 1/11 words uncorrected · latency 11 chars
+     SWITCH    word 2 "Beaumont," (mid-word @char 7)  EN=-18.62  HE=-34.35  diff=+15.73 > Δ=6.10
+       CBD Beaumon
+
+ #129 line fold 2:5038 · 1/36 words uncorrected · latency 11 chars
+     SWITCH    word 3 "Nanjappagowda" (mid-word @char 7)  EN=-19.66  HE=-28.41  diff=+8.75 > Δ=6.40
+       A S Nanjapp
+
+ #130 line fold 2:5142 · 1/267 words uncorrected · latency 11 chars
+     SWITCH    word 3 "been" (mid-word @char 4)  EN=-6.66  HE=-17.01  diff=+10.34 > Δ=6.40
+       I have been
+
+ #131 line fold 2:5995 · 1/50 words uncorrected · latency 11 chars
+     SWITCH    word 3 "been" (mid-word @char 4)  EN=-6.66  HE=-17.01  diff=+10.34 > Δ=6.40
+       I have been
+
+ #132 line fold 2:6172 · 1/52 words uncorrected · latency 11 chars
+     SWITCH    word 3 "been" (mid-word @char 4)  EN=-6.66  HE=-17.01  diff=+10.34 > Δ=6.40
+       I have been
+
+ #133 line fold 2:6199 · 1/18 words uncorrected · latency 11 chars
+     SWITCH    word 3 "found" (mid-word @char 4)  EN=-8.06  HE=-18.91  diff=+10.85 > Δ=6.40
+       I have foun
+
+ #134 line fold 2:137 · 1/51 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Taghoy" (on delimiter)  EN=-22.01  HE=-28.30  diff=+6.30 > Δ=6.10
+       [] Taghoy
+
+ #135 line fold 2:389 · 1/9 words uncorrected · latency 10 chars
+     SWITCH    word 3 "admit" (mid-word @char 3)  EN=-9.48  HE=-13.50  diff=+4.02 > Δ=6.40
+       I must adm
+
+ #136 line fold 2:724 · 1/2 words uncorrected · latency 10 chars
+     SWITCH    word 2 "MD-OUTD---WHT" (mid-word @char 5)  EN=-22.04  HE=-32.54  diff=+10.50 > Δ=6.10
+       SKU: MD-OU
+
+ #137 line fold 2:795 · 1/48 words uncorrected · latency 10 chars
+     SWITCH    word 2 "viewership" (mid-word @char 4)  EN=-7.90  HE=-20.95  diff=+13.04 > Δ=6.10
+       TLDR; view
+
+ #138 line fold 2:1171 · 1/39 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Reveals" (mid-word @char 4)  EN=-7.66  HE=-21.00  diff=+13.34 > Δ=6.10
+       Bars: Reve
+
+ #139 line fold 2:1513 · 1/14 words uncorrected · latency 10 chars
+     SWITCH    word 2 "press" (mid-word @char 5)  EN=-8.78  HE=-19.67  diff=+10.89 > Δ=6.10
+       MHRA press
+
+ #140 line fold 2:2059 · 1/6 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Adhesive" (mid-word @char 7)  EN=-22.43  HE=-34.29  diff=+11.86 > Δ=6.10
+       PU Adhesiv
+
+ #141 line fold 2:2188 · 1/3 words uncorrected · latency 10 chars
+     SWITCH    word 3 "Only" (mid-word @char 3)  EN=-6.77  HE=-18.42  diff=+11.64 > Δ=6.40
+       MSR: . Onl
+
+ #142 line fold 2:2424 · 1/16 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Endorses" (mid-word @char 5)  EN=-11.40  HE=-25.45  diff=+14.05 > Δ=6.10
+       NCPA Endor
+
+ #143 line fold 2:2905 · 1/19 words uncorrected · latency 10 chars
+     SWITCH    word 3 "you," (mid-word @char 3)  EN=-4.33  HE=-16.76  diff=+12.44 > Δ=6.40
+       I hear you
+
+ #144 line fold 2:3075 · 1/52 words uncorrected · latency 10 chars
+     SWITCH    word 2 "cannabidiol" (mid-word @char 6)  EN=-12.14  HE=-22.09  diff=+9.95 > Δ=6.10
+       CBD cannab
+
+ #145 line fold 2:3477 · 1/45 words uncorrected · latency 10 chars
+     SWITCH    word 2 "rushed" (mid-word @char 6)  EN=-13.54  HE=-23.28  diff=+9.74 > Δ=6.10
+       UAA rushed
+
+ #146 line fold 2:3481 · 1/19 words uncorrected · latency 10 chars
+     SWITCH    word 2 "Furniture" (mid-word @char 6)  EN=-10.95  HE=-25.31  diff=+14.35 > Δ=6.10
+       ADG Furnit
+
+ #147 line fold 2:3617 · 1/47 words uncorrected · latency 10 chars
+     SWITCH    word 3 "lots" (mid-word @char 3)  EN=-6.88  HE=-20.44  diff=+13.56 > Δ=6.40
+       I have lot
+
+ #148 line fold 2:4242 · 1/13 words uncorrected · latency 10 chars
+     SWITCH    word 1 "The" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.00
+       The
+
+ #149 line fold 2:4279 · 1/15 words uncorrected · latency 10 chars
+     SWITCH    word 3 "Append" (mid-word @char 4)  EN=-8.32  HE=-15.77  diff=+7.45 > Δ=6.40
+       css - Appe
+
+ #150 line fold 2:4816 · 1/46 words uncorrected · latency 10 chars
+     SWITCH    word 2 "That" (on delimiter)  EN=-4.43  HE=-13.09  diff=+8.66 > Δ=6.10
+       BTW- That
+
+ #151 line fold 2:5046 · 1/39 words uncorrected · latency 10 chars
+     SWITCH    word 2 "MINERAL" (mid-word @char 3)  EN=-6.61  HE=-19.81  diff=+13.20 > Δ=6.10
+       BHARAT MIN
+
+ #152 line fold 2:5272 · 1/44 words uncorrected · latency 10 chars
+     SWITCH    word 2 "and" (on delimiter)  EN=-3.33  HE=-12.84  diff=+9.50 > Δ=6.10
+       UNFPA and
+
+ #153 line fold 2:6053 · 1/36 words uncorrected · latency 10 chars
+     SWITCH    word 3 "have" (mid-word @char 3)  EN=-5.80  HE=-11.33  diff=+5.53 > Δ=6.40
+       I must hav
+
+ #154 line fold 2:130 · 1/5 words uncorrected · latency 9 chars
+     SWITCH    word 3 "rollo," (mid-word @char 3)  EN=-8.40  HE=-21.45  diff=+13.05 > Δ=6.40
+       [] CA rol
+
+ #155 line fold 2:264 · 1/19 words uncorrected · latency 9 chars
+     SWITCH    word 2 "said:" (mid-word @char 3)  EN=-6.70  HE=-15.80  diff=+9.11 > Δ=6.10
+       Parul sai
+
+ #156 line fold 2:339 · 1/200 words uncorrected · latency 9 chars
+     SWITCH    word 2 "and" (on delimiter)  EN=-3.33  HE=-12.84  diff=+9.50 > Δ=6.10
+       Anna and
+
+ #157 line fold 2:511 · 1/6 words uncorrected · latency 9 chars
+     SWITCH    word 2 "pursuit" (mid-word @char 7)  EN=-17.55  HE=-27.93  diff=+10.39 > Δ=6.10
+       A pursuit
+
+ #158 line fold 2:868 · 1/8 words uncorrected · latency 9 chars
+     SWITCH    word 2 "FAVORIT" (mid-word @char 5)  EN=-10.38  HE=-20.61  diff=+10.23 > Δ=6.10
+       Re: FAVOR
+
+ #159 line fold 2:892 · 1/6 words uncorrected · latency 9 chars
+     SWITCH    word 2 "for" (mid-word @char 3)  EN=-4.16  HE=-17.21  diff=+13.06 > Δ=6.10
+       Kaspi for
+
+ #160 line fold 2:893 · 1/31 words uncorrected · latency 9 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       Kaspi was
+
+ #161 line fold 2:1265 · 1/4 words uncorrected · latency 9 chars
+     SWITCH    word 2 "total" (mid-word @char 5)  EN=-10.50  HE=-24.51  diff=+14.01 > Δ=6.10
+       MWp total
+
+ #162 line fold 2:1365 · 1/73 words uncorrected · latency 9 chars
+     SWITCH    word 2 "narrative" (mid-word @char 7)  EN=-16.01  HE=-29.13  diff=+13.12 > Δ=6.10
+       A narrati
+
+ #163 line fold 2:1371 · 1/67 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Cylindrical" (mid-word @char 5)  EN=-14.33  HE=-28.03  diff=+13.70 > Δ=6.10
+       CNC Cylin
+
+ #164 line fold 2:1502 · 1/19 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Sharma" (mid-word @char 6)  EN=-15.43  HE=-28.17  diff=+12.74 > Δ=6.10
+       RD Sharma
+
+ #165 line fold 2:2200 · 1/48 words uncorrected · latency 9 chars
+     SWITCH    word 3 "in" (on delimiter)  EN=-4.32  HE=-18.73  diff=+14.41 > Δ=6.40
+       I ran in
+
+ #166 line fold 2:2843 · 1/51 words uncorrected · latency 9 chars
+     SWITCH    word 2 "said" (mid-word @char 3)  EN=-6.70  HE=-15.80  diff=+9.11 > Δ=6.10
+       Fayez sai
+
+ #167 line fold 2:2860 · 1/7 words uncorrected · latency 9 chars
+     SWITCH    word 3 "the" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.40
+       H at the
+
+ #168 line fold 2:4035 · 1/38 words uncorrected · latency 9 chars
+     SWITCH    word 2 "public" (mid-word @char 5)  EN=-8.53  HE=-24.38  diff=+15.85 > Δ=6.10
+       NDP publi
+
+ #169 line fold 2:4287 · 1/9 words uncorrected · latency 9 chars
+     SWITCH    word 2 "officials" (mid-word @char 3)  EN=-5.69  HE=-18.12  diff=+12.43 > Δ=6.10
+       WFAAC off
+
+ #170 line fold 2:4548 · 1/2 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Number:" (mid-word @char 5)  EN=-7.20  HE=-18.43  diff=+11.24 > Δ=6.10
+       VAT Numbe
+
+ #171 line fold 2:4693 · 1/42 words uncorrected · latency 9 chars
+     SWITCH    word 3 "in" (on delimiter)  EN=-4.32  HE=-18.73  diff=+14.41 > Δ=6.40
+       Jul , in
+
+ #172 line fold 2:5343 · 1/10 words uncorrected · latency 9 chars
+     SWITCH    word 2 "senior" (mid-word @char 5)  EN=-11.95  HE=-23.74  diff=+11.79 > Δ=6.10
+       A-B senio
+
+ #173 line fold 2:5530 · 1/5 words uncorrected · latency 9 chars
+     SWITCH    word 3 "offer" (mid-word @char 3)  EN=-5.69  HE=-18.12  diff=+12.43 > Δ=6.40
+       CTS - off
+
+ #174 line fold 2:5736 · 1/11 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Energy" (mid-word @char 5)  EN=-8.89  HE=-21.61  diff=+12.72 > Δ=6.10
+       PDC Energ
+
+ #175 line fold 2:5825 · 1/14 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Swiss" (mid-word @char 4)  EN=-11.90  HE=-23.77  diff=+11.86 > Δ=6.10
+       SSTH Swis
+
+ #176 line fold 2:5827 · 1/11 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Bachelor" (mid-word @char 7)  EN=-19.47  HE=-31.79  diff=+12.33 > Δ=6.10
+       A Bachelo
+
+ #177 line fold 2:5829 · 1/9 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Swiss" (mid-word @char 4)  EN=-11.90  HE=-23.77  diff=+11.86 > Δ=6.10
+       Ssth Swis
+
+ #178 line fold 2:5840 · 1/11 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Sycamore" (mid-word @char 5)  EN=-16.37  HE=-26.04  diff=+9.67 > Δ=6.10
+       TL: Sycam
+
+ #179 line fold 2:5842 · 1/28 words uncorrected · latency 9 chars
+     SWITCH    word 2 "Yan" (on delimiter)  EN=-10.96  HE=-19.32  diff=+8.36 > Δ=6.10
+       Xiao Yan
+
+ #180 line fold 2:5952 · 1/109 words uncorrected · latency 9 chars
+     SWITCH    word 3 "the" (on delimiter)  EN=-2.70  HE=-13.54  diff=+10.84 > Δ=6.40
+       Uk - the
+
+ #181 line fold 2:5992 · 1/84 words uncorrected · latency 9 chars
+     SWITCH    word 2 "well..." (mid-word @char 3)  EN=-6.66  HE=-18.71  diff=+12.05 > Δ=6.10
+       Ohhh, wel
+
+ #182 line fold 2:6265 · 1/66 words uncorrected · latency 9 chars
+     SWITCH    word 2 "can" (on delimiter)  EN=-5.38  HE=-14.12  diff=+8.74 > Δ=6.10
+       MGUI can
+
+ #183 line fold 2:6295 · 1/8 words uncorrected · latency 9 chars
+     SWITCH    word 2 "-Series" (mid-word @char 5)  EN=-15.91  HE=-25.93  diff=+10.02 > Δ=6.10
+       BMW -Seri
+
+ #184 line fold 2:65 · 1/39 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Certification" (mid-word @char 6)  EN=-12.84  HE=-26.88  diff=+14.04 > Δ=6.10
+       A Certif
+
+ #185 line fold 2:226 · 1/18 words uncorrected · latency 8 chars
+     SWITCH    word 3 "like" (mid-word @char 3)  EN=-6.28  HE=-23.05  diff=+16.76 > Δ=6.40
+       FG - lik
+
+ #186 line fold 2:498 · 1/44 words uncorrected · latency 8 chars
+     SWITCH    word 2 "today" (mid-word @char 4)  EN=-8.73  HE=-19.43  diff=+10.70 > Δ=6.10
+       CAE toda
+
+ #187 line fold 2:612 · 1/99 words uncorrected · latency 8 chars
+     SWITCH    word 2 "could" (mid-word @char 3)  EN=-6.00  HE=-17.33  diff=+11.33 > Δ=6.10
+       I cou
+
+ #188 line fold 2:695 · 1/2 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Cloud" (mid-word @char 4)  EN=-11.65  HE=-24.38  diff=+12.73 > Δ=6.10
+       Tag Clou
+
+ #189 line fold 2:799 · 1/60 words uncorrected · latency 8 chars
+     SWITCH    word 2 "acknowledge" (mid-word @char 6)  EN=-18.24  HE=-27.59  diff=+9.35 > Δ=6.10
+       I acknow
+
+ #190 line fold 2:924 · 1/3 words uncorrected · latency 8 chars
+     SWITCH    word 3 "LeatherPenguin" (mid-word @char 3)  EN=-5.93  HE=-15.59  diff=+9.66 > Δ=6.40
+       // - Lea
+
+ #191 line fold 2:1241 · 1/30 words uncorrected · latency 8 chars
+     SWITCH    word 2 "'cuddle" (mid-word @char 6)  EN=-26.48  HE=-35.09  diff=+8.60 > Δ=6.10
+       A 'cuddl
+
+ #192 line fold 2:1523 · 1/14 words uncorrected · latency 8 chars
+     SWITCH    word 2 "famous" (mid-word @char 5)  EN=-11.68  HE=-25.34  diff=+13.65 > Δ=6.10
+       "A famou
+
+ #193 line fold 2:1652 · 1/3 words uncorrected · latency 8 chars
+     SWITCH    word 2 "..." (mid-word @char 3)  EN=-9.90  HE=-26.37  diff=+16.47 > Δ=6.10
+       Prev ...
+
+ #194 line fold 2:1977 · 1/5 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Itenarary" (mid-word @char 4)  EN=-10.58  HE=-19.96  diff=+9.37 > Δ=6.10
+       Re: Iten
+
+ #195 line fold 2:1978 · 1/5 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Itenarary" (mid-word @char 4)  EN=-10.58  HE=-19.96  diff=+9.37 > Δ=6.10
+       Re: Iten
+
+ #196 line fold 2:2223 · 1/4 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Mastercard" (mid-word @char 4)  EN=-9.65  HE=-19.95  diff=+10.30 > Δ=6.10
+       MCS Mast
+
+ #197 line fold 2:2354 · 1/11 words uncorrected · latency 8 chars
+     SWITCH    word 2 "What" (mid-word @char 4)  EN=-6.04  HE=-15.42  diff=+9.37 > Δ=6.10
+       Re: What
+
+ #198 line fold 2:2356 · 1/11 words uncorrected · latency 8 chars
+     SWITCH    word 2 "What" (mid-word @char 4)  EN=-6.04  HE=-15.42  diff=+9.37 > Δ=6.10
+       Re: What
+
+ #199 line fold 2:2359 · 1/13 words uncorrected · latency 8 chars
+     SWITCH    word 2 "What" (mid-word @char 4)  EN=-6.04  HE=-15.42  diff=+9.37 > Δ=6.10
+       Re: What
+
+ #200 line fold 2:2361 · 1/12 words uncorrected · latency 8 chars
+     SWITCH    word 2 "What" (mid-word @char 4)  EN=-6.04  HE=-15.42  diff=+9.37 > Δ=6.10
+       Re: What
+
+ #201 line fold 2:2564 · 1/85 words uncorrected · latency 8 chars
+     SWITCH    word 2 "prayed" (mid-word @char 6)  EN=-14.52  HE=-25.46  diff=+10.94 > Δ=6.10
+       I prayed
+
+ #202 line fold 2:3373 · 1/25 words uncorrected · latency 8 chars
+     SWITCH    word 2 "provides" (mid-word @char 4)  EN=-6.58  HE=-19.05  diff=+12.47 > Δ=6.10
+       SDS prov
+
+ #203 line fold 2:3386 · 1/58 words uncorrected · latency 8 chars
+     SWITCH    word 2 "purchased" (mid-word @char 6)  EN=-9.71  HE=-21.55  diff=+11.83 > Δ=6.10
+       I purcha
+
+ #204 line fold 2:3922 · 1/14 words uncorrected · latency 8 chars
+     SWITCH    word 3 "pm" (on delimiter)  EN=-10.12  HE=-16.82  diff=+6.70 > Δ=6.40
+       // : pm
+
+ #205 line fold 2:3923 · 1/12 words uncorrected · latency 8 chars
+     SWITCH    word 3 "pm" (on delimiter)  EN=-10.12  HE=-16.82  diff=+6.70 > Δ=6.40
+       // : pm
+
+ #206 line fold 2:4104 · 1/30 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Custer" (mid-word @char 6)  EN=-11.40  HE=-21.13  diff=+9.73 > Δ=6.10
+       A Custer
+
+ #207 line fold 2:4275 · 1/13 words uncorrected · latency 8 chars
+     SWITCH    word 2 "purchased" (mid-word @char 6)  EN=-9.71  HE=-21.55  diff=+11.83 > Δ=6.10
+       I purcha
+
+ #208 line fold 2:4375 · 1/61 words uncorrected · latency 8 chars
+     SWITCH    word 2 "rustic-looking," (mid-word @char 6)  EN=-12.73  HE=-29.62  diff=+16.89 > Δ=6.10
+       A rustic
+
+ #209 line fold 2:4609 · 1/12 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Front" (mid-word @char 4)  EN=-7.73  HE=-20.55  diff=+12.81 > Δ=6.10
+       TKR Fron
+
+ #210 line fold 2:4978 · 1/3 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Super" (on delimiter)  EN=-9.98  HE=-17.59  diff=+7.62 > Δ=6.10
+       A Super
+
+ #211 line fold 2:5141 · 1/255 words uncorrected · latency 8 chars
+     SWITCH    word 2 "has" (on delimiter)  EN=-5.92  HE=-13.76  diff=+7.84 > Δ=6.10
+       AAA has
+
+ #212 line fold 2:5249 · 1/5 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Network" (mid-word @char 4)  EN=-8.66  HE=-19.61  diff=+10.95 > Δ=6.10
+       CTG Netw
+
+ #213 line fold 2:5269 · 1/7 words uncorrected · latency 8 chars
+     SWITCH    word 2 "truly" (on delimiter)  EN=-14.37  HE=-22.06  diff=+7.69 > Δ=6.10
+       A truly
+
+ #214 line fold 2:5880 · 1/60 words uncorrected · latency 8 chars
+     SWITCH    word 2 "offers" (mid-word @char 3)  EN=-5.69  HE=-18.12  diff=+12.43 > Δ=6.10
+       WTDD off
+
+ #215 line fold 2:5947 · 1/29 words uncorrected · latency 8 chars
+     SWITCH    word 2 "Lanka's" (mid-word @char 4)  EN=-10.29  HE=-20.66  diff=+10.37 > Δ=6.10
+       Sri Lank
+
+ #216 line fold 2:5954 · 1/17 words uncorrected · latency 8 chars
+     SWITCH    word 2 "PAVILION" (mid-word @char 5)  EN=-15.23  HE=-30.28  diff=+15.05 > Δ=6.10
+       HP PAVIL
+
+ #217 line fold 2:7 · 1/39 words uncorrected · latency 7 chars
+     SWITCH    word 2 "practically" (mid-word @char 5)  EN=-9.17  HE=-21.66  diff=+12.49 > Δ=6.10
+       I pract
+
+ #218 line fold 2:33 · 1/54 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Decking" (mid-word @char 3)  EN=-6.26  HE=-15.63  diff=+9.37 > Δ=6.10
+       PVC Dec
+
+ #219 line fold 2:49 · 1/59 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Sawdust-a" (mid-word @char 4)  EN=-14.82  HE=-22.26  diff=+7.44 > Δ=6.10
+       // Sawd
+
+ #220 line fold 2:91 · 1/6 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Petition," (mid-word @char 4)  EN=-9.57  HE=-18.89  diff=+9.32 > Δ=6.10
+       [] Peti
+
+ #221 line fold 2:92 · 1/12 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Respondent" (mid-word @char 4)  EN=-8.34  HE=-19.60  diff=+11.25 > Δ=6.10
+       [] Resp
+
+ #222 line fold 2:127 · 1/28 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Opinion" (mid-word @char 3)  EN=-9.38  HE=-18.65  diff=+9.27 > Δ=6.10
+       DAR Opi
+
+ #223 line fold 2:135 · 1/9 words uncorrected · latency 7 chars
+     SWITCH    word 2 "See" (on delimiter)  EN=-6.97  HE=-14.84  diff=+7.87 > Δ=6.10
+       [] See
+
+ #224 line fold 2:139 · 1/11 words uncorrected · latency 7 chars
+     SWITCH    word 2 "See" (on delimiter)  EN=-6.97  HE=-14.84  diff=+7.87 > Δ=6.10
+       [] See
+
+ #225 line fold 2:200 · 1/18 words uncorrected · latency 7 chars
+     SWITCH    word 2 "you" (mid-word @char 3)  EN=-4.33  HE=-16.76  diff=+12.44 > Δ=6.10
+       "Do you
+
+ #226 line fold 2:233 · 1/67 words uncorrected · latency 7 chars
+     SWITCH    word 2 "stainless" (mid-word @char 5)  EN=-10.64  HE=-25.80  diff=+15.16 > Δ=6.10
+       H stain
+
+ #227 line fold 2:574 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Commencement" (mid-word @char 3)  EN=-4.94  HE=-19.44  diff=+14.50 > Δ=6.10
+       WPI Com
+
+ #228 line fold 2:682 · 1/2 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Magazines" (mid-word @char 3)  EN=-8.32  HE=-17.22  diff=+8.90 > Δ=6.10
+       CSU Mag
+
+ #229 line fold 2:800 · 1/62 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #230 line fold 2:901 · 1/94 words uncorrected · latency 7 chars
+     SWITCH    word 2 "-team" (mid-word @char 5)  EN=-16.96  HE=-25.92  diff=+8.96 > Δ=6.10
+       A -team
+
+ #231 line fold 2:958 · 1/81 words uncorrected · latency 7 chars
+     SWITCH    word 2 "For" (mid-word @char 3)  EN=-4.16  HE=-17.21  diff=+13.06 > Δ=6.10
+       NV: For
+
+ #232 line fold 2:959 · 1/104 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Most" (mid-word @char 3)  EN=-6.77  HE=-18.76  diff=+11.99 > Δ=6.10
+       NV: Mos
+
+ #233 line fold 2:1194 · 1/115 words uncorrected · latency 7 chars
+     SWITCH    word 2 "just" (on delimiter)  EN=-6.65  HE=-13.98  diff=+7.33 > Δ=6.10
+       I just
+
+ #234 line fold 2:1274 · 1/37 words uncorrected · latency 7 chars
+     SWITCH    word 2 "number" (mid-word @char 5)  EN=-7.20  HE=-18.43  diff=+11.24 > Δ=6.10
+       A numbe
+
+ #235 line fold 2:1280 · 1/13 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Very" (on delimiter)  EN=-7.57  HE=-13.73  diff=+6.16 > Δ=6.10
+       a Very
+
+ #236 line fold 2:1283 · 1/38 words uncorrected · latency 7 chars
+     SWITCH    word 2 "agree" (mid-word @char 5)  EN=-9.67  HE=-21.08  diff=+11.41 > Δ=6.10
+       I agree
+
+ #237 line fold 2:1298 · 1/46 words uncorrected · latency 7 chars
+     SWITCH    word 2 "green" (mid-word @char 4)  EN=-8.39  HE=-17.33  diff=+8.94 > Δ=6.10
+       "A gree
+
+ #238 line fold 2:1431 · 1/34 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #239 line fold 2:1432 · 1/35 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #240 line fold 2:1736 · 1/11 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Implementation" (mid-word @char 3)  EN=-6.56  HE=-16.39  diff=+9.82 > Δ=6.10
+       RPA Imp
+
+ #241 line fold 2:2065 · 1/41 words uncorrected · latency 7 chars
+     SWITCH    word 2 "have-a-go" (mid-word @char 5)  EN=-12.37  HE=-24.95  diff=+12.58 > Δ=6.10
+       A have-
+
+ #242 line fold 2:2132 · 1/12 words uncorrected · latency 7 chars
+     SWITCH    word 2 "just" (on delimiter)  EN=-6.65  HE=-13.98  diff=+7.33 > Δ=6.10
+       i just
+
+ #243 line fold 2:2222 · 1/5 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Mobile" (mid-word @char 3)  EN=-8.52  HE=-18.88  diff=+10.36 > Δ=6.10
+       MDC Mob
+
+ #244 line fold 2:2299 · 1/36 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #245 line fold 2:2348 · 1/100 words uncorrected · latency 7 chars
+     SWITCH    word 2 "just" (on delimiter)  EN=-6.65  HE=-13.98  diff=+7.33 > Δ=6.10
+       I just
+
+ #246 line fold 2:2360 · 1/49 words uncorrected · latency 7 chars
+     SWITCH    word 2 "started" (mid-word @char 5)  EN=-7.24  HE=-16.90  diff=+9.66 > Δ=6.10
+       I start
+
+ #247 line fold 2:2402 · 1/1 words uncorrected · latency 7 chars
+     NO SWITCH  best diff -3.04 vs Δ=6.00
+       DY-C50DZ
+
+ #248 line fold 2:2468 · 1/22 words uncorrected · latency 7 chars
+     SWITCH    word 2 "festive" (mid-word @char 5)  EN=-12.01  HE=-21.49  diff=+9.47 > Δ=6.10
+       A festi
+
+ #249 line fold 2:2508 · 1/177 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #250 line fold 2:2631 · 1/16 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Victoria" (mid-word @char 4)  EN=-10.14  HE=-18.96  diff=+8.82 > Δ=6.10
+       [] Vict
+
+ #251 line fold 2:2719 · 1/61 words uncorrected · latency 7 chars
+     SWITCH    word 2 "base" (on delimiter)  EN=-8.70  HE=-16.32  diff=+7.62 > Δ=6.10
+       A base
+
+ #252 line fold 2:2776 · 1/34 words uncorrected · latency 7 chars
+     SWITCH    word 2 "want" (on delimiter)  EN=-7.73  HE=-16.48  diff=+8.74 > Δ=6.10
+       I want
+
+ #253 line fold 2:2817 · 1/36 words uncorrected · latency 7 chars
+     SWITCH    word 2 "national" (mid-word @char 5)  EN=-7.49  HE=-22.95  diff=+15.46 > Δ=6.10
+       A natio
+
+ #254 line fold 2:2903 · 1/81 words uncorrected · latency 7 chars
+     SWITCH    word 2 "tend" (on delimiter)  EN=-11.64  HE=-18.39  diff=+6.75 > Δ=6.10
+       I tend
+
+ #255 line fold 2:2920 · 1/12 words uncorrected · latency 7 chars
+     SWITCH    word 2 "range" (mid-word @char 5)  EN=-9.29  HE=-22.35  diff=+13.06 > Δ=6.10
+       a range
+
+ #256 line fold 2:3080 · 1/62 words uncorrected · latency 7 chars
+     SWITCH    word 2 "spent" (mid-word @char 5)  EN=-9.65  HE=-19.26  diff=+9.61 > Δ=6.10
+       I spent
+
+ #257 line fold 2:3195 · 1/25 words uncorrected · latency 7 chars
+     SWITCH    word 2 "This" (mid-word @char 4)  EN=-5.18  HE=-17.55  diff=+12.37 > Δ=6.10
+       /: This
+
+ #258 line fold 2:3249 · 1/9 words uncorrected · latency 7 chars
+     SWITCH    word 2 "just" (on delimiter)  EN=-6.65  HE=-13.98  diff=+7.33 > Δ=6.10
+       I just
+
+ #259 line fold 2:3583 · 1/5 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Lamda" (mid-word @char 3)  EN=-8.96  HE=-19.32  diff=+10.36 > Δ=6.10
+       LCU Lam
+
+ #260 line fold 2:3715 · 1/71 words uncorrected · latency 7 chars
+     SWITCH    word 2 "--hour" (mid-word @char 5)  EN=-17.42  HE=-30.95  diff=+13.53 > Δ=6.10
+       A --hou
+
+ #261 line fold 2:3829 · 1/7 words uncorrected · latency 7 chars
+     SWITCH    word 2 "agree" (mid-word @char 5)  EN=-9.67  HE=-21.08  diff=+11.41 > Δ=6.10
+       I agree
+
+ #262 line fold 2:3898 · 1/1 words uncorrected · latency 7 chars
+     NO SWITCH  best diff -4.63 vs Δ=6.00
+       LXGRAV
+
+ #263 line fold 2:4136 · 1/17 words uncorrected · latency 7 chars
+     SWITCH    word 2 "will" (mid-word @char 3)  EN=-5.31  HE=-22.40  diff=+17.09 > Δ=6.10
+       U-U wil
+
+ #264 line fold 2:4138 · 1/2 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Saffychan" (mid-word @char 5)  EN=-16.58  HE=-24.96  diff=+8.38 > Δ=6.10
+       < Saffy
+
+ #265 line fold 2:4146 · 1/81 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #266 line fold 2:4164 · 1/72 words uncorrected · latency 7 chars
+     SWITCH    word 2 "painful" (mid-word @char 4)  EN=-9.19  HE=-26.22  diff=+17.03 > Δ=6.10
+       "A pain
+
+ #267 line fold 2:4229 · 1/26 words uncorrected · latency 7 chars
+     SWITCH    word 2 "presentation" (mid-word @char 5)  EN=-8.51  HE=-19.45  diff=+10.94 > Δ=6.10
+       A prese
+
+ #268 line fold 2:4320 · 1/54 words uncorrected · latency 7 chars
+     SWITCH    word 2 "case" (on delimiter)  EN=-8.21  HE=-14.51  diff=+6.30 > Δ=6.10
+       A case
+
+ #269 line fold 2:4383 · 1/59 words uncorrected · latency 7 chars
+     SWITCH    word 2 "hard-working" (mid-word @char 5)  EN=-11.61  HE=-21.19  diff=+9.57 > Δ=6.10
+       A hard-
+
+ #270 line fold 2:4497 · 1/26 words uncorrected · latency 7 chars
+     SWITCH    word 3 "De" (on delimiter)  EN=-8.11  HE=-13.89  diff=+5.77 > Δ=6.40
+       W F De
+
+ #271 line fold 2:4602 · 1/30 words uncorrected · latency 7 chars
+     SWITCH    word 2 "want" (on delimiter)  EN=-7.73  HE=-16.48  diff=+8.74 > Δ=6.10
+       I want
+
+ #272 line fold 2:4690 · 1/24 words uncorrected · latency 7 chars
+     SWITCH    word 2 "want" (on delimiter)  EN=-7.73  HE=-16.48  diff=+8.74 > Δ=6.10
+       I want
+
+ #273 line fold 2:4827 · 1/61 words uncorrected · latency 7 chars
+     SWITCH    word 2 "prefer" (mid-word @char 5)  EN=-9.48  HE=-21.07  diff=+11.59 > Δ=6.10
+       I prefe
+
+ #274 line fold 2:4863 · 1/14 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #275 line fold 2:5002 · 1/26 words uncorrected · latency 7 chars
+     SWITCH    word 2 "remember" (mid-word @char 5)  EN=-9.87  HE=-21.13  diff=+11.26 > Δ=6.10
+       I remem
+
+ #276 line fold 2:5068 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 3 "Motion" (mid-word @char 3)  EN=-7.59  HE=-17.89  diff=+10.30 > Δ=6.40
+       x S Mot
+
+ #277 line fold 2:5080 · 1/8 words uncorrected · latency 7 chars
+     SWITCH    word 2 "-year" (mid-word @char 5)  EN=-14.70  HE=-24.59  diff=+9.89 > Δ=6.10
+       A -year
+
+ #278 line fold 2:5082 · 1/10 words uncorrected · latency 7 chars
+     SWITCH    word 2 "-year-old" (mid-word @char 5)  EN=-14.70  HE=-24.59  diff=+9.89 > Δ=6.10
+       A -year
+
+ #279 line fold 2:5163 · 1/79 words uncorrected · latency 7 chars
+     SWITCH    word 2 "think" (mid-word @char 5)  EN=-7.99  HE=-19.73  diff=+11.74 > Δ=6.10
+       I think
+
+ #280 line fold 2:5253 · 1/61 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Billiton" (mid-word @char 3)  EN=-8.03  HE=-21.44  diff=+13.41 > Δ=6.10
+       BHP Bil
+
+ #281 line fold 2:5315 · 1/36 words uncorrected · latency 7 chars
+     SWITCH    word 2 "shared" (mid-word @char 5)  EN=-7.40  HE=-17.89  diff=+10.49 > Δ=6.10
+       A share
+
+ #282 line fold 2:5319 · 1/15 words uncorrected · latency 7 chars
+     SWITCH    word 2 "time" (mid-word @char 3)  EN=-6.01  HE=-19.75  diff=+13.74 > Δ=6.10
+       R-C tim
+
+ #283 line fold 2:5676 · 1/41 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Strange" (mid-word @char 5)  EN=-8.56  HE=-19.10  diff=+10.55 > Δ=6.10
+       A Stran
+
+ #284 line fold 2:5702 · 1/52 words uncorrected · latency 7 chars
+     SWITCH    word 2 "can't" (mid-word @char 5)  EN=-9.68  HE=-22.28  diff=+12.60 > Δ=6.10
+       I can't
+
+ #285 line fold 2:5820 · 1/4 words uncorrected · latency 7 chars
+     SWITCH    word 2 "Property" (mid-word @char 4)  EN=-7.17  HE=-21.25  diff=+14.08 > Δ=6.10
+       // Prop
+
+ #286 line fold 2:5910 · 1/20 words uncorrected · latency 7 chars
+     SWITCH    word 2 "hard" (on delimiter)  EN=-7.79  HE=-16.59  diff=+8.80 > Δ=6.10
+       A hard
+
+ #287 line fold 2:6131 · 1/81 words uncorrected · latency 7 chars
+     SWITCH    word 2 "third" (mid-word @char 5)  EN=-9.99  HE=-20.68  diff=+10.69 > Δ=6.10
+       A third
+
+ #288 line fold 2:6143 · 1/78 words uncorrected · latency 7 chars
+     SWITCH    word 2 "New" (on delimiter)  EN=-6.03  HE=-15.58  diff=+9.54 > Δ=6.10
+       C. New
+
+ #289 line fold 2:6173 · 1/33 words uncorrected · latency 7 chars
+     SWITCH    word 2 "started" (mid-word @char 5)  EN=-7.24  HE=-16.90  diff=+9.66 > Δ=6.10
+       I start
+
+ #290 line fold 2:6184 · 1/50 words uncorrected · latency 7 chars
+     SWITCH    word 2 "transfer" (mid-word @char 5)  EN=-7.07  HE=-22.46  diff=+15.39 > Δ=6.10
+       A trans
+
+ #291 line fold 2:6259 · 1/47 words uncorrected · latency 7 chars
+     SWITCH    word 2 "standard" (mid-word @char 5)  EN=-7.23  HE=-21.86  diff=+14.63 > Δ=6.10
+       A stand
+
+ #292 line fold 2:59 · 1/36 words uncorrected · latency 6 chars
+     SWITCH    word 2 "read" (mid-word @char 4)  EN=-7.72  HE=-18.53  diff=+10.82 > Δ=6.10
+       I read
+
+ #293 line fold 2:90 · 1/8 words uncorrected · latency 6 chars
+     SWITCH    word 2 "OP" (on delimiter)  EN=-11.09  HE=-19.25  diff=+8.16 > Δ=6.10
+       [] OP
+
+ #294 line fold 2:93 · 1/12 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Madrid" (mid-word @char 3)  EN=-7.49  HE=-18.02  diff=+10.53 > Δ=6.10
+       [] Mad
+
+ #295 line fold 2:94 · 1/9 words uncorrected · latency 6 chars
+     SWITCH    word 2 "CONSTITUTION," (mid-word @char 3)  EN=-4.59  HE=-17.12  diff=+12.52 > Δ=6.10
+       [] CON
+
+ #296 line fold 2:95 · 1/4 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Id." (mid-word @char 3)  EN=-11.92  HE=-20.69  diff=+8.77 > Δ=6.10
+       [] Id.
+
+ #297 line fold 2:96 · 1/7 words uncorrected · latency 6 chars
+     SWITCH    word 2 "OP" (on delimiter)  EN=-11.09  HE=-19.25  diff=+8.16 > Δ=6.10
+       [] OP
+
+ #298 line fold 2:120 · 1/3 words uncorrected · latency 6 chars
+     SWITCH    word 2 "valid" (mid-word @char 4)  EN=-9.32  HE=-19.09  diff=+9.77 > Δ=6.10
+       a vali
+
+ #299 line fold 2:131 · 1/4 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Id." (mid-word @char 3)  EN=-11.92  HE=-20.69  diff=+8.77 > Δ=6.10
+       [] Id.
+
+ #300 line fold 2:133 · 1/4 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Id." (mid-word @char 3)  EN=-11.92  HE=-20.69  diff=+8.77 > Δ=6.10
+       [] Id.
+
+ #301 line fold 2:343 · 1/7 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Brooklyn" (mid-word @char 4)  EN=-9.46  HE=-19.57  diff=+10.12 > Δ=6.10
+       A Broo
+
+ #302 line fold 2:387 · 1/22 words uncorrected · latency 6 chars
+     SWITCH    word 2 "generally" (mid-word @char 4)  EN=-7.41  HE=-18.28  diff=+10.86 > Δ=6.10
+       I gene
+
+ #303 line fold 2:407 · 1/15 words uncorrected · latency 6 chars
+     SWITCH    word 2 "my" (on delimiter)  EN=-6.29  HE=-13.63  diff=+7.34 > Δ=6.10
+       "O my
+
+ #304 line fold 2:660 · 1/68 words uncorrected · latency 6 chars
+     SWITCH    word 2 "switched" (mid-word @char 4)  EN=-8.70  HE=-22.67  diff=+13.97 > Δ=6.10
+       I swit
+
+ #305 line fold 2:697 · 1/77 words uncorrected · latency 6 chars
+     SWITCH    word 2 "good" (mid-word @char 4)  EN=-6.84  HE=-25.71  diff=+18.87 > Δ=6.10
+       A good
+
+ #306 line fold 2:843 · 1/26 words uncorrected · latency 6 chars
+     SWITCH    word 2 "told" (mid-word @char 4)  EN=-10.36  HE=-24.63  diff=+14.27 > Δ=6.10
+       I told
+
+ #307 line fold 2:910 · 1/54 words uncorrected · latency 6 chars
+     SWITCH    word 2 "had" (on delimiter)  EN=-6.71  HE=-12.96  diff=+6.25 > Δ=6.10
+       I had
+
+ #308 line fold 2:973 · 1/37 words uncorrected · latency 6 chars
+     SWITCH    word 2 "had" (on delimiter)  EN=-6.71  HE=-12.96  diff=+6.25 > Δ=6.10
+       I had
+
+ #309 line fold 2:1071 · 1/34 words uncorrected · latency 6 chars
+     SWITCH    word 2 "had" (on delimiter)  EN=-6.71  HE=-12.96  diff=+6.25 > Δ=6.10
+       I had
+
+ #310 line fold 2:1173 · 1/26 words uncorrected · latency 6 chars
+     SWITCH    word 2 "deposited" (mid-word @char 4)  EN=-9.57  HE=-21.59  diff=+12.02 > Δ=6.10
+       I depo
+
+ #311 line fold 2:1244 · 1/32 words uncorrected · latency 6 chars
+     SWITCH    word 2 "representative" (mid-word @char 4)  EN=-8.75  HE=-18.97  diff=+10.23 > Δ=6.10
+       A repr
+
+ #312 line fold 2:1291 · 1/52 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Media" (mid-word @char 3)  EN=-7.32  HE=-17.56  diff=+10.24 > Δ=6.10
+       HP Med
+
+ #313 line fold 2:1435 · 1/14 words uncorrected · latency 6 chars
+     SWITCH    word 2 "know" (mid-word @char 4)  EN=-6.70  HE=-19.36  diff=+12.66 > Δ=6.10
+       I know
+
+ #314 line fold 2:1463 · 1/20 words uncorrected · latency 6 chars
+     SWITCH    word 2 "saw" (on delimiter)  EN=-10.60  HE=-17.59  diff=+6.99 > Δ=6.10
+       I saw
+
+ #315 line fold 2:1526 · 1/3 words uncorrected · latency 6 chars
+     SWITCH    word 2 "by" (on delimiter)  EN=-5.92  HE=-13.13  diff=+7.20 > Δ=6.10
+       // by
+
+ #316 line fold 2:1546 · 1/55 words uncorrected · latency 6 chars
+     SWITCH    word 2 "doesn't" (mid-word @char 3)  EN=-7.22  HE=-16.72  diff=+9.50 > Δ=6.10
+       HW doe
+
+ #317 line fold 2:1576 · 1/41 words uncorrected · latency 6 chars
+     SWITCH    word 2 "tried" (mid-word @char 4)  EN=-8.81  HE=-23.19  diff=+14.39 > Δ=6.10
+       I trie
+
+ #318 line fold 2:1611 · 1/90 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #319 line fold 2:1662 · 1/45 words uncorrected · latency 6 chars
+     SWITCH    word 2 "friend" (mid-word @char 4)  EN=-8.37  HE=-22.17  diff=+13.80 > Δ=6.10
+       A frie
+
+ #320 line fold 2:1669 · 1/32 words uncorrected · latency 6 chars
+     SWITCH    word 2 "still" (mid-word @char 4)  EN=-7.70  HE=-23.71  diff=+16.01 > Δ=6.10
+       I stil
+
+ #321 line fold 2:1743 · 1/59 words uncorrected · latency 6 chars
+     SWITCH    word 2 "programme" (mid-word @char 4)  EN=-7.88  HE=-20.54  diff=+12.66 > Δ=6.10
+       A prog
+
+ #322 line fold 2:1754 · 1/25 words uncorrected · latency 6 chars
+     SWITCH    word 2 "know" (mid-word @char 4)  EN=-6.70  HE=-19.36  diff=+12.66 > Δ=6.10
+       I know
+
+ #323 line fold 2:1838 · 1/78 words uncorrected · latency 6 chars
+     SWITCH    word 2 "woke" (mid-word @char 4)  EN=-13.72  HE=-24.24  diff=+10.52 > Δ=6.10
+       I woke
+
+ #324 line fold 2:1909 · 1/55 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Mariel" (mid-word @char 4)  EN=-8.70  HE=-20.59  diff=+11.89 > Δ=6.10
+       I Mari
+
+ #325 line fold 2:1911 · 1/18 words uncorrected · latency 6 chars
+     SWITCH    word 2 "is" (on delimiter)  EN=-4.67  HE=-16.30  diff=+11.64 > Δ=6.10
+       "Q is
+
+ #326 line fold 2:2029 · 1/40 words uncorrected · latency 6 chars
+     SWITCH    word 2 "brilliant" (mid-word @char 4)  EN=-10.85  HE=-24.47  diff=+13.63 > Δ=6.10
+       A bril
+
+ #327 line fold 2:2135 · 1/48 words uncorrected · latency 6 chars
+     SWITCH    word 2 "David" (mid-word @char 4)  EN=-10.43  HE=-19.31  diff=+8.88 > Δ=6.10
+       A Davi
+
+ #328 line fold 2:2166 · 1/16 words uncorrected · latency 6 chars
+     SWITCH    word 2 "utility" (mid-word @char 4)  EN=-11.11  HE=-20.23  diff=+9.12 > Δ=6.10
+       A util
+
+ #329 line fold 2:2285 · 1/4 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Fine" (mid-word @char 3)  EN=-6.35  HE=-15.15  diff=+8.80 > Δ=6.10
+       h. Fin
+
+ #330 line fold 2:2298 · 1/166 words uncorrected · latency 6 chars
+     SWITCH    word 2 "flip" (mid-word @char 4)  EN=-12.05  HE=-24.31  diff=+12.26 > Δ=6.10
+       I flip
+
+ #331 line fold 2:2362 · 1/12 words uncorrected · latency 6 chars
+     SWITCH    word 2 "used" (mid-word @char 4)  EN=-7.19  HE=-16.96  diff=+9.78 > Δ=6.10
+       I used
+
+ #332 line fold 2:2569 · 1/5 words uncorrected · latency 6 chars
+     SWITCH    word 2 "lbs" (on delimiter)  EN=-13.88  HE=-21.86  diff=+7.98 > Δ=6.10
+       / lbs
+
+ #333 line fold 2:2573 · 1/13 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Does" (mid-word @char 3)  EN=-7.22  HE=-16.72  diff=+9.50 > Δ=6.10
+       Q: Doe
+
+ #334 line fold 2:2574 · 1/56 words uncorrected · latency 6 chars
+     SWITCH    word 2 "see" (on delimiter)  EN=-6.97  HE=-14.84  diff=+7.87 > Δ=6.10
+       I see
+
+ #335 line fold 2:2666 · 1/187 words uncorrected · latency 6 chars
+     SWITCH    word 2 "graduate" (mid-word @char 4)  EN=-8.56  HE=-18.92  diff=+10.36 > Δ=6.10
+       A grad
+
+ #336 line fold 2:2672 · 1/64 words uncorrected · latency 6 chars
+     SWITCH    word 2 "later" (mid-word @char 4)  EN=-7.58  HE=-21.46  diff=+13.88 > Δ=6.10
+       I late
+
+ #337 line fold 2:2718 · 1/43 words uncorrected · latency 6 chars
+     SWITCH    word 2 "can" (on delimiter)  EN=-5.38  HE=-14.12  diff=+8.74 > Δ=6.10
+       I can
+
+ #338 line fold 2:2748 · 1/46 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #339 line fold 2:2787 · 1/47 words uncorrected · latency 6 chars
+     SWITCH    word 2 "trial" (mid-word @char 4)  EN=-9.98  HE=-21.71  diff=+11.73 > Δ=6.10
+       A tria
+
+ #340 line fold 2:2795 · 1/34 words uncorrected · latency 6 chars
+     SWITCH    word 2 "went" (mid-word @char 4)  EN=-8.94  HE=-18.48  diff=+9.53 > Δ=6.10
+       I went
+
+ #341 line fold 2:2797 · 1/110 words uncorrected · latency 6 chars
+     SWITCH    word 2 "new" (on delimiter)  EN=-6.03  HE=-15.58  diff=+9.54 > Δ=6.10
+       A new
+
+ #342 line fold 2:2902 · 1/9 words uncorrected · latency 6 chars
+     SWITCH    word 2 "become" (mid-word @char 4)  EN=-7.23  HE=-17.50  diff=+10.27 > Δ=6.10
+       I beco
+
+ #343 line fold 2:2943 · 1/17 words uncorrected · latency 6 chars
+     SWITCH    word 2 "record" (mid-word @char 4)  EN=-7.10  HE=-17.85  diff=+10.75 > Δ=6.10
+       A reco
+
+ #344 line fold 2:3002 · 1/8 words uncorrected · latency 6 chars
+     SWITCH    word 2 "trip" (mid-word @char 4)  EN=-9.24  HE=-21.70  diff=+12.46 > Δ=6.10
+       A trip
+
+ #345 line fold 2:3067 · 1/105 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Sandy," (mid-word @char 4)  EN=-7.71  HE=-19.41  diff=+11.70 > Δ=6.10
+       A Sand
+
+ #346 line fold 2:3124 · 1/43 words uncorrected · latency 6 chars
+     SWITCH    word 2 "know" (mid-word @char 4)  EN=-6.70  HE=-19.36  diff=+12.66 > Δ=6.10
+       I know
+
+ #347 line fold 2:3374 · 1/11 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Fight" (mid-word @char 4)  EN=-8.88  HE=-18.35  diff=+9.47 > Δ=6.10
+       A Figh
+
+ #348 line fold 2:3443 · 1/49 words uncorrected · latency 6 chars
+     SWITCH    word 2 "Thompson" (mid-word @char 4)  EN=-9.95  HE=-20.69  diff=+10.74 > Δ=6.10
+       A Thom
+
+ #349 line fold 2:3461 · 1/53 words uncorrected · latency 6 chars
+     SWITCH    word 2 "feature" (mid-word @char 4)  EN=-7.31  HE=-17.67  diff=+10.37 > Δ=6.10
+       A feat
+
+ #350 line fold 2:3504 · 1/78 words uncorrected · latency 6 chars
+     SWITCH    word 2 "really" (mid-word @char 4)  EN=-7.05  HE=-19.02  diff=+11.97 > Δ=6.10
+       I real
+
+ #351 line fold 2:3619 · 1/50 words uncorrected · latency 6 chars
+     SWITCH    word 2 "appreciate" (mid-word @char 4)  EN=-7.99  HE=-14.84  diff=+6.85 > Δ=6.10
+       I appr
+
+ #352 line fold 2:3667 · 1/33 words uncorrected · latency 6 chars
+     SWITCH    word 2 "graduate" (mid-word @char 4)  EN=-8.56  HE=-18.92  diff=+10.36 > Δ=6.10
+       A grad
+
+ #353 line fold 2:3693 · 1/8 words uncorrected · latency 6 chars
+     SWITCH    word 2 "small" (mid-word @char 4)  EN=-8.05  HE=-18.57  diff=+10.52 > Δ=6.10
+       A smal
+
+ #354 line fold 2:3725 · 1/96 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #355 line fold 2:3787 · 1/14 words uncorrected · latency 6 chars
+     SWITCH    word 2 "pronunciation" (mid-word @char 4)  EN=-9.32  HE=-19.78  diff=+10.46 > Δ=6.10
+       A pron
+
+ #356 line fold 2:3816 · 1/32 words uncorrected · latency 6 chars
+     SWITCH    word 2 "great" (mid-word @char 4)  EN=-7.10  HE=-18.70  diff=+11.60 > Δ=6.10
+       A grea
+
+ #357 line fold 2:3834 · 1/35 words uncorrected · latency 6 chars
+     SWITCH    word 2 "wrote" (mid-word @char 4)  EN=-10.34  HE=-24.65  diff=+14.31 > Δ=6.10
+       I wrot
+
+ #358 line fold 2:3914 · 1/20 words uncorrected · latency 6 chars
+     SWITCH    word 2 "News" (mid-word @char 4)  EN=-7.74  HE=-15.98  diff=+8.23 > Δ=6.10
+       > News
+
+ #359 line fold 2:4032 · 1/28 words uncorrected · latency 6 chars
+     SWITCH    word 2 "private" (mid-word @char 4)  EN=-8.32  HE=-20.66  diff=+12.34 > Δ=6.10
+       A priv
+
+ #360 line fold 2:4118 · 1/64 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #361 line fold 2:4121 · 1/75 words uncorrected · latency 6 chars
+     SWITCH    word 2 "see" (on delimiter)  EN=-6.97  HE=-14.84  diff=+7.87 > Δ=6.10
+       I see
+
+ #362 line fold 2:4167 · 1/49 words uncorrected · latency 6 chars
+     SWITCH    word 2 "had" (on delimiter)  EN=-6.71  HE=-12.96  diff=+6.25 > Δ=6.10
+       I had
+
+ #363 line fold 2:4170 · 1/32 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #364 line fold 2:4220 · 1/36 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #365 line fold 2:4253 · 1/31 words uncorrected · latency 6 chars
+     SWITCH    word 2 "should" (mid-word @char 4)  EN=-6.66  HE=-17.89  diff=+11.22 > Δ=6.10
+       I shou
+
+ #366 line fold 2:4278 · 1/23 words uncorrected · latency 6 chars
+     SWITCH    word 2 "really" (mid-word @char 4)  EN=-7.05  HE=-19.02  diff=+11.97 > Δ=6.10
+       I real
+
+ #367 line fold 2:4376 · 1/63 words uncorrected · latency 6 chars
+     SWITCH    word 2 "primitive" (mid-word @char 4)  EN=-9.13  HE=-24.07  diff=+14.94 > Δ=6.10
+       A prim
+
+ #368 line fold 2:4380 · 1/61 words uncorrected · latency 6 chars
+     SWITCH    word 2 "plucky" (mid-word @char 4)  EN=-10.52  HE=-21.83  diff=+11.31 > Δ=6.10
+       A pluc
+
+ #369 line fold 2:4419 · 1/54 words uncorrected · latency 6 chars
+     SWITCH    word 2 "rarer" (mid-word @char 4)  EN=-10.34  HE=-20.72  diff=+10.38 > Δ=6.10
+       A rare
+
+ #370 line fold 2:4483 · 1/7 words uncorrected · latency 6 chars
+     SWITCH    word 2 "fresh" (mid-word @char 4)  EN=-9.02  HE=-17.82  diff=+8.79 > Δ=6.10
+       A fres
+
+ #371 line fold 2:4592 · 1/15 words uncorrected · latency 6 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       KB was
+
+ #372 line fold 2:4595 · 1/38 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #373 line fold 2:4628 · 1/57 words uncorrected · latency 6 chars
+     SWITCH    word 2 "happy" (mid-word @char 4)  EN=-8.10  HE=-17.70  diff=+9.59 > Δ=6.10
+       A happ
+
+ #374 line fold 2:4634 · 1/14 words uncorrected · latency 6 chars
+     SWITCH    word 2 "do." (on delimiter)  EN=-10.33  HE=-18.64  diff=+8.31 > Δ=6.10
+       I do.
+
+ #375 line fold 2:4683 · 1/40 words uncorrected · latency 6 chars
+     SWITCH    word 2 "RULE" (mid-word @char 4)  EN=-8.92  HE=-20.36  diff=+11.44 > Δ=6.10
+       A RULE
+
+ #376 line fold 2:4725 · 1/26 words uncorrected · latency 6 chars
+     SWITCH    word 2 "prompt" (mid-word @char 4)  EN=-7.96  HE=-23.13  diff=+15.17 > Δ=6.10
+       A prom
+
+ #377 line fold 2:4753 · 1/74 words uncorrected · latency 6 chars
+     SWITCH    word 2 "need" (mid-word @char 4)  EN=-6.60  HE=-18.24  diff=+11.63 > Δ=6.10
+       I need
+
+ #378 line fold 2:4841 · 1/25 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #379 line fold 2:4897 · 1/9 words uncorrected · latency 6 chars
+     SWITCH    word 2 "supportive" (mid-word @char 4)  EN=-6.49  HE=-16.18  diff=+9.69 > Δ=6.10
+       A supp
+
+ #380 line fold 2:4911 · 1/76 words uncorrected · latency 6 chars
+     SWITCH    word 2 "cross" (mid-word @char 4)  EN=-8.75  HE=-20.92  diff=+12.17 > Δ=6.10
+       A cros
+
+ #381 line fold 2:5055 · 1/82 words uncorrected · latency 6 chars
+     SWITCH    word 2 "suppose" (mid-word @char 4)  EN=-6.49  HE=-16.18  diff=+9.69 > Δ=6.10
+       I supp
+
+ #382 line fold 2:5143 · 1/108 words uncorrected · latency 6 chars
+     SWITCH    word 2 "had" (on delimiter)  EN=-6.71  HE=-12.96  diff=+6.25 > Δ=6.10
+       I had
+
+ #383 line fold 2:5212 · 1/34 words uncorrected · latency 6 chars
+     SWITCH    word 2 "-minute" (mid-word @char 4)  EN=-15.38  HE=-27.95  diff=+12.57 > Δ=6.10
+       A -min
+
+ #384 line fold 2:5325 · 1/16 words uncorrected · latency 6 chars
+     SWITCH    word 2 "group" (mid-word @char 4)  EN=-7.45  HE=-18.88  diff=+11.43 > Δ=6.10
+       A grou
+
+ #385 line fold 2:5425 · 1/61 words uncorrected · latency 6 chars
+     SWITCH    word 2 "personally" (mid-word @char 4)  EN=-7.03  HE=-15.71  diff=+8.68 > Δ=6.10
+       I pers
+
+ #386 line fold 2:5571 · 1/55 words uncorrected · latency 6 chars
+     SWITCH    word 2 "use" (on delimiter)  EN=-6.51  HE=-13.24  diff=+6.73 > Δ=6.10
+       I use
+
+ #387 line fold 2:5597 · 1/7 words uncorrected · latency 6 chars
+     SWITCH    word 2 "circle" (mid-word @char 4)  EN=-9.98  HE=-19.07  diff=+9.09 > Δ=6.10
+       A circ
+
+ #388 line fold 2:5709 · 1/34 words uncorrected · latency 6 chars
+     SWITCH    word 2 "had" (on delimiter)  EN=-6.71  HE=-12.96  diff=+6.25 > Δ=6.10
+       I had
+
+ #389 line fold 2:5907 · 1/48 words uncorrected · latency 6 chars
+     SWITCH    word 2 "rare" (mid-word @char 4)  EN=-10.34  HE=-20.72  diff=+10.38 > Δ=6.10
+       A rare
+
+ #390 line fold 2:5941 · 1/14 words uncorrected · latency 6 chars
+     SWITCH    word 2 "closer" (mid-word @char 4)  EN=-8.67  HE=-25.98  diff=+17.31 > Δ=6.10
+       A clos
+
+ #391 line fold 2:6249 · 1/7 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #392 line fold 2:6268 · 1/34 words uncorrected · latency 6 chars
+     SWITCH    word 2 "don't" (mid-word @char 4)  EN=-7.61  HE=-18.90  diff=+11.30 > Δ=6.10
+       I don'
+
+ #393 line fold 2:6326 · 1/11 words uncorrected · latency 6 chars
+     SWITCH    word 2 "used" (mid-word @char 4)  EN=-7.19  HE=-16.96  diff=+9.78 > Δ=6.10
+       i used
+
+ #394 line fold 2:79 · 1/65 words uncorrected · latency 5 chars
+     SWITCH    word 2 "conversion" (mid-word @char 3)  EN=-4.59  HE=-17.12  diff=+12.52 > Δ=6.10
+       A con
+
+ #395 line fold 2:121 · 1/17 words uncorrected · latency 5 chars
+     SWITCH    word 2 "In" (on delimiter)  EN=-4.32  HE=-18.73  diff=+14.41 > Δ=6.10
+       d In
+
+ #396 line fold 2:356 · 1/126 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #397 line fold 2:381 · 1/37 words uncorrected · latency 5 chars
+     SWITCH    word 2 "write" (mid-word @char 3)  EN=-6.96  HE=-18.08  diff=+11.11 > Δ=6.10
+       I wri
+
+ #398 line fold 2:394 · 1/28 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #399 line fold 2:507 · 1/18 words uncorrected · latency 5 chars
+     SWITCH    word 2 "comparison" (mid-word @char 3)  EN=-4.94  HE=-19.44  diff=+14.50 > Δ=6.10
+       A com
+
+ #400 line fold 2:588 · 1/8 words uncorrected · latency 5 chars
+     SWITCH    word 2 "continuity" (mid-word @char 3)  EN=-4.59  HE=-17.12  diff=+12.52 > Δ=6.10
+       A con
+
+ #401 line fold 2:593 · 1/21 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #402 line fold 2:597 · 1/36 words uncorrected · latency 5 chars
+     SWITCH    word 2 "would" (mid-word @char 3)  EN=-6.80  HE=-18.86  diff=+12.06 > Δ=6.10
+       I wou
+
+ #403 line fold 2:621 · 1/1 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +5.37 vs Δ=6.00
+       ISBN 10 1427604355
+
+ #404 line fold 2:689 · 1/1 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +2.47 vs Δ=6.00
+       09 Sep, 2020
+
+ #405 line fold 2:705 · 1/41 words uncorrected · latency 5 chars
+     SWITCH    word 2 "body" (mid-word @char 3)  EN=-8.35  HE=-18.34  diff=+9.99 > Δ=6.10
+       A bod
+
+ #406 line fold 2:779 · 1/69 words uncorrected · latency 5 chars
+     SWITCH    word 2 "would" (mid-word @char 3)  EN=-6.80  HE=-18.86  diff=+12.06 > Δ=6.10
+       I wou
+
+ #407 line fold 2:827 · 1/28 words uncorrected · latency 5 chars
+     SWITCH    word 2 "did" (mid-word @char 3)  EN=-7.06  HE=-17.22  diff=+10.16 > Δ=6.10
+       I did
+
+ #408 line fold 2:855 · 1/41 words uncorrected · latency 5 chars
+     SWITCH    word 2 "However," (mid-word @char 3)  EN=-6.20  HE=-16.11  diff=+9.90 > Δ=6.10
+       ] How
+
+ #409 line fold 2:869 · 1/17 words uncorrected · latency 5 chars
+     SWITCH    word 2 "may" (mid-word @char 3)  EN=-7.14  HE=-17.48  diff=+10.35 > Δ=6.10
+       I may
+
+ #410 line fold 2:1030 · 1/13 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #411 line fold 2:1106 · 1/33 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #412 line fold 2:1110 · 1/8 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #413 line fold 2:1125 · 1/52 words uncorrected · latency 5 chars
+     SWITCH    word 2 "couple" (mid-word @char 3)  EN=-6.00  HE=-17.33  diff=+11.33 > Δ=6.10
+       A cou
+
+ #414 line fold 2:1184 · 1/92 words uncorrected · latency 5 chars
+     SWITCH    word 2 "wish" (mid-word @char 3)  EN=-8.39  HE=-20.89  diff=+12.50 > Δ=6.10
+       I wis
+
+ #415 line fold 2:1202 · 1/15 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #416 line fold 2:1225 · 1/31 words uncorrected · latency 5 chars
+     SWITCH    word 2 "you" (mid-word @char 3)  EN=-4.33  HE=-16.76  diff=+12.44 > Δ=6.10
+       a you
+
+ #417 line fold 2:1239 · 1/32 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #418 line fold 2:1245 · 1/34 words uncorrected · latency 5 chars
+     SWITCH    word 2 "made" (mid-word @char 3)  EN=-7.49  HE=-18.02  diff=+10.53 > Δ=6.10
+       I mad
+
+ #419 line fold 2:1420 · 1/20 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #420 line fold 2:1433 · 1/53 words uncorrected · latency 5 chars
+     SWITCH    word 2 "wonder" (mid-word @char 3)  EN=-7.68  HE=-18.55  diff=+10.87 > Δ=6.10
+       I won
+
+ #421 line fold 2:1714 · 1/23 words uncorrected · latency 5 chars
+     SWITCH    word 2 "could" (mid-word @char 3)  EN=-6.00  HE=-17.33  diff=+11.33 > Δ=6.10
+       I cou
+
+ #422 line fold 2:1715 · 1/30 words uncorrected · latency 5 chars
+     SWITCH    word 2 "filled" (mid-word @char 3)  EN=-7.05  HE=-17.23  diff=+10.18 > Δ=6.10
+       I fil
+
+ #423 line fold 2:1762 · 1/15 words uncorrected · latency 5 chars
+     SWITCH    word 2 "hope" (mid-word @char 3)  EN=-8.25  HE=-19.77  diff=+11.52 > Δ=6.10
+       I hop
+
+ #424 line fold 2:1863 · 1/9 words uncorrected · latency 5 chars
+     SWITCH    word 2 "few" (mid-word @char 3)  EN=-8.36  HE=-17.42  diff=+9.06 > Δ=6.10
+       A few
+
+ #425 line fold 2:1912 · 1/20 words uncorrected · latency 5 chars
+     SWITCH    word 2 "lens" (mid-word @char 3)  EN=-7.82  HE=-17.36  diff=+9.54 > Δ=6.10
+       Q len
+
+ #426 line fold 2:1924 · 1/90 words uncorrected · latency 5 chars
+     SWITCH    word 2 "hope" (mid-word @char 3)  EN=-8.25  HE=-19.77  diff=+11.52 > Δ=6.10
+       I hop
+
+ #427 line fold 2:2024 · 1/18 words uncorrected · latency 5 chars
+     SWITCH    word 2 "few" (mid-word @char 3)  EN=-8.36  HE=-17.42  diff=+9.06 > Δ=6.10
+       A few
+
+ #428 line fold 2:2058 · 1/64 words uncorrected · latency 5 chars
+     SWITCH    word 2 "corporate" (mid-word @char 3)  EN=-6.89  HE=-18.73  diff=+11.83 > Δ=6.10
+       a cor
+
+ #429 line fold 2:2066 · 1/41 words uncorrected · latency 5 chars
+     SWITCH    word 2 "woman" (mid-word @char 3)  EN=-8.36  HE=-20.34  diff=+11.98 > Δ=6.10
+       A wom
+
+ #430 line fold 2:2128 · 1/37 words uncorrected · latency 5 chars
+     SWITCH    word 2 "Please" (mid-word @char 3)  EN=-8.32  HE=-18.49  diff=+10.17 > Δ=6.10
+       > Ple
+
+ #431 line fold 2:2213 · 1/11 words uncorrected · latency 5 chars
+     SWITCH    word 2 "you" (mid-word @char 3)  EN=-4.33  HE=-16.76  diff=+12.44 > Δ=6.10
+       a you
+
+ #432 line fold 2:2304 · 1/26 words uncorrected · latency 5 chars
+     SWITCH    word 2 "bird" (mid-word @char 3)  EN=-9.11  HE=-20.04  diff=+10.93 > Δ=6.10
+       A bir
+
+ #433 line fold 2:2323 · 1/10 words uncorrected · latency 5 chars
+     SWITCH    word 2 "Homework" (mid-word @char 3)  EN=-6.82  HE=-19.51  diff=+12.69 > Δ=6.10
+       R Hom
+
+ #434 line fold 2:2509 · 1/347 words uncorrected · latency 5 chars
+     SWITCH    word 2 "few" (mid-word @char 3)  EN=-8.36  HE=-17.42  diff=+9.06 > Δ=6.10
+       A few
+
+ #435 line fold 2:2523 · 1/31 words uncorrected · latency 5 chars
+     SWITCH    word 2 "glanced" (mid-word @char 3)  EN=-8.45  HE=-20.16  diff=+11.71 > Δ=6.10
+       I gla
+
+ #436 line fold 2:2762 · 1/79 words uncorrected · latency 5 chars
+     SWITCH    word 2 "young" (mid-word @char 3)  EN=-4.33  HE=-16.76  diff=+12.44 > Δ=6.10
+       A you
+
+ #437 line fold 2:2826 · 1/10 words uncorrected · latency 5 chars
+     SWITCH    word 2 "all" (mid-word @char 3)  EN=-5.56  HE=-16.84  diff=+11.28 > Δ=6.10
+       X all
+
+ #438 line fold 2:2899 · 1/4 words uncorrected · latency 5 chars
+     SWITCH    word 2 "sometimes" (mid-word @char 3)  EN=-5.50  HE=-19.41  diff=+13.91 > Δ=6.10
+       I som
+
+ #439 line fold 2:2904 · 1/92 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #440 line fold 2:2909 · 1/94 words uncorrected · latency 5 chars
+     SWITCH    word 2 "didn't" (mid-word @char 3)  EN=-7.06  HE=-17.22  diff=+10.16 > Δ=6.10
+       I did
+
+ #441 line fold 2:3040 · 1/54 words uncorrected · latency 5 chars
+     SWITCH    word 2 "lot" (mid-word @char 3)  EN=-6.88  HE=-20.44  diff=+13.56 > Δ=6.10
+       A lot
+
+ #442 line fold 2:3084 · 1/34 words uncorrected · latency 5 chars
+     SWITCH    word 2 "limited" (mid-word @char 3)  EN=-7.87  HE=-24.09  diff=+16.22 > Δ=6.10
+       A lim
+
+ #443 line fold 2:3250 · 1/13 words uncorrected · latency 5 chars
+     SWITCH    word 2 "note" (mid-word @char 3)  EN=-5.06  HE=-16.90  diff=+11.83 > Δ=6.10
+       A not
+
+ #444 line fold 2:3270 · 1/10 words uncorrected · latency 5 chars
+     SWITCH    word 2 "loved" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #445 line fold 2:3332 · 1/15 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #446 line fold 2:3349 · 1/35 words uncorrected · latency 5 chars
+     SWITCH    word 2 "concrete" (mid-word @char 3)  EN=-4.59  HE=-17.12  diff=+12.52 > Δ=6.10
+       A con
+
+ #447 line fold 2:3354 · 1/77 words uncorrected · latency 5 chars
+     SWITCH    word 2 "community" (mid-word @char 3)  EN=-4.94  HE=-19.44  diff=+14.50 > Δ=6.10
+       a com
+
+ #448 line fold 2:3384 · 1/1 words uncorrected · latency 5 chars
+     NO SWITCH  best diff +0.40 vs Δ=6.00
+       S/N:21135
+
+ #449 line fold 2:3385 · 1/61 words uncorrected · latency 5 chars
+     SWITCH    word 2 "did" (mid-word @char 3)  EN=-7.06  HE=-17.22  diff=+10.16 > Δ=6.10
+       I did
+
+ #450 line fold 2:3387 · 1/61 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #451 line fold 2:3390 · 1/26 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #452 line fold 2:3391 · 1/36 words uncorrected · latency 5 chars
+     SWITCH    word 2 "quickly" (mid-word @char 3)  EN=-7.32  HE=-18.15  diff=+10.83 > Δ=6.10
+       I qui
+
+ #453 line fold 2:3393 · 1/7 words uncorrected · latency 5 chars
+     SWITCH    word 2 "Finally" (mid-word @char 3)  EN=-6.35  HE=-15.15  diff=+8.80 > Δ=6.10
+       I Fin
+
+ #454 line fold 2:3438 · 1/27 words uncorrected · latency 5 chars
+     SWITCH    word 2 "sincerely" (mid-word @char 3)  EN=-6.69  HE=-17.37  diff=+10.67 > Δ=6.10
+       I sin
+
+ #455 line fold 2:3562 · 1/64 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #456 line fold 2:3613 · 1/46 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #457 line fold 2:3879 · 1/110 words uncorrected · latency 5 chars
+     SWITCH    word 2 "class" (mid-word @char 3)  EN=-7.00  HE=-16.80  diff=+9.80 > Δ=6.10
+       A cla
+
+ #458 line fold 2:4076 · 1/6 words uncorrected · latency 5 chars
+     SWITCH    word 2 "finished" (mid-word @char 3)  EN=-6.35  HE=-15.15  diff=+8.80 > Δ=6.10
+       I fin
+
+ #459 line fold 2:4140 · 1/17 words uncorrected · latency 5 chars
+     SWITCH    word 2 "find" (mid-word @char 3)  EN=-6.35  HE=-15.15  diff=+8.80 > Δ=6.10
+       I fin
+
+ #460 line fold 2:4141 · 1/63 words uncorrected · latency 5 chars
+     SWITCH    word 2 "hope" (mid-word @char 3)  EN=-8.25  HE=-19.77  diff=+11.52 > Δ=6.10
+       I hop
+
+ #461 line fold 2:4377 · 1/59 words uncorrected · latency 5 chars
+     SWITCH    word 2 "lively" (mid-word @char 3)  EN=-6.90  HE=-22.94  diff=+16.04 > Δ=6.10
+       A liv
+
+ #462 line fold 2:4382 · 1/60 words uncorrected · latency 5 chars
+     SWITCH    word 2 "powerful" (mid-word @char 3)  EN=-7.37  HE=-18.02  diff=+10.65 > Δ=6.10
+       A pow
+
+ #463 line fold 2:4385 · 1/61 words uncorrected · latency 5 chars
+     SWITCH    word 2 "confident" (mid-word @char 3)  EN=-4.59  HE=-17.12  diff=+12.52 > Δ=6.10
+       A con
+
+ #464 line fold 2:4418 · 1/52 words uncorrected · latency 5 chars
+     SWITCH    word 2 "all" (mid-word @char 3)  EN=-5.56  HE=-16.84  diff=+11.28 > Δ=6.10
+       I all
+
+ #465 line fold 2:4490 · 1/73 words uncorrected · latency 5 chars
+     SWITCH    word 2 "note" (mid-word @char 3)  EN=-5.06  HE=-16.90  diff=+11.83 > Δ=6.10
+       A not
+
+ #466 line fold 2:4547 · 1/3 words uncorrected · latency 5 chars
+     SWITCH    word 2 "Milano" (mid-word @char 3)  EN=-7.52  HE=-21.33  diff=+13.81 > Δ=6.10
+       D Mil
+
+ #467 line fold 2:4590 · 1/59 words uncorrected · latency 5 chars
+     SWITCH    word 2 "love" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #468 line fold 2:4668 · 1/36 words uncorrected · latency 5 chars
+     SWITCH    word 2 "learned" (mid-word @char 3)  EN=-5.93  HE=-15.59  diff=+9.66 > Δ=6.10
+       I lea
+
+ #469 line fold 2:4729 · 1/27 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #470 line fold 2:4787 · 1/110 words uncorrected · latency 5 chars
+     SWITCH    word 2 "loved" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #471 line fold 2:4807 · 1/57 words uncorrected · latency 5 chars
+     SWITCH    word 2 "hope" (mid-word @char 3)  EN=-8.25  HE=-19.77  diff=+11.52 > Δ=6.10
+       I hop
+
+ #472 line fold 2:4857 · 1/29 words uncorrected · latency 5 chars
+     SWITCH    word 2 "notice" (mid-word @char 3)  EN=-5.06  HE=-16.90  diff=+11.83 > Δ=6.10
+       I not
+
+ #473 line fold 2:4861 · 1/44 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #474 line fold 2:4969 · 1/26 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #475 line fold 2:4991 · 1/83 words uncorrected · latency 5 chars
+     SWITCH    word 2 "was" (mid-word @char 3)  EN=-5.53  HE=-15.13  diff=+9.60 > Δ=6.10
+       I was
+
+ #476 line fold 2:4993 · 1/44 words uncorrected · latency 5 chars
+     SWITCH    word 2 "love" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #477 line fold 2:5070 · 1/212 words uncorrected · latency 5 chars
+     SWITCH    word 2 "looked" (mid-word @char 3)  EN=-6.51  HE=-20.62  diff=+14.11 > Δ=6.10
+       I loo
+
+ #478 line fold 2:5098 · 1/178 words uncorrected · latency 5 chars
+     SWITCH    word 2 "of" (on delimiter)  EN=-3.68  HE=-19.05  diff=+15.37 > Δ=6.10
+       I of
+
+ #479 line fold 2:5102 · 1/98 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #480 line fold 2:5104 · 1/74 words uncorrected · latency 5 chars
+     SWITCH    word 2 "played" (mid-word @char 3)  EN=-5.76  HE=-17.62  diff=+11.85 > Δ=6.10
+       I pla
+
+ #481 line fold 2:5167 · 1/70 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #482 line fold 2:5282 · 1/108 words uncorrected · latency 5 chars
+     SWITCH    word 2 "honestly" (mid-word @char 3)  EN=-8.34  HE=-18.48  diff=+10.14 > Δ=6.10
+       I hon
+
+ #483 line fold 2:5302 · 1/11 words uncorrected · latency 5 chars
+     SWITCH    word 2 "signal" (mid-word @char 3)  EN=-7.43  HE=-19.85  diff=+12.42 > Δ=6.10
+       A sig
+
+ #484 line fold 2:5332 · 1/29 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #485 line fold 2:5563 · 1/9 words uncorrected · latency 5 chars
+     SWITCH    word 2 "correction" (mid-word @char 3)  EN=-6.89  HE=-18.73  diff=+11.83 > Δ=6.10
+       A cor
+
+ #486 line fold 2:5746 · 1/26 words uncorrected · latency 5 chars
+     SWITCH    word 2 "am" (on delimiter)  EN=-8.14  HE=-16.29  diff=+8.16 > Δ=6.10
+       I am
+
+ #487 line fold 2:5762 · 1/23 words uncorrected · latency 5 chars
+     SWITCH    word 2 "didn't" (mid-word @char 3)  EN=-7.06  HE=-17.22  diff=+10.16 > Δ=6.10
+       I did
+
+ #488 line fold 2:5821 · 1/39 words uncorrected · latency 5 chars
+     SWITCH    word 2 "room" (mid-word @char 3)  EN=-7.24  HE=-19.59  diff=+12.35 > Δ=6.10
+       A roo
+
+ #489 line fold 2:5883 · 1/6 words uncorrected · latency 5 chars
+     SWITCH    word 2 "post" (mid-word @char 3)  EN=-6.00  HE=-19.09  diff=+13.08 > Δ=6.10
+       A pos
+
+ #490 line fold 2:6036 · 1/7 words uncorrected · latency 5 chars
+     SWITCH    word 2 "completed" (mid-word @char 3)  EN=-4.94  HE=-19.44  diff=+14.50 > Δ=6.10
+       A com
+
+ #491 line fold 2:6047 · 1/45 words uncorrected · latency 5 chars
+     SWITCH    word 2 "couldn't" (mid-word @char 3)  EN=-6.00  HE=-17.33  diff=+11.33 > Δ=6.10
+       I cou
+
+ #492 line fold 2:6049 · 1/25 words uncorrected · latency 5 chars
+     SWITCH    word 2 "love" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #493 line fold 2:6052 · 1/54 words uncorrected · latency 5 chars
+     SWITCH    word 2 "love" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #494 line fold 2:6146 · 1/90 words uncorrected · latency 5 chars
+     SWITCH    word 2 "first" (mid-word @char 3)  EN=-6.49  HE=-15.76  diff=+9.26 > Δ=6.10
+       I fir
+
+ #495 line fold 2:6189 · 1/34 words uncorrected · latency 5 chars
+     SWITCH    word 2 "learn" (mid-word @char 3)  EN=-5.93  HE=-15.59  diff=+9.66 > Δ=6.10
+       I lea
+
+ #496 line fold 2:6193 · 1/3 words uncorrected · latency 5 chars
+     SWITCH    word 2 "in" (on delimiter)  EN=-4.32  HE=-18.73  diff=+14.41 > Δ=6.10
+       / in
+
+ #497 line fold 2:6219 · 1/62 words uncorrected · latency 5 chars
+     SWITCH    word 2 "few" (mid-word @char 3)  EN=-8.36  HE=-17.42  diff=+9.06 > Δ=6.10
+       A few
+
+ #498 line fold 2:6254 · 1/11 words uncorrected · latency 5 chars
+     SWITCH    word 2 "love" (mid-word @char 3)  EN=-7.14  HE=-20.88  diff=+13.73 > Δ=6.10
+       I lov
+
+ #499 line fold 2:6323 · 1/246 words uncorrected · latency 5 chars
+     SWITCH    word 2 "decide" (mid-word @char 3)  EN=-6.26  HE=-15.63  diff=+9.37 > Δ=6.10
+       I dec
+
+ #500 line fold 2:2228 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +5.89 vs Δ=6.00
+       PAN
+
+ #501 line fold 2:2404 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -2.54 vs Δ=6.00
+       50dB(A)
+
+ #502 line fold 2:4462 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -3.58 vs Δ=6.00
+       (NMO))
+
+ #503 line fold 2:4814 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -5.88 vs Δ=6.00
+       TNC
+
+ #504 line fold 2:5017 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -0.09 vs Δ=6.00
+       Jul 2021
+
+ #505 line fold 2:5018 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +4.15 vs Δ=6.00
+       Jan 2021
+
+ #506 line fold 2:5019 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +2.39 vs Δ=6.00
+       Jun 2020
+
+ #507 line fold 2:5020 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +4.15 vs Δ=6.00
+       Jan 2020
+
+ #508 line fold 2:5022 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +4.15 vs Δ=6.00
+       Jan 2017
+
+ #509 line fold 2:5023 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -0.87 vs Δ=6.00
+       Aug 2016
+
+ #510 line fold 2:5024 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff +5.82 vs Δ=6.00
+       Feb 2016
+
+ #511 line fold 2:5492 · 1/1 words uncorrected · latency 4 chars
+     NO SWITCH  best diff -6.44 vs Δ=6.00
+       TRD
+
+ #512 line fold 2:2230 · 1/1 words uncorrected · latency 3 chars
+     NO SWITCH  best diff +0.17 vs Δ=6.00
+       QR
+
+ #513 line fold 2:2771 · 1/1 words uncorrected · latency 3 chars
+     NO SWITCH  best diff +1.93 vs Δ=6.00
+       DG0246
+
+ #514 line fold 2:1703 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +0.41 vs Δ=6.00
+       E4130732
+
+ #515 line fold 2:3649 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +1.36 vs Δ=6.00
+       #7S182083
+
+ #516 line fold 2:4542 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff -2.14 vs Δ=6.00
+       U8527
+
+ #517 line fold 2:6169 · 1/1 words uncorrected · latency 2 chars
+     NO SWITCH  best diff +1.74 vs Δ=6.00
+       F
