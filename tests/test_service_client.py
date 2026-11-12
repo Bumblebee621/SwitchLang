@@ -1,0 +1,198 @@
+"""No-device checks for the unprivileged service client and desktop relay."""
+
+import io
+import json
+import os
+import socket
+import struct
+import time
+from types import SimpleNamespace
+from unittest import mock
+
+import pytest
+
+from core import service_client
+from core.service_client import RemoteHookManager, perform_layout_request, sample_context
+from core.service_protocol import MAX_MESSAGE_BYTES, ProtocolError
+
+
+CONTEXT = {'window': '0xab', 'focus': 3, 'layout': 'en', 'exe': 'editor'}
+RESPONSE = {
+    'version': 1, 'enabled': True, 'suspended': False,
+    'active': True, 'status': 'ready',
+}
+
+
+def manager(tmp_path, config=None):
+    return RemoteHookManager('/run/switchlang/control.sock', str(tmp_path / 'config.json'), config or {})
+
+
+def test_sample_discards_focus_change():
+    desktop = mock.Mock()
+    desktop.input_identity.side_effect = [('0xab', 3), ('0xab', 3), ('0xbc', 4)]
+    desktop.get_layout.return_value = 'en'
+    desktop.active_window.return_value = ('0xab', 42)
+    with mock.patch('builtins.open', mock.mock_open(read_data='editor\n')):
+        assert sample_context(desktop) is None
+
+
+def test_sample_contains_only_bounded_desktop_metadata():
+    desktop = mock.Mock()
+    desktop.input_identity.return_value = ('0xab', 3)
+    desktop.get_layout.return_value = 'en'
+    desktop.active_window.return_value = ('0xab', 42)
+    with mock.patch('builtins.open', mock.mock_open(read_data='editor\n')):
+        assert sample_context(desktop) == CONTEXT
+
+
+def test_layout_request_requires_current_focus():
+    desktop = mock.Mock()
+    request = {'id': 1, 'target': 'he', 'window': '0xbc', 'focus': 4, 'expires_at': time.monotonic() + 10}
+    with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+        assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
+    desktop.set_layout.assert_not_called()
+
+
+def test_layout_ack_requires_same_focus_and_target_after_change():
+    desktop = mock.Mock()
+    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': time.monotonic() + 10}
+    with mock.patch.object(service_client, 'sample_context', side_effect=[CONTEXT, CONTEXT | {'layout': 'he'}]):
+        assert perform_layout_request(desktop, request) == {'id': 1, 'ok': True}
+    desktop.set_layout.assert_called_once_with('he')
+    with mock.patch.object(service_client, 'sample_context', side_effect=[CONTEXT, CONTEXT | {'focus': 4, 'layout': 'he'}]):
+        assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
+
+
+def test_rejects_service_socket_with_wrong_uid(tmp_path):
+    client = manager(tmp_path)
+    connection = mock.Mock()
+    connection.getsockopt.return_value = struct.pack('3i', 123, 999, 999)
+    with mock.patch.object(service_client.pwd, 'getpwnam', return_value=SimpleNamespace(pw_uid=555)):
+        with mock.patch.object(service_client.socket, 'socket', return_value=connection):
+            with pytest.raises(PermissionError):
+                client._open_connection()
+    connection.close.assert_called_once()
+
+
+def test_accepts_service_socket_with_expected_uid(tmp_path):
+    client = manager(tmp_path)
+    connection = mock.Mock()
+    connection.getsockopt.return_value = struct.pack('3i', 123, 555, 999)
+    with mock.patch.object(service_client.pwd, 'getpwnam', return_value=SimpleNamespace(pw_uid=555)):
+        with mock.patch.object(service_client.socket, 'socket', return_value=connection):
+            assert client._open_connection() is connection
+    connection.close.assert_not_called()
+
+
+class OneReply:
+    def __init__(self, client, raw):
+        self.client = client
+        self.raw = raw
+        self.sent = []
+
+    def makefile(self, mode):
+        return io.BytesIO(self.raw)
+
+    def sendall(self, raw):
+        self.sent.append(json.loads(raw))
+        self.client._stop_event.set()
+
+
+def exchange_once(client, response):
+    connection = OneReply(client, json.dumps(response).encode() + b'\n')
+    with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+        client._serve_connection(connection, mock.Mock())
+    return connection.sent
+
+
+def test_initial_and_reconnected_frames_resend_settings(tmp_path):
+    client = manager(tmp_path, {'enabled': False, 'blacklist': ['editor'], 'unrelated_ui_key': 'discard'})
+    first = exchange_once(client, RESPONSE)
+    client._stop_event.clear()
+    second = exchange_once(client, RESPONSE)
+    assert first[0] == second[0]
+    assert first[0]['settings']['blacklist'] == ['editor']
+    assert first[0]['settings']['enabled'] is False
+    assert 'unrelated_ui_key' not in first[0]['settings']
+    assert first[0]['context'] == CONTEXT
+    assert 'layout_ack' not in first[0]
+
+
+@pytest.mark.parametrize('response', [
+    RESPONSE | {'command': 'execute'},
+    RESPONSE | {'status': 'typed secret'},
+    RESPONSE | {'layout_request': {'id': 1, 'target': 'shell', 'window': '0xab', 'focus': 3}},
+    RESPONSE | {'layout_request': {'id': 1, 'target': 'he', 'window': '0xab'}},
+    RESPONSE | {'version': True},
+])
+def test_invalid_response_never_executes_desktop_action(tmp_path, response):
+    client = manager(tmp_path)
+    with mock.patch.object(service_client, 'perform_layout_request') as perform:
+        with pytest.raises((ValueError, ProtocolError)):
+            exchange_once(client, response)
+    perform.assert_not_called()
+
+
+def test_oversized_or_unterminated_frame_is_rejected(tmp_path):
+    for raw in [b'x' * (MAX_MESSAGE_BYTES + 1), json.dumps(RESPONSE).encode()]:
+        client = manager(tmp_path)
+        connection = OneReply(client, raw)
+        with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+            with pytest.raises(ValueError):
+                client._serve_connection(connection, mock.Mock())
+
+
+def test_blacklist_file_changes_sync_without_overwriting_tray_toggle(tmp_path):
+    path = tmp_path / 'config.json'
+    path.write_text(json.dumps({'enabled': True, 'blacklist': ['old']}))
+    client = manager(tmp_path, {'enabled': True, 'blacklist': ['old']})
+    client.set_enabled(False)
+    path.write_text(json.dumps({'enabled': True, 'blacklist': ['new'], 'tech_apps': ['editor']}))
+    client._reload_config()
+    assert client._settings['blacklist'] == ['new']
+    assert client._settings['tech_apps'] == ['editor']
+    assert client._settings['enabled'] is False
+
+
+def test_invalid_config_file_keeps_last_valid_settings(tmp_path):
+    client = manager(tmp_path, {'blacklist': ['editor']})
+    (tmp_path / 'config.json').write_text(json.dumps({'model_mode': 'unknown'}))
+    client._reload_config()
+    assert client._settings['blacklist'] == ['editor']
+
+
+def test_stop_closes_connection_to_release_service_input(tmp_path):
+    client = manager(tmp_path)
+    connection = mock.Mock()
+    client._connection = connection
+    client.stop()
+    connection.shutdown.assert_called_once_with(socket.SHUT_RDWR)
+    connection.close.assert_called_once()
+    assert client._stop_event.is_set()
+
+
+def test_suspend_callback_only_on_state_transition(tmp_path):
+    client = manager(tmp_path)
+    callback = mock.Mock()
+    client.set_on_suspend_callback(callback)
+    client._publish_response(RESPONSE | {'suspended': True})
+    client._publish_response(RESPONSE | {'suspended': True})
+    callback.assert_called_once_with(True)
+
+
+def test_expired_layout_request_does_not_change_layout():
+    desktop = mock.Mock()
+    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3,
+               'expires_at': time.monotonic() - 1}
+    with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+        assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
+    desktop.set_layout.assert_not_called()
+
+
+def test_layout_request_expiring_during_sampling_does_not_change_layout():
+    desktop = mock.Mock()
+    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': 2.0}
+    with mock.patch.object(service_client.time, 'monotonic', side_effect=[1.0, 3.0]):
+        with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+            assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
+    desktop.set_layout.assert_not_called()

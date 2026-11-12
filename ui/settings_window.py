@@ -280,7 +280,7 @@ class SettingsWindow(QMainWindow):
         debug_group = QGroupBox('Advanced')
         dg_layout = QVBoxLayout(debug_group)
 
-        self.debug_check = QCheckBox('Enable Debug Mode (Dangerous)')
+        self.debug_check = QCheckBox('Enable diagnostic logging')
         self.debug_check.setFont(QFont('Segoe UI', 11))
         self.debug_check.setStyleSheet('color: #f38ba8;')
         self.debug_check.toggled.connect(self._toggle_debug_mode)
@@ -288,9 +288,8 @@ class SettingsWindow(QMainWindow):
 
         STORAGE_DIR = os.path.dirname(self.config_path)
         debug_desc = QLabel(
-            'Records ALL keystrokes to the log file for troubleshooting.\n'
-            'Passwords and private data may be recorded.\n'
-            f'.SCV and .log files can be found in {STORAGE_DIR}'
+            'Records operational events for troubleshooting.\n'
+            f'Diagnostic logs are saved in {STORAGE_DIR}'
         )
         debug_desc.setWordWrap(True)
         debug_desc.setStyleSheet('color: #6c7086; font-size: 10px;')
@@ -638,34 +637,8 @@ class SettingsWindow(QMainWindow):
         self.settings_changed.emit(data)
 
     def _toggle_debug_mode(self, checked):
-        """Handle debug mode toggle with a warning prompt."""
-        # If we are trying to enable it, show warning
-        if checked:
-            # We temporarily disconnect to avoid recursion if we need to uncheck it
-            self.debug_check.blockSignals(True)
-            
-            msg = QMessageBox(self)
-            msg.setIcon(QMessageBox.Icon.Warning)
-            msg.setWindowTitle("Security Warning")
-            msg.setText("Enabling Debug Mode is UNSAFE.")
-            msg.setInformativeText(
-                "In this mode, ALL keystrokes (including passwords) are recorded to the log file.\n\n"
-                "Are you sure you want to proceed?"
-            )
-            msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-            msg.setDefaultButton(QMessageBox.StandardButton.No)
-            
-            ret = msg.exec()
-            
-            if ret == QMessageBox.StandardButton.No:
-                self.debug_check.setChecked(False)
-                self.debug_check.blockSignals(False)
-                return
-                
-            self.debug_check.blockSignals(False)
-            
+        """Save the operational diagnostics preference."""
         self._apply_settings()
-
 
     def _start_keybind_recording(self):
         """Enter the recording state to capture a new hotkey."""

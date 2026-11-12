@@ -69,12 +69,7 @@ def execute_switch(buffer_active, buffer_shadow,
             parts.append(trigger_delimiter)
         inject_text = ''.join(parts)
 
-        logger.info(
-            'Retroactive correction: erasing %d chars, injecting "%s"',
-            erase_len, inject_text
-        )
-        for entry in correction_block:
-            logger.info('  └─ Replaced history: "%s" -> "%s"', entry.active, entry.shadow)
+        logger.info('Retroactive correction requested')
     else:
         erase_len = len(buffer_active)
         if trigger_delimiter is None:
@@ -84,10 +79,7 @@ def execute_switch(buffer_active, buffer_shadow,
         if trigger_delimiter and not needs_vk_return:
             inject_text += trigger_delimiter
 
-        logger.info(
-            'Correction: erasing %d chars, injecting "%s"',
-            erase_len, inject_text
-        )
+        logger.info('Correction requested')
 
     # -------------------------------------------------------------------------
     # CLEAR FORWARD SELECTION (Autocomplete mitigation)
@@ -124,7 +116,7 @@ def execute_switch(buffer_active, buffer_shadow,
         try:
             toggle_layout(target_layout)
         except Exception:  # the word is already erased; the same keys under the old layout restore it
-            logger.exception('Layout switch failed; retyping the original keys')
+            logger.error('Layout switch failed; retyping the original keys')
 
     if not context_is_current():
         return None
