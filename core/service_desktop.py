@@ -71,7 +71,7 @@ class ServiceDesktop:
             raise ValueError('Unsupported layout')
         with self._condition:
             context = self.context()
-            if not context or self._pending:
+            if not context or context.get('empty_workspace') or self._pending:
                 raise RuntimeError('Desktop context unavailable')
             self._sequence += 1
             deadline = self._clock() + LAYOUT_TIMEOUT
