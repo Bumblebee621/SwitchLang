@@ -31,7 +31,10 @@ def sample_context(desktop):
     """Return bounded desktop metadata, discarding a sample if focus changes."""
     try:
         context = read_context(desktop.input_identity, desktop.get_layout)
-        if context is None or context.layout not in ('en', 'he'):
+        if context is None:
+            sample_empty = getattr(desktop, 'empty_workspace_context', None)
+            return sample_empty() if callable(sample_empty) else None
+        if context.layout not in ('en', 'he'):
             return None
         window, pid = desktop.active_window()
         if window != context.window or type(pid) is not int or pid <= 0:
@@ -58,7 +61,7 @@ def perform_layout_request(desktop, request):
         return acknowledgement
     context = sample_context(desktop)
     expected = (request['window'], request['focus'])
-    if context is None or (context['window'], context['focus']) != expected:
+    if context is None or context.get('empty_workspace') or (context['window'], context['focus']) != expected:
         return acknowledgement
     try:
         if time.monotonic() >= request['expires_at']:

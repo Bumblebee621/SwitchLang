@@ -49,8 +49,12 @@ def _string(value, maximum=256, empty=False):
 def validate_context(context):
     if context is None:
         return None
-    _object(context, ('window', 'focus', 'layout', 'exe'))
-    _string(context['window'])
+    _object(context, ('window', 'focus', 'layout', 'exe'), ('empty_workspace',))
+    if 'empty_workspace' in context:
+        if context['empty_workspace'] is not True or context['window'] is not None or context['exe'] != '':
+            raise ProtocolError('Invalid empty workspace')
+    else:
+        _string(context['window'])
     _integer(context['focus'])
     _string(context['exe'], empty=True)
     if context['layout'] not in ('en', 'he'):

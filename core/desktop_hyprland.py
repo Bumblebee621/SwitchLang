@@ -119,3 +119,19 @@ def active_window():
     """(window address, pid) of the focused window; (None, 0) if nothing has focus."""
     window = json.loads(_ipc('j/activewindow'))
     return window.get('address'), window.get('pid', 0)
+
+
+def empty_workspace_context():
+    """Confirm an empty workspace while the focus event stream remains available."""
+    identity = input_identity()
+    if identity[0] is not None or type(identity[1]) is not int:
+        return None
+    workspace = json.loads(_ipc('j/activeworkspace'))
+    layout = get_layout()
+    if (type(workspace.get('id')) is not int or workspace['id'] <= 0
+            or workspace.get('windows') != 0 or layout not in ('en', 'he')
+            or identity != input_identity()
+            or workspace != json.loads(_ipc('j/activeworkspace'))):
+        return None
+    return {'window': None, 'focus': identity[1], 'layout': layout,
+            'exe': '', 'empty_workspace': True}
