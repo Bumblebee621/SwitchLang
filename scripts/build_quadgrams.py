@@ -12,9 +12,6 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import logging
 
-# Ensure we can import download_corpora if needed
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-
 logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s]: %(message)s')
 logger = logging.getLogger(__name__)
 
@@ -87,7 +84,7 @@ def _process_chunk(lines, allowed_chars=None):
 
     return quadgram_counts, trigram_counts, bigram_counts, chars
 
-def build_quadgrams_from_lines(lines, allowed_chars=None, min_count=MIN_QUADGRAM_COUNT):
+def build_quadgrams_from_lines(lines, allowed_chars=None, min_count=MIN_QUADGRAM_COUNT, num_workers=None):
     """
     Builds n-gram models via parallel processing from an iterable of lines.
 
@@ -99,6 +96,7 @@ def build_quadgrams_from_lines(lines, allowed_chars=None, min_count=MIN_QUADGRAM
         allowed_chars (set, optional): Set of allowed characters for filtering words.
         min_count (int): Quadgrams at or below this count are dropped.
             Pass 0 to keep the full tail (used by the k-fold harness).
+        num_workers (int, optional): Worker processes; defaults to all cores.
 
     Returns:
         dict: A dictionary containing the aggregated 'quadgram_counts',
@@ -109,7 +107,7 @@ def build_quadgrams_from_lines(lines, allowed_chars=None, min_count=MIN_QUADGRAM
     total_bis = Counter()
     total_chars = set()
 
-    num_workers = os.cpu_count() or 4
+    num_workers = num_workers or os.cpu_count() or 4
     logger.info(f"Building models using {num_workers} processes...")
 
     with ProcessPoolExecutor(max_workers=num_workers) as executor:
@@ -227,9 +225,9 @@ def main():
     Main entry point for the quadgram building script.
     
     The built models ship with the repository, so this is a no-op unless they
-    are missing or --force is given. When a build is needed, the corpora are
-    downloaded first if absent, then processed in parallel for both English
-    and Hebrew and saved directly to .marisa.
+    are missing or --force is given. When a build is needed, both corpora
+    must already be present; they are processed in parallel for English and
+    Hebrew and saved directly to .marisa.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -259,10 +257,12 @@ def main():
     en_txt_path = os.path.join(data_dir, 'en_corpus.txt')
     he_txt_path = os.path.join(data_dir, 'he_corpus.txt')
 
-    if not os.path.exists(en_txt_path) or not os.path.exists(he_txt_path):
-        logger.info("Corpora text files not found — downloading...")
-        import download_corpora  # imports `datasets`, only needed for a download
-        download_corpora.main()
+    # No auto-download: a fresh download is a different corpus, which silently
+    # invalidates every earlier measurement.  Make that an explicit step.
+    missing = [p for p in (en_txt_path, he_txt_path) if not os.path.exists(p)]
+    if missing:
+        sys.exit(f"Corpus not found: {', '.join(missing)}\n"
+                 "Download it explicitly with: python scripts/download_corpora.py")
 
     start_time = time.time()
 
