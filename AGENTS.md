@@ -24,28 +24,33 @@ SwitchLang is a low-latency, real-time keyboard layout auto-switcher (English US
 - `scripts/` — Offline corpus downloading, cleaning/dedup, site blacklisting, and model building (`download_corpora.py`, `clean_corpus.py`, `top_sites.py`, `build_quadgrams.py`, `build_so_quadgrams.py`, `build_collisions.py`).
 - `evaluation/` — Offline evaluation harness (`benchmark.py`), leak-free corpus A/B tools (`corpus_ab.py`, `build_v1_blacklist.py`), historical comparisons, and `EXPERIMENTS.md`.
 - `tests/` — Automated unit and regression tests (`pytest` / `unittest`).
+- `pyproject.toml`, `uv.lock` — `uv` project metadata, dependency groups (`dev`, `build`, `data`), pytest config, and lockfile.
 - `nix/`, `flake.nix`, `default.nix`, `installers/`, `SwitchLang.spec` — Nix/NixOS package + module, Linux tarball installer, Windows Inno Setup / PyInstaller packaging.
 
 ## Setup, Build & Test Commands
 
 ```bash
-# Install runtime + dev/test dependencies
-pip install -r requirements-dev.txt
+# Sync runtime + dev/test/build/data dependencies (uses uv.lock)
+uv sync
+
+# Sync runtime dependencies only (or runtime + PyInstaller)
+uv sync --no-dev
+uv sync --no-dev --group build
 
 # Run the full test suite
-pytest
+uv run pytest
 
 # Run a single test file
-pytest tests/test_hooks_on_key.py
+uv run pytest tests/test_hooks_on_key.py
 
 # Run SwitchLang from source
-python main.py
+uv run --no-dev python main.py
 
 # Nix build, unit tests, and offscreen Qt smoke test (matches CI in .github/workflows/nix.yml)
 nix flake check --print-build-logs
 
 # Build standalone PyInstaller binary
-pyinstaller SwitchLang.spec
+uv run pyinstaller SwitchLang.spec
 ```
 
 ## Architecture & Runtime Invariants
@@ -66,10 +71,10 @@ pyinstaller SwitchLang.spec
 
 ```bash
 # Standard benchmark run (defaults to --mode technical)
-python evaluation/benchmark.py data/he_corpus.txt --lang he --holdout-frac 0.1 --max-flagged 50
+uv run python evaluation/benchmark.py data/he_corpus.txt --lang he --holdout-frac 0.1 --max-flagged 50
 
 # Head-to-head variant sweep (K:delta[:alpha][:noacc])
-python evaluation/benchmark.py data/en_corpus.txt --lang en --variants "k2:6:0.1,k2:5:0.1"
+uv run python evaluation/benchmark.py data/en_corpus.txt --lang en --variants "k2:6:0.1,k2:5:0.1"
 ```
 
 - **Compare FP quality, not just plain FP counts**: After running a benchmark, comparing plain FP numbers/rates alone is **not enough**. Always inspect the flagged false positives (use `--max-flagged` to review them) and compare the **quality** of what the model got wrong on:
@@ -79,7 +84,8 @@ python evaluation/benchmark.py data/en_corpus.txt --lang en --variants "k2:6:0.1
 
 ## Conventions & Hygiene
 
-- **Tests**: Add or update focused unit tests in `tests/` for any behavioral change or bug fix, and run `pytest` before finishing.
+- **Dependencies**: Manage Python packages with `uv add` / `uv remove` (or edit `pyproject.toml` and run `uv lock`) so `uv.lock` stays up to date. Keep runtime `dependencies` minimal and put test/build/corpus tooling in `[dependency-groups]`.
+- **Tests**: Add or update focused unit tests in `tests/` for any behavioral change or bug fix, and run `uv run pytest` before finishing.
 - **Nix tracking**: Nix flakes only see Git-tracked files; ensure any new source or asset file needed at runtime is committed and referenced in `SwitchLang.spec` if packaged.
 - **Keep commits clean**: Do not commit large benchmark log dumps, local config files (`config.json`), or temporary corpus outputs (`data/corpus_ab/`).
 - **Documentation**: Preserve existing comments/docstrings unrelated to your changes, and update `README.md` or `evaluation/EXPERIMENTS.md` when user-facing behavior or model findings change.

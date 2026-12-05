@@ -1,4 +1,0 @@
-# UI Framework (System Tray)
-PyQt6>=6.6
-
-marisa-trie>=1.1.0

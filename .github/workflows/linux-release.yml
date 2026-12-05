@@ -17,10 +17,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
+      - uses: astral-sh/setup-uv@v6
       # Qt's X11 plugin needs libxcb-cursor; present on the build host, PyInstaller bundles it.
       - run: sudo apt-get update && sudo apt-get install -y libxcb-cursor0
-      - run: pip install -r requirements.txt pyinstaller
-      - run: pyinstaller SwitchLang.spec
+      - run: uv sync --frozen --no-dev --group build --python 3.14
+      - run: uv run --no-sync pyinstaller SwitchLang.spec
       - name: Smoke-run the binary
         # No desktop here, so the app gets as far as its startup error dialog and waits;
         # still running after 10 s means imports, models and Qt all loaded.

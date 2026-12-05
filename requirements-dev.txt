@@ -1,5 +1,0 @@
--r requirements.txt
-datasets
-wordfreq
-pyinstaller
-pytest

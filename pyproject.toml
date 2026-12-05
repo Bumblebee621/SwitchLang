@@ -1,0 +1,32 @@
+[project]
+name = "switchlang"
+version = "1.2.2"
+description = "Low-latency, real-time keyboard layout auto-switcher (English US <-> Hebrew SI-1452)"
+readme = "README.md"
+license = "GPL-3.0-only"
+requires-python = ">=3.10"
+dependencies = [
+    "PyQt6>=6.6",
+    "marisa-trie>=1.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    { include-group = "build" },
+    { include-group = "data" },
+]
+build = [
+    "pyinstaller",
+]
+data = [
+    "datasets",
+    "wordfreq",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

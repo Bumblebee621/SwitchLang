@@ -43,7 +43,7 @@ limitations: focused-window identity and per-app blacklists are unavailable.
 
 - Windows 10 or Windows 11, or Linux (see [Linux](#linux))
 - English (US) and Hebrew (Standard) keyboard layouts installed
-- Python 3.10+ (only required if running from source)
+- [uv](https://docs.astral.sh/uv/) and Python 3.10+ (only required if running from source)
 
 ## Installation
 
@@ -58,15 +58,11 @@ Download and run the latest `SwitchLang_Setup.exe` from the [GitHub Releases](ht
 git clone https://github.com/Bumblebee621/SwitchLang.git
 cd SwitchLang
 
-# 2. Create and activate a virtual environment
-python -m venv .venv
-.venv\Scripts\activate
+# 2. Sync runtime dependencies
+uv sync --no-dev
 
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Run SwitchLang
-python main.py
+# 3. Run SwitchLang
+uv run --no-dev python main.py
 ```
 
 Access settings by right-clicking the SwitchLang tray icon.
@@ -96,10 +92,10 @@ To uninstall, run `./install.sh --uninstall`.
 
 ### Running from source
 
-1. `pip install -r requirements.txt`
+1. `uv sync --no-dev`
 2. Copy `installers/linux/70-switchlang.rules` to `/etc/udev/rules.d/`, then run `sudo udevadm control --reload && sudo udevadm trigger`.
 3. Log out and back in (the rule grants access to the active session).
-4. `python main.py`
+4. `uv run --no-dev python main.py`
 
 ### Nix and NixOS (native package)
 
