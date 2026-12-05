@@ -93,6 +93,9 @@ stdenvNoCC.mkDerivation {
       --replace-fail '@ICON@' 'switchlang'
     makeWrapper ${python}/bin/python "$out/bin/switchlang" \
       --add-flags "$app/main.py" \
+      --set PYTHONPATH "$app" \
+      --set PYTHONNOUSERSITE 1 \
+      --set PYTHONSAFEPATH 1 \
       --set SWITCHLANG_EXECUTABLE switchlang \
       --prefix PATH : ${
         lib.makeBinPath [
@@ -106,7 +109,8 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${python}/bin/python "$out/bin/switchlang-input-service" \
       --add-flags "-m core.input_service" \
       --set PYTHONPATH "$app" \
-      --set PYTHONNOUSERSITE 1
+      --set PYTHONNOUSERSITE 1 \
+      --set PYTHONSAFEPATH 1
     runHook postInstall
   '';
 

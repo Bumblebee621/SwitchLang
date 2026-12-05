@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  utils,
   ...
 }:
 let
@@ -45,7 +46,7 @@ let
 in
 {
   options.services.switchlang = {
-    enable = lib.mkEnableOption "SwitchLang keyboard layout auto-switcher with isolated input service";
+    enable = lib.mkEnableOption "SwitchLang keyboard layout auto-switcher with isolated input service (currently targets Hyprland sessions)";
 
     package = lib.mkOption {
       type = lib.types.package;
@@ -105,7 +106,6 @@ in
       );
       default = [
         "wayland"
-        "x11"
       ];
       description = "Active systemd-logind session types allowed to trigger keyboard correction.";
     };
@@ -119,7 +119,7 @@ in
       }
       {
         assertion = validSocketPath;
-        message = "services.switchlang.socketPath must be a normalized file path inside a subdirectory of /run/ (e.g. /run/switchlang/control.sock), without whitespace, quotes, backslashes, or '%'.";
+        message = "services.switchlang.socketPath must be a normalized file path inside a subdirectory of /run/ (e.g. /run/switchlang/control.sock), without whitespace, quotes, backticks, backslashes, '$', or '%'.";
       }
       {
         assertion = builtins.all validTouchpadName cfg.extraUaccessTouchpadNames;
@@ -140,12 +140,14 @@ in
 
     users = {
       groups = {
+        switchlang = { };
         switchlang-input = { };
         switchlang-client.members = [ cfg.user ];
       };
       users.switchlang = {
         isSystemUser = true;
-        group = "switchlang-client";
+        group = "switchlang";
+        description = "SwitchLang restricted input service";
         extraGroups = [ "switchlang-input" ] ++ lib.optional useSystemUinput "uinput";
       };
     };
@@ -208,16 +210,16 @@ in
             Group = "switchlang-client";
             SupplementaryGroups = [ "switchlang-input" ] ++ lib.optional useSystemUinput "uinput";
             UMask = "0007";
-            ExecStart = lib.concatStringsSep " " [
+            ExecStart = utils.escapeSystemdExecArgs [
               (lib.getExe' cfg.package "switchlang-input-service")
               "--user"
-              (lib.escapeShellArg cfg.user)
+              cfg.user
               "--seat"
-              (lib.escapeShellArg cfg.seat)
+              cfg.seat
               "--socket"
-              (lib.escapeShellArg cfg.socketPath)
+              cfg.socketPath
               "--session-types"
-              (lib.escapeShellArg (lib.concatStringsSep "," cfg.sessionTypes))
+              (lib.concatStringsSep "," cfg.sessionTypes)
             ];
             Restart = "on-failure";
             RestartSec = 2;
@@ -236,7 +238,11 @@ in
             LockPersonality = true;
             ProtectKernelTunables = true;
             ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectClock = true;
+            ProtectHostname = true;
             ProtectControlGroups = true;
+            SystemCallArchitectures = "native";
             DevicePolicy = "closed";
             DeviceAllow = [
               "char-input rw"
@@ -255,7 +261,10 @@ in
         partOf = [ "graphical-session.target" ];
         after = [ "graphical-session.target" ];
         wantedBy = [ "graphical-session.target" ];
-        unitConfig.ConditionUser = cfg.user;
+        unitConfig = {
+          ConditionUser = cfg.user;
+          ConditionEnvironment = "HYPRLAND_INSTANCE_SIGNATURE";
+        };
         environment = {
           SWITCHLANG_AUTOSTART_MANAGED = "1";
           SWITCHLANG_SERVICE_SOCKET = cfg.socketPath;

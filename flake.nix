@@ -84,6 +84,14 @@
             userUnitText = defaultSys.config.systemd.user.units."switchlang.service".text;
           in
           assert nixpkgs.lib.assertMsg (
+            defaultSys.config.services.switchlang.sessionTypes == [ "wayland" ]
+          ) "default sessionTypes mismatch";
+          assert nixpkgs.lib.assertMsg (
+            builtins.hasAttr "switchlang" defaultSys.config.users.groups
+            && defaultSys.config.users.users.switchlang.group == "switchlang"
+            && defaultSys.config.systemd.services.switchlang-input.serviceConfig.Group == "switchlang-client"
+          ) "default switchlang user/group configuration mismatch";
+          assert nixpkgs.lib.assertMsg (
             defaultSys.config.users.users.switchlang.extraGroups == [ "switchlang-input" ]
           ) "default switchlang user extraGroups mismatch";
           assert nixpkgs.lib.assertMsg (nixpkgs.lib.hasInfix ''KERNEL=="uinput"'' defaultRules)
@@ -97,7 +105,11 @@
           assert nixpkgs.lib.assertMsg (
             defaultSys.config.systemd.user.services.switchlang.unitConfig.ConditionUser == "alice"
             && nixpkgs.lib.hasInfix "ConditionUser=alice" userUnitText
-          ) "user service missing ConditionUser=alice";
+            &&
+              defaultSys.config.systemd.user.services.switchlang.unitConfig.ConditionEnvironment
+              == "HYPRLAND_INSTANCE_SIGNATURE"
+            && nixpkgs.lib.hasInfix "ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE" userUnitText
+          ) "user service missing ConditionUser or ConditionEnvironment";
           assert nixpkgs.lib.assertMsg (builtins.all (g: builtins.elem g keydGroups) [
             "input"
             "uinput"

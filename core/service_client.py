@@ -1,6 +1,7 @@
 """Unprivileged tray adapter and Hyprland context relay for the input service."""
 
 import json
+import logging
 import os
 import pwd
 import socket
@@ -10,9 +11,11 @@ import time
 
 from core.input_context import read_context
 from core.service_protocol import (
-    DEFAULT_SETTINGS, MAX_MESSAGE_BYTES, decode_message, encode_message,
-    project_settings, validate_response,
+    DEFAULT_SETTINGS, MAX_MESSAGE_BYTES, ProtocolError, decode_message,
+    encode_message, project_settings, validate_response,
 )
+
+logger = logging.getLogger('switchlang.service_client')
 
 
 _STATUS_TEXT = {
@@ -78,6 +81,15 @@ def perform_layout_request(desktop, request):
     return acknowledgement
 
 
+def _safe_project_settings(config, fallback=DEFAULT_SETTINGS):
+    """Project config onto validated service settings, falling back on error."""
+    try:
+        return DEFAULT_SETTINGS | project_settings(config)
+    except (ProtocolError, ValueError, TypeError) as error:
+        logger.warning('Ignoring invalid service settings: %s', error)
+        return dict(fallback)
+
+
 class RemoteHookManager:
     """Tray-compatible controller with no keyboard devices or correction buffers."""
 
@@ -86,7 +98,7 @@ class RemoteHookManager:
         self.config_path = config_path
         self.service_user = service_user
         self._lock = threading.RLock()
-        self._settings = DEFAULT_SETTINGS | project_settings(config)
+        self._settings = _safe_project_settings(config)
         self.enabled = self._settings.get('enabled', True)
         self._suspend_duration = self._settings.get('suspend_duration_sec', 60)
         self._suspended = False
@@ -113,8 +125,8 @@ class RemoteHookManager:
             self._settings['enabled'] = self.enabled
 
     def apply_config(self, config):
-        settings = DEFAULT_SETTINGS | project_settings(config)
         with self._lock:
+            settings = _safe_project_settings(config, fallback=self._settings)
             self._settings = settings
             self.enabled = settings.get('enabled', True)
             self._suspend_duration = settings.get('suspend_duration_sec', 60)

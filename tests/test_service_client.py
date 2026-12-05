@@ -13,7 +13,7 @@ import pytest
 
 from core import service_client
 from core.service_client import RemoteHookManager, perform_layout_request, sample_context
-from core.service_protocol import MAX_MESSAGE_BYTES, ProtocolError
+from core.service_protocol import DEFAULT_SETTINGS, MAX_MESSAGE_BYTES, ProtocolError
 
 
 CONTEXT = {'window': '0xab', 'focus': 3, 'layout': 'en', 'exe': 'editor'}
@@ -159,6 +159,42 @@ def test_invalid_config_file_keeps_last_valid_settings(tmp_path):
     (tmp_path / 'config.json').write_text(json.dumps({'model_mode': 'unknown'}))
     client._reload_config()
     assert client._settings['blacklist'] == ['editor']
+
+
+@pytest.mark.parametrize('bad_config', [
+    {'blacklist': ['/usr/bin/editor']},
+    {'blacklist': ['C:\\Apps\\editor.exe']},
+    {'tech_apps': ['dir/code']},
+    {'model_mode': 'unknown'},
+    {'baseline_delta': 'not-a-number'},
+    'not-a-dict',
+])
+def test_init_survives_invalid_config_with_defaults(tmp_path, bad_config, caplog):
+    with caplog.at_level('WARNING', logger='switchlang.service_client'):
+        client = RemoteHookManager('/run/switchlang/control.sock', str(tmp_path / 'config.json'), bad_config)
+    assert client._settings == DEFAULT_SETTINGS
+    assert client.enabled is DEFAULT_SETTINGS['enabled']
+    assert client._suspend_duration == DEFAULT_SETTINGS['suspend_duration_sec']
+    assert 'Ignoring invalid service settings' in caplog.text
+    client.set_enabled(False)
+    assert DEFAULT_SETTINGS['enabled'] is True
+
+
+@pytest.mark.parametrize('bad_config', [
+    {'blacklist': ['/usr/bin/editor'], 'enabled': True},
+    {'blacklist': ['C:\\Apps\\editor.exe'], 'enabled': True},
+    {'model_mode': 'unknown', 'enabled': True},
+    'not-a-dict',
+])
+def test_apply_config_survives_invalid_config_and_keeps_previous_settings(tmp_path, bad_config, caplog):
+    client = manager(tmp_path, {'enabled': False, 'blacklist': ['editor'], 'suspend_duration_sec': 120})
+    with caplog.at_level('WARNING', logger='switchlang.service_client'):
+        client.apply_config(bad_config)
+    assert client._settings['blacklist'] == ['editor']
+    assert client._settings['enabled'] is False
+    assert client.enabled is False
+    assert client._suspend_duration == 120
+    assert 'Ignoring invalid service settings' in caplog.text
 
 
 def test_stop_closes_connection_to_release_service_input(tmp_path):

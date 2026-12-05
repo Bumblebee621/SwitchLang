@@ -116,7 +116,7 @@ switchlang
 
 These GitHub commands become available after the Nix files are committed and pushed. To build from a checkout, run `nix build` and then `./result/bin/switchlang`. New files must be tracked by Git for Nix to include them. The package also supports `nix-build` through `default.nix`, using your own `<nixpkgs>`.
 
-**NixOS:** use the supplied module to install SwitchLang and configure the isolated input service. Add this input to your system flake:
+**NixOS:** use the supplied module to install SwitchLang and configure the isolated input service. `services.switchlang` currently supports Hyprland sessions (GNOME and X11 remain supported via the non-NixOS user-session install). Add this input to your system flake:
 
 ```nix
 inputs.switchlang.url = "github:Bumblebee621/SwitchLang";
@@ -136,7 +136,7 @@ services.switchlang = {
 
 Rebuild with `sudo nixos-rebuild switch`, then log out and back in. The module loads `uinput`, installs `72-switchlang-private.rules` so raw input devices and `/dev/uinput` are owned by the dedicated `switchlang-input` group rather than exposed via session `uaccess`, and runs the sandboxed `switchlang-input` system service that relays keystrokes only for `services.switchlang.user`. Optional settings include `keyboardName` (to capture only a single named evdev device) and `extraUaccessTouchpadNames` (to preserve `uaccess` ACLs on named touchpads for user-session gesture tools such as Fusuma).
 
-Autostart (`services.switchlang.autostart`, enabled by default) uses a systemd user service attached to `graphical-session.target`. GNOME handles this automatically. Hyprland sessions must start that target and import their display and Hyprland environment into the user service manager (uwsm handles session integration). For a manually managed Hyprland session, set `autostart = false` and add `exec-once = switchlang` to `hyprland.conf`. When the NixOS module is enabled, the app's startup checkbox is managed by the system configuration. Remove any older `~/.config/autostart/switchlang.desktop` entry when migrating to the module to avoid duplicate launches.
+Autostart (`services.switchlang.autostart`, enabled by default) uses a systemd user service attached to `graphical-session.target` and gated on `HYPRLAND_INSTANCE_SIGNATURE` so it only starts in Hyprland sessions. Hyprland sessions must start `graphical-session.target` and import their display and Hyprland environment into the user service manager (uwsm handles session integration). For a manually managed Hyprland session, set `autostart = false` and add `exec-once = switchlang` to `hyprland.conf`. When the NixOS module is enabled, the app's startup checkbox is managed by the system configuration. Remove any older `~/.config/autostart/switchlang.desktop` entry when migrating to the module to avoid duplicate launches.
 
 **Nix on other Linux distributions:** the package handles application dependencies. An administrator still needs to install `installers/linux/70-switchlang.rules`, reload udev, and ensure the `uinput` kernel module is loaded, as described in [Running from source](#running-from-source-1). Then log out and back in. Do not run the tarball's `install.sh` for the Nix package. You can enable per-user autostart in SwitchLang settings.
 
@@ -150,7 +150,7 @@ If you use keyd, exclude SwitchLang's virtual keyboard from it by adding `-5357:
 
 ### Security
 
-The udev rule lets any program you run read the keyboards and inject keys through `/dev/uinput`; that is the cost of not running SwitchLang as root. Unlike Windows, where the lock screen and admin prompts are out of reach, on Linux SwitchLang also sees what you type on the lock screen and in polkit or sudo password prompts. Typed text stays in memory and is never sent anywhere; it reaches disk only if you turn on debug logging, which logs corrected words.
+On generic Linux installs, `installers/linux/70-switchlang.rules` grants `uaccess` to the active user session so SwitchLang can read keyboards and inject keys through `/dev/uinput` without running as root, which means other programs in that session can access those devices as well. On NixOS, the `services.switchlang` module instead isolates `/dev/input/event*` and `/dev/uinput` behind the dedicated `switchlang-input` system service and group so user-session processes cannot access raw input devices directly. Unlike Windows, where the lock screen and admin prompts are out of reach, on Linux raw input hooks can observe input while lock screens or password prompts are shown (the NixOS service pauses correction when the `systemd-logind` session is inactive or locked). Typed text stays in memory and is never sent over the network or written to disk; enabling debug logging records only operational diagnostics, never keystrokes or words.
 
 ### Limits
 
