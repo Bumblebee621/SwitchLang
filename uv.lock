@@ -1653,7 +1653,7 @@ wheels = [
 
 [[package]]
 name = "switchlang"
-version = "1.2.2"
+version = "2.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "dbus-next", marker = "sys_platform == 'linux'" },

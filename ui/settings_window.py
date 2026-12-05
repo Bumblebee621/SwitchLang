@@ -184,7 +184,7 @@ class SettingsWindow(QMainWindow):
         self.startup_check.setChecked(is_startup_enabled())
         if is_startup_managed():
             self.startup_check.setEnabled(False)
-            self.startup_check.setToolTip('Managed by programs.switchlang.autostart in your NixOS configuration')
+            self.startup_check.setToolTip('Managed by services.switchlang.autostart in your NixOS configuration')
         self.startup_check.toggled.connect(self._toggle_startup)
         eg_layout.addWidget(self.startup_check)
 
