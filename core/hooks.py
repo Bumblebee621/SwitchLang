@@ -114,6 +114,10 @@ class HookManager:
         self._correction_target = None
 
         self._running = False
+        self._stop_event = threading.Event()
+        self._fg_thread = None
+        self._switch_thread = None
+        self._layout_threads = []
 
         self._shift_pressed = False
         self._ctrl_pressed = False
@@ -145,7 +149,7 @@ class HookManager:
         logger.info('Engine %s', 'enabled' if enabled else 'disabled')
 
     def set_debug_mode(self, enabled):
-        """Enable or disable debug mode (expressive logging + CSV)."""
+        """Enable operational diagnostics without recording typed text."""
         self.debug_mode = enabled
         self.engine.set_enable_logging(enabled)
         logger.info('Debug Mode %s', 'enabled' if enabled else 'disabled')
@@ -168,7 +172,7 @@ class HookManager:
             self.engine.set_model_mode(mode)
             logger.info('Model mode set to: %s', mode)
         else:
-            logger.warning('Invalid model mode ignored: %r', mode)
+            logger.warning('Invalid model mode ignored')
 
     def apply_config(self, config_data):
         """Apply new configuration values at runtime."""
@@ -224,7 +228,7 @@ class HookManager:
                 if self._suspend_switch_layout:
                     target = 'he' if self._cached_layout == 'en' else 'en'
                     self._cached_layout = target
-                    threading.Thread(target=osapi.toggle_layout, args=(target,), daemon=True).start()
+                    self._start_layout_change(target)
                     logger.info('Layout switched to %s on suspend', target)
 
             if self._on_suspend_callback:
@@ -323,11 +327,6 @@ class HookManager:
             else:
                 break
         block.reverse()
-        if block:
-            logger.debug(
-                'Correction block: %d correctable words: %s',
-                len(block), [e.active for e in block]
-            )
         return block
 
     def _evaluate_current(self, effective_layout, on_delimiter=False):
@@ -346,11 +345,7 @@ class HookManager:
             mode=eff_mode,
             evidence=self._evidence(),
         )
-        logger.debug(
-            'EVAL: "%s" (%s/%s) -> "%s" | diff=%+.2f evidence=%.2f vs delta=%.2f | switch=%s | colliding=%s | ambiguous=%s',
-            self.buffer_active, self._cached_layout, effective_layout, self.buffer_shadow, diff,
-            self._evidence(), self.sensitivity.delta, should_switch, is_colliding, is_ambiguous
-        )
+        logger.debug('Evaluation completed; switch=%s', should_switch)
         return should_switch, diff, is_colliding, is_ambiguous
 
     # -------------------------------------------------------------------------
@@ -554,11 +549,7 @@ class HookManager:
         # Build the lookback correction block BEFORE clearing history.
         correction_block = self._build_correction_block()
 
-        logger.info(
-            'SWITCHING: "%s" -> "%s" (layout %s -> %s, caps_fix=%s) lookback=%d words',
-            self.buffer_active, self.buffer_shadow, current, target,
-            caps_fix, len(correction_block)
-        )
+        logger.info('Layout correction requested')
 
         buf_active = self.buffer_active
         buf_shadow = self.buffer_shadow
@@ -579,13 +570,13 @@ class HookManager:
         self._correction_target = target
         self.is_correcting = True
 
-        switch_thread = threading.Thread(
+        self._switch_thread = threading.Thread(
             target=self._do_switch,
             args=(buf_active, buf_shadow, target, correction_block, delimiter_char, caps_fix),
             daemon=True,
             name='SwitchThread'
         )
-        switch_thread.start()
+        self._switch_thread.start()
         return True
 
     def _do_switch(self, buf_active, buf_shadow, target,
@@ -640,7 +631,7 @@ class HookManager:
                     if actual_layout == target:
                         self._integrate_pending_key(q_vk, q_shift, q_caps, actual_layout)
         except Exception:
-            logger.exception('Error in switch thread')
+            logger.error('Error in switch thread')
         finally:
             if not completed:
                 with self._context_lock:
@@ -726,8 +717,8 @@ class HookManager:
                 if not is_blacklisted:
                     try:
                         is_blacklisted = osapi.is_password_field_active()
-                    except Exception as e:
-                        logger.debug('Error checking password field: %s', e)
+                    except Exception:
+                        logger.debug('Error checking password field')
                 self._cached_blacklisted = is_blacklisted
                 self._cached_is_ide_editor = self.blacklist.is_ide_editor(exe)
 
@@ -741,12 +732,18 @@ class HookManager:
 
 
             except Exception:
-                logger.exception('Error in foreground poll')
+                logger.error('Error in foreground poll')
 
-            time.sleep(0.1)
+            self._stop_event.wait(0.1)
 
     def start(self):
         """Launch the OS hooks and the OS polling thread."""
+        if self._running:
+            return
+        if any(thread and thread.is_alive() for thread in
+               [self._fg_thread, self._switch_thread, *self._layout_threads]):
+            raise RuntimeError('Previous input workers are still shutting down')
+        self._stop_event.clear()
         self._running = True
 
         self._refresh_input_context()
@@ -755,7 +752,11 @@ class HookManager:
 
         # The hot keyboard hook and the mouse listener. May raise on Linux/macOS;
         # on Windows, install failures are logged in the hook thread.
-        osapi.start_hooks(self._on_key, lambda: self._fire_cre('mouse_click'))
+        try:
+            osapi.start_hooks(self._on_key, lambda: self._fire_cre('mouse_click'))
+        except Exception:
+            self.stop()
+            raise
 
         # Slow poller for OS/UI context
         self._fg_thread = threading.Thread(
@@ -766,8 +767,46 @@ class HookManager:
         self._fg_thread.start()
         logger.info('All hooks and polling threads started')
 
+    def _start_layout_change(self, target):
+        """Track suspension-triggered layout work so shutdown can wait for it."""
+        def change_layout():
+            try:
+                if self._running:
+                    osapi.toggle_layout(target)
+            except Exception:
+                logger.error('Suspension layout change failed')
+
+        self._layout_threads = [thread for thread in self._layout_threads if thread.is_alive()]
+        worker = threading.Thread(target=change_layout, daemon=True, name='SuspendLayoutThread')
+        self._layout_threads.append(worker)
+        worker.start()
+
     def stop(self):
-        """Safely dismantle all hooks and stop background threads."""
+        """Cancel correction, release devices, and retire all workers before reuse."""
         self._running = False
+        self._stop_event.set()
+        with self._context_lock:
+            self._fire_cre('shutdown')
+            self._input_context = None
+            self.pending_queue.clear()
+            self._correction_generation = None
+            self._correction_target = None
         osapi.stop_hooks()
+        workers = [self._fg_thread, self._switch_thread, *self._layout_threads]
+        for worker in workers:
+            if worker and worker is not threading.current_thread():
+                worker.join(timeout=2.0)
+        if any(worker and worker.is_alive() for worker in workers):
+            raise RuntimeError('Input worker did not stop; service restart required')
+        with self._context_lock:
+            self._clear_buffers()
+            self._clear_history()
+            self.pending_queue.clear()
+            self.is_correcting = False
+            self._input_context = None
+            self._cached_layout = 'unknown'
+            self._shift_pressed = self._ctrl_pressed = False
+            self._alt_pressed = self._win_pressed = False
+            self._suspended_until = 0.0
+        self._layout_threads.clear()
         logger.info('All hooks stopped')

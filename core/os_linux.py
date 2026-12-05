@@ -97,6 +97,7 @@ _keyboards, _pointers = {}, {}  # fd -> /dev/input path
 _uinput = None
 _caps_lock = False  # mirrors the Caps Lock LED; updated from uinput LED events
 _emit_lock = threading.Lock()
+_stop_event = threading.Event()
 _reader = None
 _inotify = None  # fd that turns readable when /dev/input changes (hotplug)
 _running = False
@@ -140,17 +141,20 @@ def _kind(keys, rel, abs_):
 def _devices():
     """(keyboards, pointers) as /dev/input paths, excluding our own virtual keyboard."""
     keyboards, pointers = [], []
+    keyboard_name = os.getenv('SWITCHLANG_LINUX_KEYBOARD_NAME', '').strip().encode()
     for sys_dir in sorted(glob.glob('/sys/class/input/event*')):
         caps = f'{sys_dir}/device/capabilities'
         try:
-            if _sysfs(f'{sys_dir}/device/name') == UINPUT_NAME:
+            name = _sysfs(f'{sys_dir}/device/name')
+            if name == UINPUT_NAME:
                 continue
             kind = _kind(*(_bitmap(_sysfs(f'{caps}/{c}').decode()) for c in ('key', 'rel', 'abs')))
         except OSError:  # unplugged while we looked
             continue
         path = f'/dev/input/{os.path.basename(sys_dir)}'
         if kind == 'keyboard':
-            keyboards.append(path)
+            if not keyboard_name or name == keyboard_name:
+                keyboards.append(path)
         elif kind:
             pointers.append(path)
             if kind == 'combo':  # grabbing it would freeze its pointer
@@ -171,44 +175,47 @@ def _wait_for_keys_released(fd, timeout=5.0):
     autorepeats it forever (e.g. the Enter that launched us)."""
     deadline = time.monotonic() + timeout
     while any(fcntl.ioctl(fd, EVIOCGKEY, bytes(96))) and time.monotonic() < deadline:
-        time.sleep(0.05)
+        if _stop_event.wait(0.05):
+            break
 
 
 def _create_uinput():
     # O_RDWR: we also read the LED events the desktop writes back to this device.
     fd = os.open('/dev/uinput', os.O_RDWR | os.O_NONBLOCK)
-    fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
-    fcntl.ioctl(fd, UI_SET_EVBIT, EV_LED)
-    for led in (LED_NUML, LED_CAPSL, LED_SCROLLL):
-        fcntl.ioctl(fd, UI_SET_LEDBIT, led)
-    for code in range(1, 256):
-        fcntl.ioctl(fd, UI_SET_KEYBIT, code)
-    # Legacy struct uinput_user_dev: name, input_id (BUS_USB), ff_effects_max, 4 x 64 abs ints.
-    os.write(fd, struct.pack('<80sHHHHI', UINPUT_NAME, 0x03, UINPUT_VENDOR, UINPUT_PRODUCT, 1, 0)
-             + bytes(4 * 64 * 4))
-    fcntl.ioctl(fd, UI_DEV_CREATE)
-    time.sleep(0.5)  # let the desktop (and any remapper) open the new device
-    # A remapper that grabbed our device would feed our own keys back to us forever.
-    own = [d for d in glob.glob('/sys/class/input/event*') if _sysfs(f'{d}/device/name') == UINPUT_NAME]
-    for sys_dir in own:
-        try:
-            node = os.open(f'/dev/input/{os.path.basename(sys_dir)}', os.O_RDONLY)
+    try:
+        fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
+        fcntl.ioctl(fd, UI_SET_EVBIT, EV_LED)
+        for led in (LED_NUML, LED_CAPSL, LED_SCROLLL):
+            fcntl.ioctl(fd, UI_SET_LEDBIT, led)
+        for code in range(1, 256):
+            fcntl.ioctl(fd, UI_SET_KEYBIT, code)
+        # Legacy struct uinput_user_dev: name, input_id (BUS_USB), ff_effects_max, 4 x 64 abs ints.
+        os.write(fd, struct.pack('<80sHHHHI', UINPUT_NAME, 0x03, UINPUT_VENDOR, UINPUT_PRODUCT, 1, 0)
+                 + bytes(4 * 64 * 4))
+        fcntl.ioctl(fd, UI_DEV_CREATE)
+        time.sleep(0.5)  # let the desktop (and any remapper) open the new device
+        # A remapper that grabbed our device would feed our own keys back to us forever.
+        own = [d for d in glob.glob('/sys/class/input/event*') if _sysfs(f'{d}/device/name') == UINPUT_NAME]
+        for sys_dir in own:
             try:
-                fcntl.ioctl(node, EVIOCGRAB, 1)
-                fcntl.ioctl(node, EVIOCGRAB, 0)
-            finally:
-                os.close(node)
-        except OSError as exc:
-            if exc.errno != errno.EBUSY:
-                logger.warning('Cannot check %s for remappers: %s', sys_dir, exc)
-                continue
-            fcntl.ioctl(fd, UI_DEV_DESTROY)
-            os.close(fd)
-            raise RuntimeError('Another program (keyd, kanata, input-remapper…) grabbed SwitchLang\'s '
-                               'virtual keyboard; exclude device 5357:4c47 in its config (README, "keyd").') from exc
-    if not own:
-        logger.warning("SwitchLang's virtual keyboard has no event node; not checked for remappers")
-    return fd
+                node = os.open(f'/dev/input/{os.path.basename(sys_dir)}', os.O_RDONLY)
+                try:
+                    fcntl.ioctl(node, EVIOCGRAB, 1)
+                    fcntl.ioctl(node, EVIOCGRAB, 0)
+                finally:
+                    os.close(node)
+            except OSError as exc:
+                if exc.errno != errno.EBUSY:
+                    logger.warning('Cannot check %s for remappers: %s', sys_dir, exc)
+                    continue
+                raise RuntimeError('Another program (keyd, kanata, input-remapper…) grabbed SwitchLang\'s '
+                                   'virtual keyboard; exclude device 5357:4c47 in its config (README, "keyd").') from exc
+        if not own:
+            logger.warning("SwitchLang's virtual keyboard has no event node; not checked for remappers")
+        return fd
+    except Exception:
+        os.close(fd)
+        raise
 
 
 def _watch_dev_input():
@@ -234,15 +241,22 @@ def _rescan(release_timeout=0.2):
     keyboards, pointers = _devices()
     known = {*_keyboards.values(), *_pointers.values()}
     for path in pointers:
+        if _stop_event.is_set():
+            return 0
         if path not in known and (fd := _open(path, level=logging.WARNING)) is not None:
             _pointers[fd] = path
     busy = 0
     for path in keyboards:
+        if _stop_event.is_set():
+            break
         # RDWR so the LED mirror writes in _on_led_event work
         if path in known or (fd := _open(path, os.O_RDWR)) is None:
             continue
         try:
             _wait_for_keys_released(fd, release_timeout)
+            if _stop_event.is_set():
+                os.close(fd)
+                break
             fcntl.ioctl(fd, EVIOCGRAB, 1)
         except OSError as exc:  # EBUSY: a remapper (keyd) owns it; we read its virtual keyboard instead
             logger.info('Not grabbing %s: %s', path, exc)
@@ -262,47 +276,65 @@ _PERMISSION_HELP = ('SwitchLang needs access to the keyboard (/dev/input) and to
 
 def start_hooks(on_key, on_click):
     global _uinput, _on_key, _on_click, _running, _reader, _caps_lock, _inotify
+    if _running or (_reader and _reader.is_alive()):
+        raise RuntimeError('Input hooks are already active')
     if desktop is None:
         raise RuntimeError('SwitchLang on Linux needs a Hyprland, GNOME or X11 session.')
-    desktop.prepare()  # RuntimeError here reaches the startup dialog, before any word is erased
+    desktop.prepare()  # Reject unsupported layouts before any word can be erased.
+    _stop_event.clear()
     _on_key, _on_click = on_key, on_click
     try:
         _uinput = _create_uinput()
-    except PermissionError as exc:
-        raise PermissionError(_PERMISSION_HELP) from exc
-    _caps_lock = _read_caps_lock_sysfs()  # once, before grabbing; LED events keep it current after
-
-    busy = _rescan(release_timeout=5.0)
-    if not _keyboards:
-        if busy:
-            raise RuntimeError('Every keyboard is already grabbed by another program.')
-        raise PermissionError(_PERMISSION_HELP)
-
-    _inotify = _watch_dev_input()
-    _running = True
-    _reader = threading.Thread(target=_read_loop, daemon=True, name='EvdevReadThread')
-    _reader.start()
+        _caps_lock = _read_caps_lock_sysfs()  # LED events keep this current after startup.
+        busy = _rescan(release_timeout=5.0)
+        if not _keyboards:
+            if busy:
+                raise RuntimeError('Every keyboard is already grabbed by another program.')
+            raise PermissionError(_PERMISSION_HELP)
+        _inotify = _watch_dev_input()
+        _running = True
+        _reader = threading.Thread(target=_read_loop, daemon=True, name='EvdevReadThread')
+        _reader.start()
+    except Exception as exc:
+        stop_hooks()
+        if isinstance(exc, PermissionError):
+            raise PermissionError(_PERMISSION_HELP) from exc
+        raise
 
 
 def stop_hooks():
-    global _running, _uinput, _inotify
+    global _running, _uinput, _inotify, _reader, _on_key, _on_click
     _running = False
+    _stop_event.set()
     stop_tracking = getattr(desktop, 'stop_context_tracking', None)
     if stop_tracking:
         stop_tracking()
     if _reader:
-        _reader.join(timeout=1.0)
+        if _reader is threading.current_thread():
+            raise RuntimeError('Input reader cannot close its own devices')
+        _reader.join(timeout=2.0)
+        if _reader.is_alive():
+            # Closing descriptors while this thread is alive can let it read a
+            # recycled descriptor. The service must terminate on this failure.
+            raise RuntimeError('Input reader did not stop; service restart required')
+        _reader = None
     if _inotify is not None:
         os.close(_inotify)
         _inotify = None
     for fd in [*_keyboards, *_pointers]:
-        os.close(fd)  # closing a grabbed device releases the grab
+        os.close(fd)  # Closing a grabbed device releases the grab.
     _keyboards.clear()
     _pointers.clear()
-    if _uinput is not None:
-        fcntl.ioctl(_uinput, UI_DEV_DESTROY)
-        os.close(_uinput)
-        _uinput = None
+    # A correction worker may be midway through a write when shutdown begins.
+    # Serialize close with that write and deny all later emissions.
+    with _emit_lock:
+        fd, _uinput = _uinput, None
+        if fd is not None:
+            try:
+                fcntl.ioctl(fd, UI_DEV_DESTROY)
+            finally:
+                os.close(fd)
+    _on_key = _on_click = None
 
 
 def _read_loop():
@@ -313,16 +345,18 @@ def _read_loop():
             try:
                 ready = select.select(fds, [], [], 0.5)[0]
             except Exception:  # e.g. a closed fd; back off instead of spinning
-                logger.exception('Error handling input event')
+                logger.error('Error handling input event')
                 time.sleep(0.5)
                 continue
             for fd in ready:
+                if not _running:
+                    break
                 if fd == _inotify:
                     try:
                         os.read(fd, 65536)  # drain; what changed doesn't matter
                         _rescan()
                     except Exception:
-                        logger.exception('Error rescanning input devices')
+                        logger.error('Error rescanning input devices')
                     continue
                 try:
                     data = os.read(fd, _EV.size * 64)
@@ -334,6 +368,8 @@ def _read_loop():
                     continue
                 try:
                     for _, _, ev_type, code, value in _EV.iter_unpack(data):
+                        if not _running:
+                            break
                         if fd == _uinput:
                             if ev_type == EV_LED:
                                 _on_led_event(code, value)
@@ -344,7 +380,7 @@ def _read_loop():
                         elif value == 1 and code in _CLICK_BUTTONS:
                             _on_click()
                 except Exception:
-                    logger.exception('Error handling input event')  # keep the reader alive
+                    logger.error('Error handling input event')  # keep the reader alive
     finally:
         # Reader gone (stop or crash): hand the keyboards back so keys reach the desktop.
         for fd in _keyboards:
@@ -377,7 +413,7 @@ def _on_keyboard_event(code, value):
             if _on_key(vk, value != 0):
                 return
         except Exception:
-            logger.exception('Error in keyboard callback')  # fail open: the key still reaches the app
+            logger.error('Error in keyboard callback')  # fail open: the key still reaches the app
     _emit((code, value))
 
 
@@ -386,15 +422,20 @@ def _on_keyboard_event(code, value):
 def _emit(*keys):
     """Write (code, value) key events to the virtual keyboard, each followed by SYN."""
     with _emit_lock:
+        if not _running or _uinput is None:
+            return False
         os.write(_uinput, b''.join(_EV.pack(0, 0, EV_KEY, c, v) + _SYN for c, v in keys))
+        return True
 
 
 def _tap(code, shift=False):
     keys = [(code, 1), (code, 0)]
     if shift:
         keys = [(KEY_LEFTSHIFT, 1), *keys, (KEY_LEFTSHIFT, 0)]
-    _emit(*keys)
+    if _emit(*keys) is False:
+        return False
     time.sleep(_KEY_DELAY)
+    return True
 
 
 def _key_events(text, layout):
@@ -408,7 +449,7 @@ def _key_events(text, layout):
     for ch in text:
         entry = tables[0].get(ch) or tables[1].get(ch)
         if entry is None:
-            logger.warning('Cannot type %r on Linux; skipped', ch)
+            logger.warning('Unsupported character skipped')
             continue
         vk, shift = entry
         yield _VK_TO_EVDEV[vk], shift
@@ -416,12 +457,14 @@ def _key_events(text, layout):
 
 def send_string_as_keys(text, layout):
     for code, shift in _key_events(text, layout):
-        _tap(code, shift)
+        if _tap(code, shift) is False:
+            break
 
 
 def send_backspaces(count):
     for _ in range(count):
-        _tap(KEY_BACKSPACE)
+        if _tap(KEY_BACKSPACE) is False:
+            break
 
 
 def toggle_caps_lock():
@@ -431,7 +474,7 @@ def toggle_caps_lock():
 def send_vk_key(vk, shift=False):
     code = _VK_TO_EVDEV.get(vk)
     if code is None:
-        logger.warning('No evdev key for VK 0x%02X', vk)
+        logger.warning('Unsupported key skipped')
         return
     _tap(code, shift)
 
@@ -479,7 +522,7 @@ def get_current_layout():
     try:
         return desktop.get_layout()
     except Exception:  # IPC hiccup or no desktop; the poll thread retries in 100 ms
-        logger.debug('Layout query failed', exc_info=True)
+        logger.debug('Layout query failed')
         return 'unknown'
 
 

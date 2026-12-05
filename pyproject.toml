@@ -1,12 +1,13 @@
 [project]
 name = "switchlang"
-version = "1.2.2"
+version = "2.0.0"
 description = "Low-latency, real-time keyboard layout auto-switcher (English US <-> Hebrew SI-1452)"
 readme = "README.md"
 license = "GPL-3.0-only"
 requires-python = ">=3.10"
 dependencies = [
     "PyQt6>=6.6",
+    "dbus-next>=0.2.3 ; sys_platform == 'linux'",
     "marisa-trie>=1.1.0",
 ]
 

@@ -66,11 +66,7 @@ def set_debug_mode(enabled):
 from PyQt6.QtCore import QDir, QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from core.quadgram import load_models
-from core.engine import EvaluationEngine
-from core.sensitivity import SensitivityManager
 from core.blacklist import BlacklistManager
-from core.hooks import HookManager
 from core import __version__
 from ui.tray import SystemTrayApp
 from ui.settings_window import SettingsWindow
@@ -135,29 +131,41 @@ def main():
     debug = config.get('debug_mode', False)
     set_debug_mode(debug)
 
-    try:
-        models = load_models(DATA_DIR, load_so=True)
-    except (FileNotFoundError, OSError, ValueError) as e:
-        sys.exit(
-            f"Error: Model files not found in {DATA_DIR} ({e}).\n"
-            "Please run 'python scripts/build_quadgrams.py' to generate them."
+    blacklist = BlacklistManager(CONFIG_PATH)
+    service_socket = os.environ.get('SWITCHLANG_SERVICE_SOCKET')
+    if service_socket and sys.platform == 'linux':
+        from core.service_client import RemoteHookManager
+        hook_manager = RemoteHookManager(
+            service_socket, CONFIG_PATH, config,
+            service_user=os.environ.get('SWITCHLANG_SERVICE_USER', 'switchlang'),
+        )
+    else:
+        from core.quadgram import load_models
+        from core.engine import EvaluationEngine
+        from core.sensitivity import SensitivityManager
+        from core.hooks import HookManager
+
+        try:
+            models = load_models(DATA_DIR, load_so=True)
+        except (FileNotFoundError, OSError, ValueError) as e:
+            sys.exit(
+                f"Error: Model files not found in {DATA_DIR} ({e}).\n"
+                "Please run 'python scripts/build_quadgrams.py' to generate them."
+            )
+
+        engine = EvaluationEngine(
+            models['en'], models['he'], COLLISIONS_PATH,
+            storage_dir=STORAGE_DIR, enable_logging=debug,
+            en_so_model=models.get('so'),
+            model_mode=config.get('model_mode', 'standard')
         )
 
-    engine = EvaluationEngine(
-        models['en'], models['he'], COLLISIONS_PATH,
-        storage_dir=STORAGE_DIR, enable_logging=debug,
-        en_so_model=models.get('so'),
-        model_mode=config.get('model_mode', 'standard')
-    )
+        sensitivity = SensitivityManager(
+            baseline_delta=config.get('baseline_delta', 6.0),
+            alpha=config.get('sensitivity_alpha', 0.1)
+        )
 
-    sensitivity = SensitivityManager(
-        baseline_delta=config.get('baseline_delta', 6.0),
-        alpha=config.get('sensitivity_alpha', 0.1)
-    )
-
-    blacklist = BlacklistManager(CONFIG_PATH)
-
-    hook_manager = HookManager(engine, sensitivity, blacklist, config)
+        hook_manager = HookManager(engine, sensitivity, blacklist, config)
 
     app = QApplication(sys.argv)
     app.setApplicationName('SwitchLang')
@@ -173,6 +181,7 @@ def main():
     settings_window = SettingsWindow(CONFIG_PATH, blacklist, icon_path, version=__version__)
 
     tray = SystemTrayApp(settings_window, hook_manager, icon_path=icon_path)
+    tray.update_from_settings(config)
     tray.show()
 
     settings_window.settings_changed.connect(

@@ -13,7 +13,9 @@ class AutostartTest(unittest.TestCase):
     def test_toggle(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, 'switchlang.desktop')
-            with mock.patch.object(startup, '_AUTOSTART', path):
+            with mock.patch.object(startup, '_AUTOSTART', path), \
+                    mock.patch.dict(os.environ):
+                os.environ.pop('SWITCHLANG_AUTOSTART_MANAGED', None)
                 self.assertFalse(startup.is_startup_enabled())
                 self.assertTrue(startup.set_startup_enabled(True))
                 self.assertTrue(startup.is_startup_enabled())

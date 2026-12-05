@@ -14,6 +14,7 @@ let
   runtimePackages = ps: [
     ps.pyqt6
     ps.marisa-trie
+    ps.dbus-next
   ];
   python = python3.withPackages runtimePackages;
   testPython = python3.withPackages (ps: runtimePackages ps ++ [ ps.pytest ]);
@@ -46,7 +47,7 @@ stdenvNoCC.mkDerivation {
       ../data/so_quadgrams.meta.json
       ../data/collisions.json
       ../data/icon.png
-      ../installers/linux
+      ../installers/linux/switchlang.desktop
       ../tests
       (lib.fileset.fileFilter (file: file.hasExt "py") ../evaluation)
       (lib.fileset.fileFilter (file: file.hasExt "py") ../scripts)
@@ -82,17 +83,19 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     app="$out/share/switchlang"
-    mkdir -p "$app" "$out/bin" "$out/share/applications" "$out/share/pixmaps" "$out/lib/udev/rules.d"
+    mkdir -p "$app" "$out/bin" "$out/share/applications" "$out/share/pixmaps"
     cp main.py "$app/"
     cp -r core ui data "$app/"
     install -m644 LICENSE THIRD_PARTY_LICENSES.md "$app/"
     install -m644 data/icon.png "$out/share/pixmaps/switchlang.png"
-    install -m644 installers/linux/70-switchlang.rules "$out/lib/udev/rules.d/"
     substitute installers/linux/switchlang.desktop "$out/share/applications/switchlang.desktop" \
       --replace-fail '@EXEC@' "$out/bin/switchlang" \
       --replace-fail '@ICON@' 'switchlang'
     makeWrapper ${python}/bin/python "$out/bin/switchlang" \
       --add-flags "$app/main.py" \
+      --set PYTHONPATH "$app" \
+      --set PYTHONNOUSERSITE 1 \
+      --set PYTHONSAFEPATH 1 \
       --set SWITCHLANG_EXECUTABLE switchlang \
       --prefix PATH : ${
         lib.makeBinPath [
@@ -103,6 +106,11 @@ stdenvNoCC.mkDerivation {
       --prefix XDG_DATA_DIRS : ${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name} \
       --prefix GIO_EXTRA_MODULES : ${lib.getLib dconf}/lib/gio/modules \
       "''${qtWrapperArgs[@]}"
+    makeWrapper ${python}/bin/python "$out/bin/switchlang-input-service" \
+      --add-flags "-m core.input_service" \
+      --set PYTHONPATH "$app" \
+      --set PYTHONNOUSERSITE 1 \
+      --set PYTHONSAFEPATH 1
     runHook postInstall
   '';
 
@@ -121,6 +129,7 @@ stdenvNoCC.mkDerivation {
       XDG_CURRENT_DESKTOP= QT_QPA_PLATFORM=offscreen \
       timeout 5 "$out/bin/switchlang" || status=$?
     test "$status" -eq 124
+    "$out/bin/switchlang-input-service" --help >/dev/null
     runHook postInstallCheck
   '';
 
