@@ -102,15 +102,18 @@ class SettingsWindow(QMainWindow):
         # to None here so closeEvent is safe even if construction fails.
         self._fg_timer = None
 
-        self.setWindowTitle('SwitchLang — Settings')
-        self.setMinimumSize(520, 560)
-        self.setWindowFlags(
-            Qt.WindowType.WindowCloseButtonHint
-            | Qt.WindowType.WindowMinimizeButtonHint
-        )
-
+        self._configure_window()
         self._build_ui()
         self._load_config()
+
+    def _configure_window(self):
+        """Configure fixed-size dialog hints so tiling WMs float the window centered."""
+        self.setWindowTitle('SwitchLang — Settings')
+        self.setFixedSize(540, 620)
+        self.setWindowFlags(
+            Qt.WindowType.Dialog
+            | Qt.WindowType.WindowCloseButtonHint
+        )
 
     def _build_ui(self):
         """Build the full UI layout."""
@@ -684,6 +687,9 @@ class SettingsWindow(QMainWindow):
     def keyPressEvent(self, event: QKeyEvent):
         """Intercept keys while recording to capture the suspension hotkey."""
         if not self._recording_keybind:
+            if event.key() == Qt.Key.Key_Escape:
+                self.close()
+                return
             super().keyPressEvent(event)
             return
 
