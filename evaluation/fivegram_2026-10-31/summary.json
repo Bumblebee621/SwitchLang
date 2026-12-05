@@ -1,0 +1,73 @@
+{
+  "folds": 3,
+  "shuffle_seed": 42,
+  "delta": 6.0,
+  "pruning": "numerator counts <= 2 removed; lower-order contexts unpruned",
+  "method": "Same preserved corpus pools and fold hashes as GRU experiment; quadgram replay asserted equal to previous results; no tuning on test folds.",
+  "languages": {
+    "en": {
+      "quadgram": {
+        "fp_per_1000": 0.17955184833494112,
+        "fn_per_1000": 1.307686728549426,
+        "mean_delay_chars": 5.875108484395405,
+        "pair_file_bytes": 422557.3333333333
+      },
+      "fivegram": {
+        "fp_per_1000": 0.09043387731979693,
+        "fn_per_1000": 1.4242154467329347,
+        "mean_delay_chars": 5.974292459438124,
+        "pair_file_bytes": 1171109.3333333333
+      }
+    },
+    "he": {
+      "quadgram": {
+        "fp_per_1000": 0.036423010641362275,
+        "fn_per_1000": 1.3314875713855103,
+        "mean_delay_chars": 6.081789717587331,
+        "pair_file_bytes": 422557.3333333333
+      },
+      "fivegram": {
+        "fp_per_1000": 0.016177446310959957,
+        "fn_per_1000": 1.8337046198672482,
+        "mean_delay_chars": 6.268958747602336,
+        "pair_file_bytes": 1171109.3333333333
+      }
+    }
+  },
+  "decision_time": {
+    "quadgram": {
+      "mean_ms": 0.009557505924479166,
+      "p95_ms": 0.0208,
+      "calls": 15360
+    },
+    "fivegram": {
+      "mean_ms": 0.009467177083333334,
+      "p95_ms": 0.02042,
+      "calls": 15360
+    }
+  },
+  "limitations": [
+    "Related passages from the same source may cross folds.",
+    "Existing hyperparameters were historically tuned on these corpora; this run holds them fixed and does not provide a pristine independent test corpus."
+  ],
+  "warmup_note": "Fivegram lower-order four-character warmup counts are unpruned; quadgram highest-order counts are pruned. This compares complete model configurations, not context length alone.",
+  "code_sha256": {
+    "core/quadgram.py": "86822f60393661fbc5a08bc6f2d2d36b748403b3a370b34c9669af18b628866d",
+    "evaluation/benchmark.py": "c3a1a7c650af4de884bb04b8f4a26c919d1870de5bb1d30a7571527eadaa077f",
+    "evaluation/compare_fivegram.py": "99fee1cd343913d529a9cd67b8c777be5396534e76377cea6076a92fd575cff6"
+  },
+  "model_sha256": {
+    "models/five_en_f0.marisa": "da36e5e37ff67bf5167bbc8b11c23d576601b62131cac4ba65abceb7be6a5090",
+    "models/five_en_f0.meta.json": "079af452ff5fbd3c2437a7bb3ae5ebd040c2a08d3b57c7ecd04c0729469d0cd7",
+    "models/five_en_f1.marisa": "a7800a13e6b3fa0dd047495a2fa49e63593e47829179977c6e498293438c3b47",
+    "models/five_en_f1.meta.json": "9eccd4bc478985db5873408376f9641f92d32607cb23281cbc2cb959591e3044",
+    "models/five_en_f2.marisa": "44f6048a0a64d0b1697a92eb49cea4985178a71d1a3aa6945c019fba412f99c0",
+    "models/five_en_f2.meta.json": "3f57b7c946448bb8b8a578e169c028f66f46401c24cd7a961ec91d90b78f8482",
+    "models/five_he_f0.marisa": "62440824ff86e2880b07bd0fb11687889630db3b684c05f9aa07b6b346113956",
+    "models/five_he_f0.meta.json": "e69dba9169cee11d5ce1239afb1c0dca8099bf24652b471f2267c3ff472f8f71",
+    "models/five_he_f1.marisa": "ab870047f73c97274679153b5d9a4adeb34ef0538e4d459c01e5cabc40a64788",
+    "models/five_he_f1.meta.json": "aebe0ecde4e05928ae6c55ea766da91eea588a34f6e05be90ce4d459060dbf24",
+    "models/five_he_f2.marisa": "9305879b6db034bd594ee67fa1b8adf4224d5a60439b1ea7446de2af39cb6946",
+    "models/five_he_f2.meta.json": "04c32979d52ebaf907d90d2f91e720edc55c44cbc2b7c055416c1f221fbd9475"
+  }
+}

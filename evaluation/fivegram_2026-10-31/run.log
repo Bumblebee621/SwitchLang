@@ -1,0 +1,67 @@
+(null): No such file or directory
+Built en fold 1 in 4.7s
+Built he fold 1 in 5.8s
+(null): No such file or directory
+{"fold": 1, "lang": "he", "test_lines": 18809, "quadgram": {"words": 485994, "fp_count": 18, "uncorrected_words": 739, "fp_per_1000": 0.037037494290052965, "fn_per_1000": 1.5205949044638412, "mean_delay_chars": 6.096974852464246, "pair_file_bytes": 424176}, "fivegram": {"words": 485994, "fp_count": 8, "uncorrected_words": 976, "fp_per_1000": 0.01646110857335687, "fn_per_1000": 2.0082552459495386, "mean_delay_chars": 6.271625285767452, "pair_file_bytes": 1177552}}
+{"fold": 1, "lang": "en", "test_lines": 13255, "quadgram": {"words": 491361, "fp_count": 101, "uncorrected_words": 653, "fp_per_1000": 0.20555151914783631, "fn_per_1000": 1.328961802015219, "mean_delay_chars": 5.866727039468719, "pair_file_bytes": 424176}, "fivegram": {"words": 491361, "fp_count": 51, "uncorrected_words": 685, "fp_per_1000": 0.10379334135187775, "fn_per_1000": 1.3940870358046324, "mean_delay_chars": 6.014489472492642, "pair_file_bytes": 1177552}}
+Built en fold 2 in 4.7s
+Built he fold 2 in 5.9s
+{"fold": 2, "lang": "he", "test_lines": 18808, "quadgram": {"words": 504657, "fp_count": 14, "uncorrected_words": 630, "fp_per_1000": 0.027741614601600694, "fn_per_1000": 1.248372657072031, "mean_delay_chars": 6.078158230540196, "pair_file_bytes": 421240}, "fivegram": {"words": 504657, "fp_count": 7, "uncorrected_words": 884, "fp_per_1000": 0.013870807300800347, "fn_per_1000": 1.751684807701072, "mean_delay_chars": 6.26860910250957, "pair_file_bytes": 1166552}}
+{"fold": 2, "lang": "en", "test_lines": 13254, "quadgram": {"words": 495892, "fp_count": 76, "uncorrected_words": 610, "fp_per_1000": 0.15325917740153097, "fn_per_1000": 1.2301065554596564, "mean_delay_chars": 5.852388498981209, "pair_file_bytes": 421240}, "fivegram": {"words": 495892, "fp_count": 51, "uncorrected_words": 721, "fp_per_1000": 0.10284497430892212, "fn_per_1000": 1.45394561719084, "mean_delay_chars": 5.932457927703569, "pair_file_bytes": 1166552}}
+Built en fold 3 in 4.8s
+Built he fold 3 in 5.8s
+{"fold": 3, "lang": "he", "test_lines": 18808, "quadgram": {"words": 494494, "fp_count": 22, "uncorrected_words": 606, "fp_per_1000": 0.044489923032433154, "fn_per_1000": 1.2254951526206588, "mean_delay_chars": 6.07023606975755, "pair_file_bytes": 422256}, "fivegram": {"words": 494494, "fp_count": 9, "uncorrected_words": 861, "fp_per_1000": 0.018200423058722656, "fn_per_1000": 1.741173805951134, "mean_delay_chars": 6.266641854529987, "pair_file_bytes": 1169224}}
+{"fold": 3, "lang": "en", "test_lines": 13254, "quadgram": {"words": 494871, "fp_count": 89, "uncorrected_words": 675, "fp_per_1000": 0.17984484845545606, "fn_per_1000": 1.363991828173403, "mean_delay_chars": 5.906209914736286, "pair_file_bytes": 422256}, "fivegram": {"words": 494871, "fp_count": 32, "uncorrected_words": 705, "fp_per_1000": 0.06466331629859094, "fn_per_1000": 1.4246136872033317, "mean_delay_chars": 5.975929978118162, "pair_file_bytes": 1169224}}
+{
+  "folds": 3,
+  "shuffle_seed": 42,
+  "delta": 6.0,
+  "pruning": "numerator counts <= 2 removed; lower-order contexts unpruned",
+  "method": "Same preserved corpus pools and fold hashes as GRU experiment; quadgram replay asserted equal to previous results; no tuning on test folds.",
+  "languages": {
+    "en": {
+      "quadgram": {
+        "fp_per_1000": 0.17955184833494112,
+        "fn_per_1000": 1.307686728549426,
+        "mean_delay_chars": 5.875108484395405,
+        "pair_file_bytes": 422557.3333333333
+      },
+      "fivegram": {
+        "fp_per_1000": 0.09043387731979693,
+        "fn_per_1000": 1.4242154467329347,
+        "mean_delay_chars": 5.974292459438124,
+        "pair_file_bytes": 1171109.3333333333
+      }
+    },
+    "he": {
+      "quadgram": {
+        "fp_per_1000": 0.036423010641362275,
+        "fn_per_1000": 1.3314875713855103,
+        "mean_delay_chars": 6.081789717587331,
+        "pair_file_bytes": 422557.3333333333
+      },
+      "fivegram": {
+        "fp_per_1000": 0.016177446310959957,
+        "fn_per_1000": 1.8337046198672482,
+        "mean_delay_chars": 6.268958747602336,
+        "pair_file_bytes": 1171109.3333333333
+      }
+    }
+  },
+  "decision_time": {
+    "quadgram": {
+      "mean_ms": 0.009557505924479166,
+      "p95_ms": 0.0208,
+      "calls": 15360
+    },
+    "fivegram": {
+      "mean_ms": 0.009467177083333334,
+      "p95_ms": 0.02042,
+      "calls": 15360
+    }
+  },
+  "limitations": [
+    "Related passages from the same source may cross folds.",
+    "Existing hyperparameters were historically tuned on these corpora; this run holds them fixed and does not provide a pristine independent test corpus."
+  ]
+}

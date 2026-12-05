@@ -37,6 +37,9 @@ class QuadgramModel:
         with open(meta_path, 'r', encoding='utf-8') as f:
             meta = json.load(f)
 
+        self.order = meta.get('order', 4)
+        if self.order not in (4, 5):
+            raise ValueError('Supported character model orders are 4 and 5')
         self.vocab_size = meta.get('vocab_size', 30)
         self.total_bigrams = meta.get('total_bigrams', 0)
         self._bigram_first_totals = meta.get('bigram_first_totals', {})
@@ -82,14 +85,11 @@ class QuadgramModel:
         bi_comp_count = self.count(first_bigram)
         log_prob = math.log((bi_comp_count + 1) / (self.total_bigrams + (v ** 2)))
 
-        for i in range(len(text) - 3):
-            quadgram = text[i:i + 4]
-            trigram = text[i:i + 3]
-
-            quad_count = self.count(quadgram)
-            tri_count = self.count(trigram)
-
-            prob = (quad_count + 1) / (tri_count + v)
+        for end in range(4, len(text) + 1):
+            width = min(self.order, end)
+            ngram = text[end - width:end]
+            context = ngram[:-1]
+            prob = (self.count(ngram) + 1) / (self.count(context) + v)
             log_prob += math.log(prob)
 
         return log_prob

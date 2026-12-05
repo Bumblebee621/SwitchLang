@@ -218,15 +218,13 @@ class EvaluationHarness:
             return score, {'score': score}
 
     @staticmethod
-    def _score_incremental_char(model, prev3, new_char):
-        """Score a single new character given the previous three using model's trie."""
-        if len(prev3) < 3:
+    def _score_incremental_char(model, context, new_char):
+        """Score a new character using the model's three- or four-character context."""
+        if len(context) < 3:
             return 0.0
-        quadgram = (prev3[-3:] + new_char).lower()
-        trigram = prev3[-3:].lower()
-        quad_count = model.count(quadgram)
-        tri_count = model.count(trigram)
-        return math.log((quad_count + 1) / (tri_count + model.vocab_size))
+        context = context[-(model.order - 1):].lower()
+        return math.log((model.count(context + new_char.lower()) + 1)
+                        / (model.count(context) + model.vocab_size))
 
     def _score_incremental_detailed(self, state, prev3, new_char, layout):
         """Score a single new character given previous state and return (total_score, new_state)."""
@@ -385,11 +383,11 @@ class EvaluationHarness:
                 score_a, act_state = self._score_text_detailed(' ' + partial_a, current_layout)
                 score_s, shd_state = self._score_text_detailed(' ' + partial_s, target_layout)
             else:
-                prev3_a = (' ' + buf_active[:i])[-3:]
+                prev3_a = (' ' + buf_active[:i])[-4:]
                 score_a, act_state = self._score_incremental_detailed(
                     act_state, prev3_a, partial_a[-1], current_layout
                 )
-                prev3_s = (' ' + buf_shadow[:i])[-3:]
+                prev3_s = (' ' + buf_shadow[:i])[-4:]
                 score_s, shd_state = self._score_incremental_detailed(
                     shd_state, prev3_s, partial_s[-1], target_layout
                 )
@@ -414,11 +412,11 @@ class EvaluationHarness:
 
         # delimiter evaluation
         if act_state is not None:
-            prev3_a = (' ' + buf_active)[-3:]
+            prev3_a = (' ' + buf_active)[-4:]
             score_a_del, _ = self._score_incremental_detailed(
                 act_state, prev3_a, ' ', current_layout
             )
-            prev3_s = (' ' + buf_shadow)[-3:]
+            prev3_s = (' ' + buf_shadow)[-4:]
             score_s_del, _ = self._score_incremental_detailed(
                 shd_state, prev3_s, ' ', target_layout
             )
