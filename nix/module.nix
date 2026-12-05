@@ -17,7 +17,9 @@ let
     ''
       ${uinputRule}SUBSYSTEM!="input", GOTO="switchlang_private_end"
       KERNEL!="event*", GOTO="switchlang_private_end"
-      ENV{ID_SEAT}!="", ENV{ID_SEAT}!="${cfg.seat}", GOTO="switchlang_private_end"
+      ${
+        lib.optionalString (cfg.seat == "seat0") ''ENV{ID_SEAT}!="", ''
+      }ENV{ID_SEAT}!="${cfg.seat}", GOTO="switchlang_private_end"
       ENV{ID_INPUT_KEYBOARD}=="1", OWNER:="root", GROUP:="switchlang-input", MODE:="0660", TAG-="uaccess", ENV{SWITCHLANG_PRIVATE}="1"
       ENV{ID_INPUT_MOUSE}=="1", OWNER:="root", GROUP:="switchlang-input", MODE:="0640", TAG-="uaccess", ENV{SWITCHLANG_PRIVATE}="1"
       ENV{ID_INPUT_TOUCHPAD}=="1", OWNER:="root", GROUP:="switchlang-input", MODE:="0640", TAG-="uaccess", ENV{SWITCHLANG_PRIVATE}="1"
@@ -29,17 +31,13 @@ let
   );
   socketDir = builtins.dirOf cfg.socketPath;
   socketComponents = lib.splitString "/" cfg.socketPath;
+  runtimeDirName = lib.removePrefix "/run/" socketDir;
   validSocketPath =
-    builtins.match "/[^[:space:]\"'`\\$%]+" cfg.socketPath != null
+    builtins.match "/run/[^[:space:]\"'`\\$%]+" cfg.socketPath != null
     && !lib.hasSuffix "/" cfg.socketPath
     && !lib.hasInfix "//" cfg.socketPath
     && !(builtins.elem "." socketComponents)
     && !(builtins.elem ".." socketComponents)
-    && socketDir != "/"
-    && socketDir != "/run";
-  runtimeDirName = lib.removePrefix "/run/" socketDir;
-  usesRunDir =
-    validSocketPath
     && lib.hasPrefix "/run/" socketDir
     && runtimeDirName != ""
     && !lib.hasPrefix "/" runtimeDirName;
@@ -95,7 +93,7 @@ in
     socketPath = lib.mkOption {
       type = lib.types.str;
       default = "/run/switchlang/control.sock";
-      description = "Unix domain socket path for tray-to-service communication.";
+      description = "Unix domain socket path inside a subdirectory of /run/ for tray-to-service communication.";
     };
 
     sessionTypes = lib.mkOption {
@@ -121,7 +119,7 @@ in
       }
       {
         assertion = validSocketPath;
-        message = "services.switchlang.socketPath must be a normalized absolute file path inside a subdirectory (not '/' or '/run'), without whitespace, quotes, backslashes, or '%'.";
+        message = "services.switchlang.socketPath must be a normalized file path inside a subdirectory of /run/ (e.g. /run/switchlang/control.sock), without whitespace, quotes, backslashes, or '%'.";
       }
       {
         assertion = builtins.all validTouchpadName cfg.extraUaccessTouchpadNames;
@@ -245,7 +243,7 @@ in
               "/dev/uinput rw"
             ];
           }
-          // lib.optionalAttrs usesRunDir {
+          // lib.optionalAttrs validSocketPath {
             RuntimeDirectory = runtimeDirName;
             RuntimeDirectoryMode = "0750";
           };
@@ -257,6 +255,7 @@ in
         partOf = [ "graphical-session.target" ];
         after = [ "graphical-session.target" ];
         wantedBy = [ "graphical-session.target" ];
+        unitConfig.ConditionUser = cfg.user;
         environment = {
           SWITCHLANG_AUTOSTART_MANAGED = "1";
           SWITCHLANG_SERVICE_SOCKET = cfg.socketPath;
