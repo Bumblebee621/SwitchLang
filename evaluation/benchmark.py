@@ -38,10 +38,39 @@ if sys.stdout.encoding != 'utf-8':
 # Project imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from core.engine import EvaluationEngine
+from core.engine import EvaluationEngine, FAST_SWITCH_MARGIN
 from core.quadgram import load_models, QuadgramModel
 from core.sensitivity import SensitivityManager
-from core.keymap import shadow
+from core.keymap import shadow, VK_TO_CHARS, VK_TO_CHARS_SHIFT
+from scripts.build_quadgrams import ALLOWED_EN, ALLOWED_HE
+
+# Typographic characters a keyboard does not produce, mapped to what the user would type
+# instead; invisible direction/joiner marks are deleted.
+_TO_TYPED = str.maketrans({
+    '–': '-', '—': '-', '‐': '-', '‑': '-', '−': '-',
+    '‘': "'", '’': "'", '‚': "'", '´': "'", '׳': "'",
+    '“': '"', '”': '"', '„': '"', '«': '"', '»': '"', '״': '"',
+    '…': '...', '\u00a0': ' ',
+    '\u200b': None, '\u200c': None, '\u200d': None, '\u200e': None, '\u200f': None, '\ufeff': None,
+})
+_DIGITS = set('0123456789')
+TYPEABLE = {
+    'en': ALLOWED_EN | _DIGITS | set('ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+    'he': ALLOWED_HE | _DIGITS,
+}
+
+# Characters hooks.py adds to its buffers: keys with no entry in the VK tables (digits,
+# the shifted number row) are typed but never buffered, so the engine never scores them.
+_HOOK_CHARS = {
+    lang: {pair[i] for table in (VK_TO_CHARS, VK_TO_CHARS_SHIFT) for pair in table.values()}
+    for i, lang in enumerate(('en', 'he'))
+}
+
+
+def hook_words(line, lang):
+    """Split *line* into words as the hook buffers them; words left empty are never evaluated."""
+    keep = _HOOK_CHARS[lang]
+    return [t for t in (''.join(c for c in w if c in keep) for w in line.split()) if t]
 
 # Re-use the same namedtuple that hooks.py uses for lookback history
 _WordEntry = collections.namedtuple(
@@ -132,7 +161,8 @@ class EvaluationHarness:
 
     def __init__(self, data_dir, en_model_path=None, he_model_path=None,
                  mode='standard', req_confirmations=2,
-                 accumulate=True, alpha=0.1):
+                 accumulate=True, alpha=0.1, fast_margin=FAST_SWITCH_MARGIN):
+        self.fast_margin = fast_margin
         self.accumulate = accumulate
         self.alpha = alpha
         models = load_models(data_dir, load_so=(mode == 'technical'))
@@ -261,7 +291,8 @@ class EvaluationHarness:
 
             if should:
                 consecutive_hits += 1
-                if consecutive_hits >= self.req_confirmations:
+                effective_k = 1 if (diff + evidence > sensitivity.delta + self.fast_margin) else self.req_confirmations
+                if consecutive_hits >= effective_k:
                     return WordResult(
                         word=word, buffer_active=buf_active, buffer_shadow=buf_shadow,
                         switched=True, switch_char_idx=i,
@@ -338,7 +369,7 @@ class EvaluationHarness:
         correct = text_lang
 
         for line_num, line in enumerate(lines, line_offset + 1):
-            words = line.strip().split()
+            words = hook_words(line, text_lang)
             if not words:
                 continue
             report.lines_tested += 1
@@ -413,7 +444,7 @@ class EvaluationHarness:
         wrong = self._other(text_lang)
 
         for line_num, line in enumerate(lines, line_offset + 1):
-            words = line.strip().split()
+            words = hook_words(line, text_lang)
             if not words:
                 continue
             report.lines_tested += 1
@@ -529,8 +560,8 @@ class EvaluationHarness:
         other = self._other(text_lang)
 
         for line, prefix_line in pairs:
-            prefix = prefix_line.split()[:n_prefix]
-            suffix = line.split()
+            prefix = hook_words(prefix_line, other)[:n_prefix]
+            suffix = hook_words(line, text_lang)
             if len(prefix) < n_prefix or not suffix:
                 continue
             report.cases += 1
@@ -581,9 +612,8 @@ class EvaluationHarness:
 # Every line resets layout, sensitivity and history, so lines are independent
 # and splitting them across processes reproduces the serial result exactly.
 
-# Size 1: a variant is scored FP then FN, so the second call reuses the models
-# while memory stays at one model set per worker rather than one per variant.
-_worker_models = (None, None)
+# Keyed by harness settings (not fast_margin), so a margin sweep reuses the harness.
+_worker_harnesses = {}
 
 
 def _test_method(harness, test):
@@ -592,11 +622,15 @@ def _test_method(harness, test):
 
 
 def _run_chunk(job):
-    global _worker_models
-    test, offset, lines, lang, delta, key, kw = job
-    if _worker_models[0] != key:
-        _worker_models = (key, EvaluationHarness(*key))
-    return _test_method(_worker_models[1], test)(
+    test, offset, lines, lang, delta, key, fast_margin, kw = job
+    harness = _worker_harnesses.get(key)
+    if harness is None:
+        if len(_worker_harnesses) >= 4:
+            _worker_harnesses.clear()
+        harness = _worker_harnesses[key] = EvaluationHarness(*key)
+    # The margin only gates the decision, so sweeping it reuses the loaded models.
+    harness.fast_margin = fast_margin
+    return _test_method(harness, test)(
         lines, lang, delta, line_offset=offset, progress=False, **kw)
 
 
@@ -640,8 +674,9 @@ atexit.register(shutdown_pool)
 
 
 def run_test(test, lines, lang, delta, data_dir, en_model_path=None,
-             he_model_path=None, mode='standard', jobs=1,
-             req_confirmations=2, accumulate=True, alpha=0.1, **kw):
+             he_model_path=None, mode='standard', jobs=11,
+             req_confirmations=2, accumulate=True, alpha=0.1,
+             fast_margin=FAST_SWITCH_MARGIN, **kw):
     """Run the 'fp', 'fn' or 'mixed' test over *lines*, optionally across processes.
 
     For 'mixed', *lines* are (line, prefix_line) pairs and *kw* carries n_prefix.
@@ -650,12 +685,14 @@ def run_test(test, lines, lang, delta, data_dir, en_model_path=None,
            accumulate, alpha)
 
     if jobs <= 1:
-        return _test_method(EvaluationHarness(*key), test)(lines, lang, delta, **kw)
+        harness = EvaluationHarness(*key)
+        harness.fast_margin = fast_margin
+        return _test_method(harness, test)(lines, lang, delta, **kw)
 
     # Several chunks per worker keeps them busy when line lengths vary.
     n_chunks = jobs * 4
     size = max(1, -(-len(lines) // n_chunks))
-    chunks = [(test, i, lines[i:i + size], lang, delta, key, kw)
+    chunks = [(test, i, lines[i:i + size], lang, delta, key, fast_margin, kw)
               for i in range(0, len(lines), size)]
 
     t0 = time.time()
@@ -672,13 +709,17 @@ def run_test(test, lines, lang, delta, data_dir, en_model_path=None,
 def load_corpus_lines(path, lang, cap=None):
     """Read *path*, keeping non-empty lines written purely in *lang*'s script.
 
+    Typographic characters are normalised to their typed form, then words still holding
+    a character outside TYPEABLE[lang] are dropped.
+
     Mixed-script lines are excluded: a real layout switch fires a CRE, so each
     script run is an independent segment rather than one continuous context.
     """
     lines = []
+    typeable = TYPEABLE[lang]
     with open(path, 'r', encoding='utf-8') as f:
         for l in f:
-            l = l.strip()
+            l = l.translate(_TO_TYPED).strip()
             if not l:
                 continue
 
@@ -689,6 +730,11 @@ def load_corpus_lines(path, lang, cap=None):
             if lang == 'he' and (not has_hebrew or has_english or has_nikud):
                 continue
             if lang == 'en' and (not has_english or has_hebrew):
+                continue
+
+            # A word with a character no key produces could never reach the engine.
+            l = ' '.join(w for w in l.split() if set(w) <= typeable)
+            if not l:
                 continue
 
             lines.append(l)
@@ -990,12 +1036,16 @@ def main():
              'The model must have been built without them, or this proves nothing.',
     )
     parser.add_argument(
-        '--mode', choices=['standard', 'technical'], default='standard',
-        help='Model mode (default: standard).  technical also scores against so_quadgrams.marisa.',
+        '--mode', choices=['standard', 'technical'], default='technical',
+        help='Model mode (default: technical).  technical also scores against so_quadgrams.marisa.',
     )
     parser.add_argument(
         '-j', '--jobs', type=int, default=os.cpu_count() or 1, metavar='N',
         help='Worker processes for scoring (default: all cores).  1 disables.',
+    )
+    parser.add_argument(
+        '--max-flagged', type=int, default=25, metavar='N',
+        help='Flagged lines to print per test, worst first (default: 25).',
     )
     parser.add_argument(
         '--confirmations', type=int, default=2,
@@ -1009,6 +1059,11 @@ def main():
     parser.add_argument(
         '--alpha', type=float, default=0.1,
         help='Sensitivity decay alpha (default: 0.1, the shipped value).',
+    )
+    parser.add_argument(
+        '--fast-margin', type=float, default=FAST_SWITCH_MARGIN,
+        help=f'Mid-word margin past delta that switches without a second confirmation '
+             f'(default: {FAST_SWITCH_MARGIN}, the shipped value).',
     )
     parser.add_argument(
         '--mixed', default=None, metavar='N[,N]',
@@ -1110,7 +1165,8 @@ def main():
 
             common = dict(data_dir=args.data_dir, en_model_path=args.en_model,
                           he_model_path=args.he_model, mode=args.mode, jobs=args.jobs,
-                          req_confirmations=k, accumulate=acc, alpha=a)
+                          req_confirmations=k, accumulate=acc, alpha=a,
+                          fast_margin=args.fast_margin)
             t0 = time.time()
             fp = run_test('fp', lines, args.lang, d, **common)
             fn = run_test('fn', lines, args.lang, d, **common)
@@ -1160,10 +1216,11 @@ def main():
 
     common = dict(data_dir=args.data_dir, en_model_path=args.en_model,
                   he_model_path=args.he_model, mode=args.mode, jobs=args.jobs,
-                  req_confirmations=args.confirmations, alpha=args.alpha)
+                  req_confirmations=args.confirmations, alpha=args.alpha,
+                  fast_margin=args.fast_margin)
 
     report_kwargs = dict(delta=args.baseline_delta, req_confirmations=args.confirmations,
-                          mode=args.mode, jobs=args.jobs)
+                          mode=args.mode, jobs=args.jobs, max_flagged=args.max_flagged)
 
     if args.test in ('fp', 'both'):
         fp = run_test('fp', lines, args.lang, args.baseline_delta, **common)
