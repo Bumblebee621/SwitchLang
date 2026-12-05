@@ -141,17 +141,20 @@ def _kind(keys, rel, abs_):
 def _devices():
     """(keyboards, pointers) as /dev/input paths, excluding our own virtual keyboard."""
     keyboards, pointers = [], []
+    keyboard_name = os.getenv('SWITCHLANG_LINUX_KEYBOARD_NAME', '').strip().encode()
     for sys_dir in sorted(glob.glob('/sys/class/input/event*')):
         caps = f'{sys_dir}/device/capabilities'
         try:
-            if _sysfs(f'{sys_dir}/device/name') == UINPUT_NAME:
+            name = _sysfs(f'{sys_dir}/device/name')
+            if name == UINPUT_NAME:
                 continue
             kind = _kind(*(_bitmap(_sysfs(f'{caps}/{c}').decode()) for c in ('key', 'rel', 'abs')))
         except OSError:  # unplugged while we looked
             continue
         path = f'/dev/input/{os.path.basename(sys_dir)}'
         if kind == 'keyboard':
-            keyboards.append(path)
+            if not keyboard_name or name == keyboard_name:
+                keyboards.append(path)
         elif kind:
             pointers.append(path)
             if kind == 'combo':  # grabbing it would freeze its pointer

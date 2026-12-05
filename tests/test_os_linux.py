@@ -77,6 +77,49 @@ class TestDeviceKind(unittest.TestCase):
         self.assertIsNone(os_linux._kind(0, 0, 1))
 
 
+class TestDevices(unittest.TestCase):
+    KBD_CAPS = f'{TestDeviceKind.KEYS:x}'.encode()
+    MOUSE_CAPS = b'70000 0 0 0 0'  # BTN_LEFT/RIGHT/MIDDLE in 64-bit word 4
+
+    def _run_devices(self, env_name=None):
+        sys_nodes = {
+            '/sys/class/input/event0': (b'AT Translated Set 2 keyboard', self.KBD_CAPS, b'0', b'0'),
+            '/sys/class/input/event1': (b'keyd virtual keyboard', self.KBD_CAPS, b'0', b'0'),
+            '/sys/class/input/event2': (b'Logitech Mouse', self.MOUSE_CAPS, b'0', b'0'),
+        }
+
+        def fake_sysfs(path):
+            node, _, suffix = path.partition('/device/')
+            name, key, rel, abs_ = sys_nodes[node]
+            return {'name': name, 'capabilities/key': key, 'capabilities/rel': rel, 'capabilities/abs': abs_}[suffix]
+
+        env = {'SWITCHLANG_LINUX_KEYBOARD_NAME': env_name} if env_name is not None else {}
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch.object(os_linux.glob, 'glob', return_value=sorted(sys_nodes)), \
+                mock.patch.object(os_linux, '_sysfs', side_effect=fake_sysfs):
+            if env_name is None:
+                os.environ.pop('SWITCHLANG_LINUX_KEYBOARD_NAME', None)
+            return os_linux._devices()
+
+    def test_filters_keyboards_by_env_name(self):
+        self.assertEqual(
+            self._run_devices('keyd virtual keyboard'),
+            (['/dev/input/event1'], ['/dev/input/event2']),
+        )
+
+    def test_unset_or_blank_env_returns_all_keyboards(self):
+        expected = (['/dev/input/event0', '/dev/input/event1'], ['/dev/input/event2'])
+        for value in (None, '', '   '):
+            with self.subTest(value=value):
+                self.assertEqual(self._run_devices(value), expected)
+
+    def test_non_matching_env_name_returns_no_keyboards(self):
+        self.assertEqual(
+            self._run_devices('nonexistent keyboard'),
+            ([], ['/dev/input/event2']),
+        )
+
+
 class TestRescan(unittest.TestCase):
 
     def test_opens_only_new_devices(self):
