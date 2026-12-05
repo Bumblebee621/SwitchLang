@@ -308,3 +308,100 @@ def test_real_socket_rejects_other_uid_and_malicious_messages(tmp_path):
             writer.close()
             await writer.wait_closed()
     asyncio.run(run())
+
+
+def test_session_monitor_respects_session_types():
+    allowed = []
+    session_type = 'x11'
+
+    async def fake_properties(path, interface):
+        if interface == 'org.freedesktop.login1.Manager':
+            return {'PreparingForSleep': False}
+        return {
+            'Active': True,
+            'State': 'active',
+            'Remote': False,
+            'Type': session_type,
+            'Class': 'user',
+            'Seat': ['seat0'],
+            'User': [1000],
+            'LockedHint': False,
+        }
+
+    async def fake_call(path, interface, member, *_args):
+        assert member == 'ListSessions'
+        return [[('1', 1000, 'ariel', 'seat0', '/org/freedesktop/login1/session/_31')]]
+
+    default_monitor = SessionMonitor(1000, 'seat0', allowed.append)
+    default_monitor._properties = fake_properties
+    default_monitor._call = fake_call
+    for current, expected in [('wayland', True), ('x11', True), ('tty', False)]:
+        session_type = current
+        asyncio.run(default_monitor._refresh())
+        assert allowed[-1] is expected
+
+    session_type = 'x11'
+    allowed.clear()
+    x11_monitor = SessionMonitor(1000, 'seat0', allowed.append, session_types=('x11',))
+    x11_monitor._properties = fake_properties
+    x11_monitor._call = fake_call
+    asyncio.run(x11_monitor._refresh())
+    assert allowed[-1] is True
+
+    allowed.clear()
+    wayland_only = SessionMonitor(1000, 'seat0', allowed.append, session_types=('wayland',))
+    wayland_only._properties = fake_properties
+    wayland_only._call = fake_call
+    asyncio.run(wayland_only._refresh())
+    assert allowed[-1] is False
+
+
+def test_parse_session_types():
+    from core.input_service import parse_session_types
+
+    assert parse_session_types('wayland,x11') == ('wayland', 'x11')
+    assert parse_session_types(' x11 , wayland , x11 ') == ('x11', 'wayland')
+    assert parse_session_types('wayland') == ('wayland',)
+
+    for bad in ('', ' , ', 'tty', 'wayland,tty', 'Wayland'):
+        with pytest.raises(ValueError):
+            parse_session_types(bad)
+
+
+def test_session_monitor_rejects_invalid_session_types():
+    for bad in ((), ('tty',), ('wayland', 'tty'), 'wayland'):
+        with pytest.raises(ValueError):
+            SessionMonitor(1000, 'seat0', lambda _allowed: None, session_types=bad)
+
+
+def test_cli_parses_session_types(monkeypatch):
+    from core import input_service
+
+    captured = []
+
+    async def fake_serve(user, seat, path, session_types=('wayland', 'x11')):
+        captured.append((user, seat, path, session_types))
+
+    monkeypatch.setattr(input_service, '_disable_core_dumps', lambda: None)
+    monkeypatch.setattr(input_service, 'serve', fake_serve)
+
+    monkeypatch.setattr(sys, 'argv', ['switchlang-input-service', '--user', 'ariel'])
+    input_service.main()
+    assert captured[-1] == ('ariel', 'seat0', '/run/switchlang/control.sock', ('wayland', 'x11'))
+
+    monkeypatch.setattr(
+        sys,
+        'argv',
+        ['switchlang-input-service', '--user', 'ariel', '--session-types', ' x11 , wayland , x11 '],
+    )
+    input_service.main()
+    assert captured[-1][3] == ('x11', 'wayland')
+
+    monkeypatch.setattr(
+        sys,
+        'argv',
+        ['switchlang-input-service', '--user', 'ariel', '--session-types', 'tty'],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        input_service.main()
+    assert exc_info.value.code == 2

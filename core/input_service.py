@@ -21,6 +21,20 @@ from core.service_protocol import (DEFAULT_SETTINGS, MAX_MESSAGE_BYTES, Protocol
                                    validate_update)
 
 LOGGER = logging.getLogger('switchlang.service')
+VALID_SESSION_TYPES = frozenset({'wayland', 'x11'})
+
+
+def _validate_session_types(session_types, raw=None):
+    types = tuple(dict.fromkeys(session_types))
+    if not types or not set(types).issubset(VALID_SESSION_TYPES):
+        detail = repr(raw) if raw is not None else repr(types)
+        raise ValueError(f'Unsupported session types: {detail}')
+    return types
+
+
+def parse_session_types(raw):
+    types = tuple(part.strip() for part in raw.split(',') if part.strip())
+    return _validate_session_types(types, raw=raw)
 
 
 def _disable_core_dumps():
@@ -273,10 +287,11 @@ class Controller:
 class SessionMonitor:
     """Independent logind authorization with fail-closed D-Bus and sleep handling."""
 
-    def __init__(self, uid, seat, set_allowed):
+    def __init__(self, uid, seat, set_allowed, session_types=('wayland', 'x11')):
         self.uid = uid
         self.seat = seat
         self.set_allowed = set_allowed
+        self.session_types = frozenset(_validate_session_types(session_types))
         self.bus = None
         self.sleeping = True
         self.session_path = None
@@ -349,7 +364,8 @@ class SessionMonitor:
         for entry in candidates:
             properties = await self._properties(entry[4], 'org.freedesktop.login1.Session')
             if (properties.get('Active') is True and properties.get('State') == 'active'
-                    and properties.get('Remote') is False and properties.get('Type') == 'wayland'
+                    and properties.get('Remote') is False
+                    and properties.get('Type') in self.session_types
                     and properties.get('Class') == 'user'
                     and properties.get('Seat', [None])[0] == self.seat
                     and properties.get('User', [None])[0] == self.uid):
@@ -460,10 +476,10 @@ class InputServer:
                 await writer.wait_closed()
 
 
-async def serve(user, seat, path):
+async def serve(user, seat, path, session_types=('wayland', 'x11')):
     uid = pwd.getpwnam(user).pw_uid
     controller = Controller()
-    monitor = SessionMonitor(uid, seat, controller.set_session_allowed)
+    monitor = SessionMonitor(uid, seat, controller.set_session_allowed, session_types=session_types)
     server_handler = InputServer(uid, controller)
     socket_path = Path(path)
     if socket_path.exists():
@@ -502,10 +518,11 @@ def main():
     parser.add_argument('--user', required=True)
     parser.add_argument('--seat', default='seat0')
     parser.add_argument('--socket', default='/run/switchlang/control.sock')
+    parser.add_argument('--session-types', default='wayland,x11', type=parse_session_types)
     arguments = parser.parse_args()
     _disable_core_dumps()
     logging.basicConfig(level=logging.WARNING, format='%(name)s: %(levelname)s: %(message)s')
-    asyncio.run(serve(arguments.user, arguments.seat, arguments.socket))
+    asyncio.run(serve(arguments.user, arguments.seat, arguments.socket, arguments.session_types))
 
 
 if __name__ == '__main__':
