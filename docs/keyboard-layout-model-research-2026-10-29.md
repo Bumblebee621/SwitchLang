@@ -1,0 +1,97 @@
+# Existing models for Hebrew–English keyboard-layout inference
+
+Research date: 2026-10-29. This is a source review, not a benchmark.
+
+## Recommendation
+
+Test **KeyboardSwitcher’s pretrained character classifier first**. It has Hebrew support, downloadable weights, and training examples for unfinished words. Keep **RightLayout’s layout classifier** as the other direct-task candidate, with a model-format compatibility check before Linux testing. Test **DictaLM-3.0-1.7B-Base** as a different approach: compare the probability of the English and Hebrew readings of the same keys.
+
+These are three candidates, not three demonstrated improvements. None has been evaluated against SwitchLang here. No candidate was rejected on an estimate of CPU speed or memory consumption.
+
+## What the existing models do
+
+The input is a sequence of key presses represented as characters. Two readings can be constructed from those keys: for example, `tj` and `אח`. The desired output is evidence about **intended language**, including uncertainty, rather than identification of the visible alphabet. A detector can correctly label both readings’ alphabets without resolving which one the person meant.
+
+| Existing approach | Model input | Model output | How the decision uses it |
+| --- | --- | --- | --- |
+| Production quadgrams, a model of four-character sequences | Separate English and Hebrew readings, with a leading space and a closing space at a word boundary | A log-probability per reading; higher means more plausible | Alternate score minus active score, combined with accumulated evidence and a threshold |
+| Experimental paired character GRUs, recurrent neural models | The corresponding reading for each language | Next-character probabilities, combined into a string log-probability | Same two-score comparison; optional ensembles combine several models |
+| Experimental single GRU classifier | One representation of the keys as English-layout characters | Log-odds of Hebrew versus English; positive favors Hebrew | Sign is reversed when Hebrew is active, so positive evidence always favors switching |
+
+Sources: [production scoring](/home/ariel/Projects/SwitchLang/core/quadgram.py:49), [production decision](/home/ariel/Projects/SwitchLang/core/engine.py:186), [experimental neural models](/home/ariel/Projects/SwitchLang/.claude/worktrees/single-model/core/neural_model.py:139), and [classifier decision](/home/ariel/Projects/SwitchLang/.claude/worktrees/single-model/core/engine.py:237). Inspected revisions: main `2c63fbf0bc8de7b5ad20e393b68a5290173f8b82`; experimental checkout `4c762048f85b95ba8072c12c26e4cea4a0513caf`.
+
+The benchmark begins mid-word evaluation at three characters and normally requires two consecutive positive decisions; it also evaluates at delimiters. A collision list protects known words that are valid in both layouts. Evidence carries between words, but the scoring functions above reset their recurrent state for each scored string; they do not receive preceding sentences. [Replay behavior](/home/ariel/Projects/SwitchLang/evaluation/benchmark.py:230).
+
+A replacement therefore needs a confidence or score difference, a way to score unfinished input, explicit boundary handling, and an uncertain outcome. Existing thresholds cannot be transferred blindly between probability scales. No application API changes are proposed in this research phase.
+
+## Shortlist
+
+Rank reflects fit to the task and evidence, not measured speed or accuracy.
+
+### 1. KeyboardSwitcher — pretrained character BiLSTM
+
+**Artifact:** `kertser/KeyboardSwitcher`, revision `b305b909fd0ae8800a1fcd1c02f43b1541f0717f`, `model/lang_model.onnx` plus `model/dictionary.json`. ONNX is a portable model format. The files are **2,439,472 bytes** and **1,867 bytes** respectively. The model Git blob is `03a3d563efd716d14a5dd755b0aa0eb77925eed4`. The repository has an MIT license and a v1.6.0 release; its inspected head is dated July 14, 2026. [Files and sizes](https://api.github.com/repos/kertser/KeyboardSwitcher/git/trees/b305b909fd0ae8800a1fcd1c02f43b1541f0717f?recursive=1), [project and license](https://github.com/kertser/KeyboardSwitcher).
+
+**What it predicts:** a bidirectional LSTM, a recurrent model that reads both directions within the supplied input, produces four class scores: unknown/invalid, English, Hebrew, Russian. It is a language-validity classifier used inside a layout-conversion pipeline, not the same one-pass keys-to-Hebrew classifier SwitchLang already has. The loader defaults to CPU. [Model definition](https://github.com/kertser/KeyboardSwitcher/blob/b305b909fd0ae8800a1fcd1c02f43b1541f0717f/model/Languages_torch.py).
+
+**Use with the same keys:** construct `tj` and `אח`, run each through the published encoder, and compare the English confidence for the English reading with Hebrew confidence for the Hebrew reading. Keep the invalid and Russian outputs visible rather than silently forcing a binary answer. This comparison is a proposed adapter; it needs calibration. The existing inference code drops unknown characters, pads/truncates to 45 characters, and returns a four-way softmax, a conversion from model scores to class probabilities. The PyTorch helper instead uses 64 characters, so preserve the ONNX path’s preprocessing for its first test. Dependencies are NumPy and ONNX Runtime. [Inference code](https://github.com/kertser/KeyboardSwitcher/blob/b305b909fd0ae8800a1fcd1c02f43b1541f0717f/model/Languages.py).
+
+**Short words, prefixes, context:** training code explicitly generates prefixes from length two, same-language phrases, and wrong-layout negatives labelled invalid. It supports testing unfinished words without inventing a new training procedure. However, the script creates augmented examples before splitting training and validation, so related examples can cross that split; its validation is not evidence of generalization to unseen source words. [Training code](https://github.com/kertser/KeyboardSwitcher/blob/b305b909fd0ae8800a1fcd1c02f43b1541f0717f/model/train_model.py).
+
+**Published evidence:** the author reports over 99% classifier test accuracy and, separately, 93% English-to-Hebrew detection and 90% Hebrew-to-English detection on a 200-word vocabulary harness. Those are different measurements with application guards; neither is comparable to SwitchLang’s corpus replay. Minimum CPU/RAM requirements and latency on this machine are unverified. The binary weights were listed, not downloaded or executed. [Author’s evaluation description](https://github.com/kertser/KeyboardSwitcher#model-training--export).
+
+### 2. RightLayout — pretrained direct layout classifier
+
+**Artifact:** `chernistry/RightLayout`, revision `a80820807643118ac24144d5da6b06de2b1a4d70`, `RightLayout/Sources/Resources/LayoutClassifier.mlmodel`, **13,880,886 bytes**. Git blob: `2faf68bfbaa132958c99585557e28ca316a7e292`. Apache-2.0 repository; community-maintained. Its inspected head is dated October 27, 2026; the latest published release endpoint returned v1.2, dated March 6, 2026. The source artifact and released installer must not be assumed identical. [Artifact inventory](https://api.github.com/repos/chernistry/RightLayout/git/trees/a80820807643118ac24144d5da6b06de2b1a4d70?recursive=1), [project](https://github.com/chernistry/RightLayout), [release](https://github.com/chernistry/RightLayout/releases/tag/v1.2).
+
+**What it predicts:** nine language/layout cases, including English, Hebrew, Hebrew intended on English layout (`he_from_en`), and English intended on Hebrew layout (`en_from_he`). This is directly aligned with the task. Feed the actual displayed key sequence plus its known active layout, then interpret the relevant output classes. Construct both readings for diagnostics, but do not remap the input into correct text before requesting a wrong-layout class. The wrapper encodes characters into a fixed **20-character** input and applies softmax to `classLogits`. [Runtime wrapper](https://github.com/chernistry/RightLayout/blob/a80820807643118ac24144d5da6b06de2b1a4d70/RightLayout/Sources/Core/CoreMLLayoutClassifier.swift).
+
+**Short words, prefixes, context:** short input is padded and longer input takes the first 20 characters. This limits preceding context and risks losing the newest typing if a whole sentence is passed unchanged. The data generator supports phrases and synthetic wrong-layout examples; it also contains `אח` in its seed vocabulary, so that example alone would be particularly weak evidence of generalization. [Generator](https://github.com/chernistry/RightLayout/blob/a80820807643118ac24144d5da6b06de2b1a4d70/Tools/CoreMLTrainer/generate_data.py).
+
+**Adaptation and uncertainty:** CoreML is Apple’s inference format/runtime. The supported app requires macOS 13+; native Linux inference is not established. Training source offers CNN, Transformer, and ensemble variants, but the exact variant of the shipped binary was not verified. The export embeds architecture metadata, which should be inspected before choosing a conversion route. No separate `.pth` checkpoint appeared in the inspected tree. Retain this candidate; do not promise a lossless Linux conversion. [Training implementations](https://github.com/chernistry/RightLayout/blob/a80820807643118ac24144d5da6b06de2b1a4d70/Tools/CoreMLTrainer/train.py), [export and metadata](https://github.com/chernistry/RightLayout/blob/a80820807643118ac24144d5da6b06de2b1a4d70/Tools/CoreMLTrainer/export.py).
+
+**Evidence limit:** project marketing describes multilingual typing data, while the trainer README describes a small synthetic current model and work remaining for production. That README may be stale; it cannot establish the actual binary’s training history. No reproducible Hebrew–English held-out accuracy or minimum CPU/RAM specification was verified. CoreML is the documented runtime dependency; a Linux runtime remains a feasibility question. [Trainer’s own caveat](https://github.com/chernistry/RightLayout/blob/a80820807643118ac24144d5da6b06de2b1a4d70/Tools/CoreMLTrainer/README.md).
+
+### 3. DICTA — `dicta-il/DictaLM-3.0-1.7B-Base`
+
+**Artifact:** official 1.7-billion-parameter base model, initialized from Qwen3 and trained further on Hebrew and English. Apache-2.0; BF16 weights, a 16-bit numerical format. The listing shows approximately **3.44 GB** for `model.safetensors` and **3.45 GB** for the repository including tokenizer files. This is downloadable storage, not runtime RAM. The inspected listing identifies revision prefix `b0bdc0d`; resolve and record a full revision before acquisition. [Model card](https://huggingface.co/dicta-il/DictaLM-3.0-1.7B-Base), [files](https://huggingface.co/dicta-il/DictaLM-3.0-1.7B-Base/tree/main).
+
+**Use with the same keys — proposed, not published:** score the English and Hebrew text interpretations with the same model. Start with whole-string summed log-probabilities from a fixed beginning-of-sequence convention, including an actual delimiter only when typed. Compute Hebrew minus English score, then calibrate the decision boundary on validation examples. No fine-tuning is required to try likelihood scoring, but it is not a pretrained layout detector. Use PyTorch and a Transformers version supporting Qwen3, with the supplied tokenizer. Local CPU execution is a supported framework route, but this checkpoint’s CPU execution was not tested. [Qwen3 model API](https://huggingface.co/docs/transformers/main/en/model_doc/qwen3), [CPU inference documentation](https://huggingface.co/docs/transformers/main/en/perf_infer_cpu).
+
+**Short words, prefixes, context:** it can accept both scripts and preceding text. Its subword tokenizer groups text into pieces rather than individual keys, so incomplete words and the addition of a space can change token boundaries. Canonical tokenized-string likelihood is an initial score, not the exact probability of all strings beginning with an unfinished prefix. Do not compare mean-per-token losses across scripts as if they were calibrated language probabilities. These are evaluation concerns, not reasons to exclude the model.
+
+**Published evidence and limits:** the technical report describes Hebrew/English continued training and language benchmarks, including long context. It does not establish keyboard-layout accuracy or the reliability of two-character decisions. Its Hebrew-heavy training mixture is another reason to calibrate English/Hebrew score differences. The authors’ GPU training resources are not an inference requirement. No minimum CPU RAM or per-keystroke latency was verified. [Technical report](https://www.dicta.org.il/publications/DictaLM_3_0___Techincal_Report.pdf).
+
+The model is in DICTA’s published 3.0 collection; continuing maintenance of this particular checkpoint is not guaranteed. Prefer the base model for the initial likelihood comparison rather than adding instruction prompts or chat-generated answers.
+
+## Other approaches investigated
+
+- **Lingua:** trained statistical language detection with Hebrew support and short-text positioning. Its alphabet rules can select a language before statistical scoring; therefore its normal confidence API is not a validated cross-layout plausibility score. Its published single-word test starts at five characters, which does not answer the `אח` question. Keep as related work, not a drop-in recommendation. [Official documentation](https://github.com/pemistahl/lingua-py).
+- **CLD3:** a pretrained neural language identifier using character n-grams, but ordinary language identification does not itself infer layout intent. [Official model description](https://chromium.googlesource.com/external/github.com/google/cld3/+/e439607118c5d58f60e41b67e3d1d14104304514/README.md).
+- **ByT5-small:** pretrained byte-level text model. The model card explicitly calls for downstream fine-tuning; it is a possible later training starting point, not an existing Hebrew–English layout checkpoint. Direct-task candidates take priority. [Official model card](https://huggingface.co/google/byt5-small).
+- **kbdlayout:** a closely related character CNN with four correct/wrong-layout classes, but the available task is Ukrainian–English. Hebrew would require changing its vocabulary/data and training; its reported 99.58% validation accuracy does not apply here. [Official repository](https://github.com/john-psina/kbdlayout).
+- **XGLM-564M and EuroLLM-1.7B:** neither inspected language list includes Hebrew. They were not shortlisted on the available language-support evidence, not on resource estimates. [XGLM training languages](https://huggingface.co/facebook/xglm-564M), [EuroLLM languages](https://huggingface.co/utter-project/EuroLLM-1.7B).
+
+The search found direct-task pretrained artifacts, but no verified plug-and-play replacement already measured against SwitchLang. Search coverage was targeted rather than exhaustive; papers and model cards for general language understanding cannot substitute for layout-specific testing.
+
+## Proposed evaluation, for a separate phase
+
+1. **Freeze artifacts and preprocessing.** Record full revisions, weight hashes, vocabulary/tokenizer versions, dtype, runtime versions, and mapping rules. Download into new experiment paths. First check KeyboardSwitcher’s ONNX inputs and outputs against its Python implementation. Inspect RightLayout’s binary metadata and establish a Linux conversion route or record a portability block. Do not retrain it silently.
+
+2. **Freeze disjoint validation and test examples.** Reuse preserved local corpora without downloading or overwriting them. The main checkout’s default corpus paths are missing; read the preserved copies by explicit path. Check the existing split provenance before calling a baseline evaluation held-out. Existing models were trained on local corpora, so a fresh split of those same corpora is not automatically unseen; use genuinely new documents for the final comparison and acknowledge unknown overlap with external pretraining. Deduplicate source documents and group every prefix and remapped version of an example into its original split. Include both intended languages under both active layouts.
+
+3. **Define the diagnostic cases.** Include `אח ` versus `tj ` and `TJ `, both with and without surrounding context; replay each character and preserve the final space. Include ambiguous one/two-letter strings, unseen words, unfinished prefixes, slang, Hebrew final forms, technical English, identifiers, acronyms, capitalization, numbers, punctuation keys, URLs, mixed-language sentences, and switches after 0, 3, and 6 correct words. Include examples where staying uncertain is appropriate. Treat a hand-picked example as diagnostic, not a representative accuracy estimate.
+
+4. **Compare equal information.** First run a current-word-only comparison against production standard/technical quadgrams, the paired GRUs, and the single classifier. Then run a separate context-enabled comparison using the same preceding text available to every candidate, with each model’s effective window reported. Never expose future characters to a prefix decision; bidirectional computation over the observed prefix is allowed. Keep confirmed context unchanged when constructing the two current-word readings. Freeze the context window on validation data before final testing.
+
+5. **Calibrate, then lock.** Tune candidate-specific score thresholds on validation data only. Compare missed corrections at matched incorrect-switch rates, and provide the tradeoff curve. Do not reuse delta 6 across incompatible scores or assume a four/nine-way softmax is calibrated binary evidence. Separate model-only results from end-to-end replay with shared collision, confirmation, and evidence rules; do not mistake upstream app heuristics for neural-model accuracy.
+
+6. **Measure quality and CPU behavior.** Report incorrect switches per 1,000 correctly typed words, missed corrections per 1,000 wrong-layout words, direction-specific counts, uncertainty rates, and characters until the first correct decision. Count words never corrected separately from latency. On this same CPU, record thread count, cold startup/load time, peak resident memory, and warm p50/p95/p99 latency for batch size one, including encoding, all variant calls, and decision logic. Time unique prefixes with result caching disabled; report any later incremental-state optimization separately. Keep all inference offline.
+
+7. **Recommend from measured results.** Start with KeyboardSwitcher. Evaluate DictaLM next while RightLayout’s portability check is resolved; evaluate RightLayout whenever its available artifact can run. Publish results for all candidates tested, including failures to load or convert. Choose a replacement only after seeing accuracy, decision latency, CPU cost, and maintenance implications together. This research phase sets no invented speed cutoff.
+
+## Work performed and limits
+
+Read current and experimental local inference code; searched public projects and model cards; inspected candidate inference/training source, artifact listings, licenses, and release/commit metadata through primary sources. Added this report only. No dependencies, application interfaces, training data, or model artifacts were changed, and no typing data or corpora were uploaded.
+
+Skipped model downloads, conversion, training, integration, and comparative benchmarks as planned. Candidate quality, CPU performance, and RightLayout’s Linux portability remain unverified.

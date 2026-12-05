@@ -1,0 +1,718 @@
+{
+  "upstream_revision": "b305b909fd0ae8800a1fcd1c02f43b1541f0717f",
+  "upstream_blob": "03a3d563efd716d14a5dd755b0aa0eb77925eed4",
+  "python": "3.14.7 (main, Sep  1 2026, 14:18:09) [Clang 22.1.3 ]",
+  "platform": "Linux-7.3.0-x86_64-with-glibc2.44",
+  "onnxruntime": "1.31.1",
+  "threads": 1,
+  "seed": 42,
+  "switchlang_mode": "technical",
+  "delta": 6.0,
+  "confirmations": 2,
+  "provenance": {
+    "en": {
+      "path": "/home/ariel/Projects/SwitchLang/data/corpus_ab/test/en_v2.txt",
+      "eligible_tokens": 9202023,
+      "source_sha256": "068f034b452636720676861acd4da15425d4e776468a20d8946a849eb7b3a29f",
+      "sample_sha256": "10aa5dff8775f1bc1f289e2fa6c93898b1921d8779f68550edfd7594d8720470"
+    },
+    "he": {
+      "path": "/home/ariel/Projects/SwitchLang/data/corpus_ab/test/he_v2.txt",
+      "eligible_tokens": 9833645,
+      "source_sha256": "aaed192aacc90a02fe2872fe401e5e84ecdca0790b37e0fb742e5e60ecf027fd",
+      "sample_sha256": "81a314301dc8bf355da66fa0a3227fb758d8d23b3c2e0bf635c877ad9e6ca558"
+    }
+  },
+  "rows": [
+    {
+      "app": "SwitchLang",
+      "intended": "en",
+      "active": "en",
+      "test": "FP",
+      "words": 10000,
+      "fp": 3,
+      "fn": 0,
+      "error_percent": 0.03,
+      "third_language": 0,
+      "seconds": 0.302702223,
+      "timing": {
+        "mean_ms": 0.0302702223,
+        "p50_ms": 0.02414,
+        "p95_ms": 0.06425,
+        "p99_ms": 0.083161
+      },
+      "by_length": {
+        "2": {
+          "words": 1826,
+          "fp": 2,
+          "fn": 0
+        },
+        "3-4": {
+          "words": 3905,
+          "fp": 0,
+          "fn": 0
+        },
+        "5+": {
+          "words": 4269,
+          "fp": 1,
+          "fn": 0
+        }
+      },
+      "error_examples": [
+        {
+          "word": "byhealthwise",
+          "prediction": "he"
+        },
+        {
+          "word": "ri",
+          "prediction": "he"
+        },
+        {
+          "word": "ro",
+          "prediction": "he"
+        }
+      ]
+    },
+    {
+      "app": "SwitchLang",
+      "intended": "en",
+      "active": "he",
+      "test": "FN",
+      "words": 10000,
+      "fp": 0,
+      "fn": 1202,
+      "error_percent": 12.02,
+      "third_language": 0,
+      "seconds": 0.212167288,
+      "timing": {
+        "mean_ms": 0.0212167288,
+        "p50_ms": 0.01812,
+        "p95_ms": 0.03213,
+        "p99_ms": 0.041161
+      },
+      "by_length": {
+        "2": {
+          "words": 1826,
+          "fp": 0,
+          "fn": 731
+        },
+        "3-4": {
+          "words": 3905,
+          "fp": 0,
+          "fn": 417
+        },
+        "5+": {
+          "words": 4269,
+          "fp": 0,
+          "fn": 54
+        }
+      },
+      "error_examples": [
+        {
+          "word": "by",
+          "prediction": null
+        },
+        {
+          "word": "are",
+          "prediction": null
+        },
+        {
+          "word": "are",
+          "prediction": null
+        },
+        {
+          "word": "set",
+          "prediction": null
+        },
+        {
+          "word": "mourad",
+          "prediction": null
+        },
+        {
+          "word": "del",
+          "prediction": null
+        },
+        {
+          "word": "to",
+          "prediction": null
+        },
+        {
+          "word": "now",
+          "prediction": null
+        },
+        {
+          "word": "to",
+          "prediction": null
+        },
+        {
+          "word": "to",
+          "prediction": null
+        },
+        {
+          "word": "to",
+          "prediction": null
+        },
+        {
+          "word": "no",
+          "prediction": null
+        },
+        {
+          "word": "at",
+          "prediction": null
+        },
+        {
+          "word": "at",
+          "prediction": null
+        },
+        {
+          "word": "as",
+          "prediction": null
+        }
+      ]
+    },
+    {
+      "app": "SwitchLang",
+      "intended": "he",
+      "active": "he",
+      "test": "FP",
+      "words": 10000,
+      "fp": 2,
+      "fn": 0,
+      "error_percent": 0.02,
+      "third_language": 0,
+      "seconds": 0.27072566,
+      "timing": {
+        "mean_ms": 0.027072566,
+        "p50_ms": 0.02645,
+        "p95_ms": 0.04571,
+        "p99_ms": 0.058931
+      },
+      "by_length": {
+        "2": {
+          "words": 1493,
+          "fp": 0,
+          "fn": 0
+        },
+        "3-4": {
+          "words": 3585,
+          "fp": 0,
+          "fn": 0
+        },
+        "5+": {
+          "words": 4922,
+          "fp": 2,
+          "fn": 0
+        }
+      },
+      "error_examples": [
+        {
+          "word": "חיחפצו",
+          "prediction": "en"
+        },
+        {
+          "word": "רקארד",
+          "prediction": "en"
+        }
+      ]
+    },
+    {
+      "app": "SwitchLang",
+      "intended": "he",
+      "active": "en",
+      "test": "FN",
+      "words": 10000,
+      "fp": 0,
+      "fn": 2722,
+      "error_percent": 27.22,
+      "third_language": 0,
+      "seconds": 0.227031172,
+      "timing": {
+        "mean_ms": 0.0227031172,
+        "p50_ms": 0.02252,
+        "p95_ms": 0.034431,
+        "p99_ms": 0.042261
+      },
+      "by_length": {
+        "2": {
+          "words": 1493,
+          "fp": 0,
+          "fn": 1377
+        },
+        "3-4": {
+          "words": 3585,
+          "fp": 0,
+          "fn": 1175
+        },
+        "5+": {
+          "words": 4922,
+          "fp": 0,
+          "fn": 170
+        }
+      },
+      "error_examples": [
+        {
+          "word": "ראה",
+          "prediction": null
+        },
+        {
+          "word": "מכם",
+          "prediction": null
+        },
+        {
+          "word": "נמלט",
+          "prediction": null
+        },
+        {
+          "word": "מה",
+          "prediction": null
+        },
+        {
+          "word": "כל",
+          "prediction": null
+        },
+        {
+          "word": "הבצל",
+          "prediction": null
+        },
+        {
+          "word": "קשר",
+          "prediction": null
+        },
+        {
+          "word": "רחב",
+          "prediction": null
+        },
+        {
+          "word": "לא",
+          "prediction": null
+        },
+        {
+          "word": "פחד",
+          "prediction": null
+        },
+        {
+          "word": "את",
+          "prediction": null
+        },
+        {
+          "word": "של",
+          "prediction": null
+        },
+        {
+          "word": "על",
+          "prediction": null
+        },
+        {
+          "word": "את",
+          "prediction": null
+        },
+        {
+          "word": "חולקת",
+          "prediction": null
+        }
+      ]
+    },
+    {
+      "app": "KeyboardSwitcher",
+      "intended": "en",
+      "active": "en",
+      "test": "FP",
+      "words": 10000,
+      "fp": 11,
+      "fn": 0,
+      "error_percent": 0.11,
+      "third_language": 0,
+      "seconds": 75.773416045,
+      "timing": {
+        "mean_ms": 7.5773416045,
+        "p50_ms": 5.57887,
+        "p95_ms": 21.77853,
+        "p99_ms": 27.470292
+      },
+      "by_length": {
+        "2": {
+          "words": 1826,
+          "fp": 0,
+          "fn": 0
+        },
+        "3-4": {
+          "words": 3905,
+          "fp": 2,
+          "fn": 0
+        },
+        "5+": {
+          "words": 4269,
+          "fp": 9,
+          "fn": 0
+        }
+      },
+      "error_examples": [
+        {
+          "word": "byhealthwise",
+          "prediction": "he"
+        },
+        {
+          "word": "ttuck",
+          "prediction": "he"
+        },
+        {
+          "word": "nuevo",
+          "prediction": "he"
+        },
+        {
+          "word": "html",
+          "prediction": "he"
+        },
+        {
+          "word": "ahead",
+          "prediction": "he"
+        },
+        {
+          "word": "nvread",
+          "prediction": "he"
+        },
+        {
+          "word": "brexit",
+          "prediction": "he"
+        },
+        {
+          "word": "genuinely",
+          "prediction": "he"
+        },
+        {
+          "word": "vvsspeed",
+          "prediction": "he"
+        },
+        {
+          "word": "hbss",
+          "prediction": "he"
+        },
+        {
+          "word": "ahead",
+          "prediction": "he"
+        }
+      ]
+    },
+    {
+      "app": "KeyboardSwitcher",
+      "intended": "en",
+      "active": "he",
+      "test": "FN",
+      "words": 10000,
+      "fp": 0,
+      "fn": 6865,
+      "error_percent": 68.65,
+      "third_language": 0,
+      "seconds": 59.811221276,
+      "timing": {
+        "mean_ms": 5.9811221276,
+        "p50_ms": 5.554589,
+        "p95_ms": 11.167929,
+        "p99_ms": 13.488492
+      },
+      "by_length": {
+        "2": {
+          "words": 1826,
+          "fp": 0,
+          "fn": 1826
+        },
+        "3-4": {
+          "words": 3905,
+          "fp": 0,
+          "fn": 3905
+        },
+        "5+": {
+          "words": 4269,
+          "fp": 0,
+          "fn": 1134
+        }
+      },
+      "error_examples": [
+        {
+          "word": "last",
+          "prediction": null
+        },
+        {
+          "word": "by",
+          "prediction": null
+        },
+        {
+          "word": "that",
+          "prediction": null
+        },
+        {
+          "word": "are",
+          "prediction": null
+        },
+        {
+          "word": "auto",
+          "prediction": null
+        },
+        {
+          "word": "are",
+          "prediction": null
+        },
+        {
+          "word": "the",
+          "prediction": null
+        },
+        {
+          "word": "the",
+          "prediction": null
+        },
+        {
+          "word": "is",
+          "prediction": null
+        },
+        {
+          "word": "next",
+          "prediction": null
+        },
+        {
+          "word": "of",
+          "prediction": null
+        },
+        {
+          "word": "and",
+          "prediction": null
+        },
+        {
+          "word": "group",
+          "prediction": null
+        },
+        {
+          "word": "set",
+          "prediction": null
+        },
+        {
+          "word": "after",
+          "prediction": null
+        }
+      ]
+    },
+    {
+      "app": "KeyboardSwitcher",
+      "intended": "he",
+      "active": "he",
+      "test": "FP",
+      "words": 10000,
+      "fp": 126,
+      "fn": 0,
+      "error_percent": 1.26,
+      "third_language": 62,
+      "seconds": 68.222207405,
+      "timing": {
+        "mean_ms": 6.822220740500001,
+        "p50_ms": 5.877643,
+        "p95_ms": 13.968789,
+        "p99_ms": 19.071672
+      },
+      "by_length": {
+        "2": {
+          "words": 1493,
+          "fp": 0,
+          "fn": 0
+        },
+        "3-4": {
+          "words": 3585,
+          "fp": 0,
+          "fn": 0
+        },
+        "5+": {
+          "words": 4922,
+          "fp": 126,
+          "fn": 0
+        }
+      },
+      "error_examples": [
+        {
+          "word": "במהלכו",
+          "prediction": "ru"
+        },
+        {
+          "word": "להשאיר",
+          "prediction": "en"
+        },
+        {
+          "word": "באיחור",
+          "prediction": "ru"
+        },
+        {
+          "word": "באבחנה",
+          "prediction": "ru"
+        },
+        {
+          "word": "הקרובים",
+          "prediction": "en"
+        },
+        {
+          "word": "ואפקטיבית",
+          "prediction": "ru"
+        },
+        {
+          "word": "לראשונה",
+          "prediction": "en"
+        },
+        {
+          "word": "בישראל",
+          "prediction": "en"
+        },
+        {
+          "word": "האימפריה",
+          "prediction": "ru"
+        },
+        {
+          "word": "בתאונה",
+          "prediction": "ru"
+        },
+        {
+          "word": "במחירי",
+          "prediction": "ru"
+        },
+        {
+          "word": "במלאכה",
+          "prediction": "ru"
+        },
+        {
+          "word": "בישראל",
+          "prediction": "en"
+        },
+        {
+          "word": "למיקרובקר",
+          "prediction": "en"
+        },
+        {
+          "word": "כשלמעשה",
+          "prediction": "en"
+        }
+      ]
+    },
+    {
+      "app": "KeyboardSwitcher",
+      "intended": "he",
+      "active": "en",
+      "test": "FN",
+      "words": 10000,
+      "fp": 0,
+      "fn": 5076,
+      "error_percent": 50.760000000000005,
+      "third_language": 56,
+      "seconds": 51.805871187,
+      "timing": {
+        "mean_ms": 5.1805871187,
+        "p50_ms": 5.365056,
+        "p95_ms": 10.803174,
+        "p99_ms": 13.610094
+      },
+      "by_length": {
+        "2": {
+          "words": 1493,
+          "fp": 0,
+          "fn": 1493
+        },
+        "3-4": {
+          "words": 3585,
+          "fp": 0,
+          "fn": 2644
+        },
+        "5+": {
+          "words": 4922,
+          "fp": 0,
+          "fn": 939
+        }
+      },
+      "error_examples": [
+        {
+          "word": "מאיר",
+          "prediction": null
+        },
+        {
+          "word": "ראה",
+          "prediction": null
+        },
+        {
+          "word": "האיפור",
+          "prediction": null
+        },
+        {
+          "word": "מכם",
+          "prediction": null
+        },
+        {
+          "word": "נמלט",
+          "prediction": null
+        },
+        {
+          "word": "מה",
+          "prediction": null
+        },
+        {
+          "word": "ועל",
+          "prediction": null
+        },
+        {
+          "word": "מים",
+          "prediction": null
+        },
+        {
+          "word": "כל",
+          "prediction": null
+        },
+        {
+          "word": "אצל",
+          "prediction": null
+        },
+        {
+          "word": "המון",
+          "prediction": null
+        },
+        {
+          "word": "קשר",
+          "prediction": null
+        },
+        {
+          "word": "רחב",
+          "prediction": null
+        },
+        {
+          "word": "הוא",
+          "prediction": null
+        },
+        {
+          "word": "כזה",
+          "prediction": null
+        }
+      ]
+    }
+  ],
+  "model_load_ms": {
+    "KeyboardSwitcher": 5.903363999095745,
+    "SwitchLang": 0.3930649982066825
+  },
+  "diagnostics": {
+    "SwitchLang": {
+      "he:אח": null,
+      "he:שלום": "he",
+      "en:hello": "en",
+      "en:tj": null
+    },
+    "KeyboardSwitcher": {
+      "he:אח": null,
+      "he:שלום": null,
+      "en:hello": null,
+      "en:tj": null
+    }
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "cpu_affinity": [
+      2
+    ]
+  },
+  "switchlang_model_sha256": {
+    "data/en_quadgrams.marisa": "a42f9b97d604dd8f5bebdb6f3fa7cb9dae68f6372e94dade23feca2bcd7418d3",
+    "data/he_quadgrams.marisa": "4a8be70a22c6f97f9651acc7960c285f6d9cdf6bf295e265d6069e7257b19982",
+    "data/so_quadgrams.marisa": "b51dce16e8492f3c6f0b1f869e664aaf9518ec98aba12a597f8b5f23c5dc70da"
+  },
+  "scope": "Isolated lowercase alphabetic words, 2–20 characters; upstream Python harness versus SwitchLang technical-mode word replay. Not a native app benchmark or a verified held-out test."
+}
