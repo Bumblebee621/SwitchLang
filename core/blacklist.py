@@ -13,11 +13,21 @@ from core import osapi
 
 logger = logging.getLogger('switchlang.blacklist')
 
-DEFAULT_BLACKLIST = {
-    'keepass.exe', 'keepassxc.exe', '1password.exe',
-    'bitwarden.exe', 'credentialuibroker.exe', 'consent.exe',
-    # Linux (as /proc/<pid>/comm reports them)
-    'keepassxc', '1password', 'bitwarden'
+CONSOLE_EXECUTABLES = {
+    # Windows
+    'windowsterminal.exe', 'cmd.exe', 'powershell.exe', 'pwsh.exe',
+    'conhost.exe', 'wezterm-gui.exe', 'wezterm.exe', 'alacritty.exe',
+    'kitty.exe', 'mintty.exe', 'conemu.exe', 'conemu64.exe', 'conemuc.exe',
+    'conemuc64.exe', 'cmder.exe', 'hyper.exe', 'tabby.exe', 'rio.exe',
+    'warp.exe', 'putty.exe', 'mobaxterm.exe', 'wsl.exe', 'bash.exe',
+    # Linux (as /proc/<pid>/comm reports them; 15-char kernel limit)
+    'wezterm-gui', 'wezterm', 'alacritty', 'kitty', 'ghostty',
+    'foot', 'footclient', 'konsole', 'gnome-terminal-', 'kgx', 'ptyxis',
+    'xfce4-terminal', 'mate-terminal', 'lxterminal', 'qterminal', 'tilix',
+    'terminator', 'xterm', 'urxvt', 'rxvt', 'st', 'sakura', 'guake',
+    'yakuake', 'tilda', 'terminology', 'hyper', 'tabby', 'rio',
+    'warp-terminal', 'contour', 'blackbox', 'deepin-terminal',
+    'cool-retro-term', 'mlterm', 'zutty',
 }
 
 IDE_EXECUTABLES = {
@@ -27,18 +37,34 @@ IDE_EXECUTABLES = {
     'datagrip64.exe', 'datagrip.exe', 'rider64.exe', 'rider.exe',
     'rubymine64.exe', 'rubymine.exe', 'goland64.exe', 'goland.exe',
     'phpstorm64.exe', 'phpstorm.exe', 'studio64.exe', 'studio.exe',
-    # Microsoft
-    'code.exe', 'insiders.exe', 'devenv.exe',
+    'rustrover64.exe', 'rustrover.exe', 'fleet.exe',
+    # Microsoft & Electron forks
+    'code.exe', 'insiders.exe', 'devenv.exe', 'codium.exe',
+    'cursor.exe', 'windsurf.exe', 'antigravity.exe',
     # Editors
-    'vim.exe', 'gvim.exe', 'nvim.exe', 'nvim-qt.exe',
-    # Linux (as /proc/<pid>/comm reports them)
-    'code', 'codium', 'pycharm', 'idea', 'webstorm', 'clion', 'goland', 'rider',
-    'studio', 'nvim-qt', 'gvim', 'zed', 'kate',
+    'vim.exe', 'gvim.exe', 'nvim.exe', 'nvim-qt.exe', 'neovide.exe',
+    'sublime_text.exe', 'emacs.exe', 'zed.exe', 'notepad++.exe',
+    'geany.exe', 'lapce.exe',
+    # Linux (as /proc/<pid>/comm reports them; 15-char kernel limit)
+    'code', 'code-insiders', 'codium', 'cursor', 'windsurf', 'antigravity',
+    'pycharm', 'idea', 'webstorm', 'clion', 'datagrip', 'rider',
+    'rubymine', 'goland', 'phpstorm', 'studio', 'rustrover', 'fleet',
+    'nvim-qt', 'neovide', 'gvim', 'zed', 'zed-editor', 'kate',
+    'sublime_text', 'emacs', 'eclipse', 'qtcreator', 'netbeans',
+    'codeblocks', 'spyder', 'rstudio', 'matlab', 'geany', 'lapce',
+    'helix', 'hx',
     # Others
     'eclipse.exe', 'netbeans64.exe', 'netbeans.exe',
     'codeblocks.exe', 'qtcreator.exe', 'spyder.exe',
-    'rstudio.exe', 'matlab.exe'
+    'rstudio.exe', 'matlab.exe',
 }
+
+DEFAULT_BLACKLIST = {
+    'keepass.exe', 'keepassxc.exe', '1password.exe',
+    'bitwarden.exe', 'credentialuibroker.exe', 'consent.exe',
+    # Linux (as /proc/<pid>/comm reports them)
+    'keepassxc', '1password', 'bitwarden',
+} | CONSOLE_EXECUTABLES | IDE_EXECUTABLES
 
 
 class BlacklistManager:
