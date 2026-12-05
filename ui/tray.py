@@ -51,8 +51,11 @@ class SystemTrayApp(QSystemTrayIcon):
         self.hook_manager = hook_manager
 
         # Thread-safe OSD notification
-        from ui.osd import SuspensionOSD
-        self.osd = SuspensionOSD()
+        from ui.osd import create_osd
+        self.osd = create_osd(
+            icon_path=self._icon_path,
+            fallback=lambda title, msg, ms: self.showMessage(title, msg, self.icon(), ms),
+        )
         self.suspension_signal.connect(self._handle_suspension)
 
         self.setToolTip('SwitchLang — Keyboard layout auto-switcher')

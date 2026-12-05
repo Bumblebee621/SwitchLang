@@ -160,6 +160,8 @@ def main():
     hook_manager = HookManager(engine, sensitivity, blacklist, config)
 
     app = QApplication(sys.argv)
+    app.setApplicationName('SwitchLang')
+    app.setDesktopFileName('switchlang')
     app.setQuitOnLastWindowClosed(False)
 
     QDir.addSearchPath('ui', os.path.join(BUNDLE_DIR, 'ui'))
