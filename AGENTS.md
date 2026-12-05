@@ -30,18 +30,9 @@ SwitchLang is a low-latency, real-time keyboard layout auto-switcher (English US
 ## Setup, Build & Test Commands
 
 ```bash
-# Sync runtime + dev/test/build/data dependencies (uses uv.lock)
-uv sync
-
 # Sync runtime dependencies only (or runtime + PyInstaller)
 uv sync --no-dev
 uv sync --no-dev --group build
-
-# Run the full test suite
-uv run pytest
-
-# Run a single test file
-uv run pytest tests/test_hooks_on_key.py
 
 # Run SwitchLang from source
 uv run --no-dev python main.py
@@ -65,7 +56,6 @@ uv run pyinstaller SwitchLang.spec
 
 - **Reproducibility & overwrite safety**: `data/en_corpus.txt` and `data/he_corpus.txt` are tracked with Git LFS. Download scripts (`scripts/download_corpora.py`, `scripts/download_stack_overflow_corpus_robust.py`) refuse to overwrite existing corpora unless `--force` is passed and write atomically via `.tmp` + `os.replace`. Do not re-enable silent auto-downloads in `scripts/build_quadgrams.py`.
 - **Leak-free comparisons**: Never evaluate a model on lines it trained on. Use `evaluation/corpus_ab.py` (dedup-key holdout) or `--holdout-frac` with models built strictly without the held-out slice.
-- **Read `evaluation/EXPERIMENTS.md` first**: Before proposing scoring or mode changes, check prior measurements there so already-tested ideas aren't re-derived.
 
 ## Benchmarking & Evaluation Guidelines
 
@@ -88,4 +78,4 @@ uv run python evaluation/benchmark.py data/en_corpus.txt --lang en --variants "k
 - **Tests**: Add or update focused unit tests in `tests/` for any behavioral change or bug fix, and run `uv run pytest` before finishing.
 - **Nix tracking**: Nix flakes only see Git-tracked files; ensure any new source or asset file needed at runtime is committed and referenced in `SwitchLang.spec` if packaged.
 - **Keep commits clean**: Do not commit large benchmark log dumps, local config files (`config.json`), or temporary corpus outputs (`data/corpus_ab/`).
-- **Documentation**: Preserve existing comments/docstrings unrelated to your changes, and update `README.md` or `evaluation/EXPERIMENTS.md` when user-facing behavior or model findings change.
+- **Documentation**: Preserve existing comments/docstrings unrelated to your changes, and update `README.md` when user-facing behavior change.
