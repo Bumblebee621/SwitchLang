@@ -20,6 +20,7 @@ import threading
 import time
 
 from core import osapi
+from core.engine import FAST_SWITCH_MARGIN
 from core.keymap import get_both_chars, vk_to_char
 from core.switcher import execute_switch
 
@@ -520,7 +521,9 @@ class HookManager:
 
             if should_switch:
                 self._consecutive_midword_hits += 1
-                if self._consecutive_midword_hits >= 2:
+                decisive = diff + self._evidence() > self.sensitivity.delta + FAST_SWITCH_MARGIN
+                effective_k = 1 if decisive else 2
+                if self._consecutive_midword_hits >= effective_k:
                     is_caps_fix = (current == 'he' and caps_lock)
                     if self._trigger_switch(caps_fix=is_caps_fix):
                         return True
