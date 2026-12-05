@@ -1,0 +1,50 @@
+name: Windows release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional release tag to build and upload SwitchLang_Setup.exe to (e.g. v2.0.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev --group build --python 3.14
+      - run: uv run --no-sync pyinstaller SwitchLang.spec
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc setup.iss
+          if (-not (Test-Path "Output\SwitchLang_Setup.exe")) {
+            throw "Expected Output\SwitchLang_Setup.exe was not produced"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SwitchLang-windows-x86_64
+          path: Output/SwitchLang_Setup.exe
+      - name: Upload installer to GitHub Release
+        if: github.event_name == 'release' || inputs.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: gh release upload "$env:RELEASE_TAG" Output/SwitchLang_Setup.exe --clobber
