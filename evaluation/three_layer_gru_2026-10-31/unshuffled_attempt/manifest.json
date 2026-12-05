@@ -1,0 +1,123 @@
+{
+  "branch": "feature/neural-model",
+  "base_commit": "90c2ae86dca3efb6122a75c9adfc3f3d6ac419a4",
+  "python": "3.14.7",
+  "torch": "2.14.0+rocm7.2",
+  "hparams": {
+    "emb_dim": 32,
+    "hidden_dim": 96,
+    "num_layers": 3,
+    "dropout": 0.05,
+    "lr": 0.004,
+    "weight_decay": 0.0001,
+    "batch_size": 512,
+    "epochs": 4,
+    "cosine": false
+  },
+  "seed": 0,
+  "k": 3,
+  "mode": "standard",
+  "delta": 6.0,
+  "confirmations": 2,
+  "fast_margin": 3.5,
+  "unigram_floor": 0.05,
+  "max_lines": 150000,
+  "train_words_budget": 1000000,
+  "jobs": 8,
+  "threads_per_worker": 1,
+  "checkpoint_selection": "last epoch; test folds never used for validation or tuning",
+  "collision_dictionary": "fixed external wordfreq/hspell list, shared by both models",
+  "isolation": "case/whitespace-normalized unique lines; no document/source IDs available",
+  "limitations": [
+    "Related passages from the same source may cross folds.",
+    "Existing hyperparameters were historically tuned on these corpora; this run holds them fixed and does not provide a pristine independent test corpus."
+  ],
+  "corpora": {
+    "en": {
+      "path": "data/en_corpus.txt",
+      "sha256": "01917b76cb34210d3284acd4faded3ccdc1cc728c7763ab02b4fbdb3d7a3f308",
+      "pool_lines": 38026,
+      "pool_sha256": "e26da5055b1e2548f6845a0874e3314fbe42dc194277d1fb4b9aa5844023c8aa",
+      "folds": [
+        {
+          "fold": 1,
+          "train_lines": 25350,
+          "test_lines": 12676,
+          "filtered_train_tokens": 967783,
+          "train_sha256": "d66a5440d8d3ec60400fa85cba674756e00925cbe861e482e9832812e4785e8d",
+          "test_sha256": "87ad6ffc5a5a8e496d2ae838576a757af29ed73c096571491427f933d767d55a",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 2,
+          "train_lines": 25351,
+          "test_lines": 12675,
+          "filtered_train_tokens": 949017,
+          "train_sha256": "e195c63828c896cdcace436a288a410d04574ef22aad94de8d1ef2cace269431",
+          "test_sha256": "2b4397e260b5c36eac5a61429e1a8e7a0cfbfe51f6d78a0dc0968ccddaa96130",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 3,
+          "train_lines": 25351,
+          "test_lines": 12675,
+          "filtered_train_tokens": 966122,
+          "train_sha256": "a670f770d188b2cfc237e43b71b20ac912742370feb383662906949781d6eade",
+          "test_sha256": "863874ec8871ecddeb22e58ad0845f10605f9c3f5e98aea32189dc75659f3739",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        }
+      ]
+    },
+    "he": {
+      "path": "data/he_corpus.txt",
+      "sha256": "7f54d36fd24a24d6719ed0a6d75d2e66b95692f0fb4e69cf01068d85f070bec5",
+      "pool_lines": 56716,
+      "pool_sha256": "0fcd65425f180818c836ce935b8ae3d8eb2466a378edebd94384128d7f7eba81",
+      "folds": [
+        {
+          "fold": 1,
+          "train_lines": 37810,
+          "test_lines": 18906,
+          "filtered_train_tokens": 974192,
+          "train_sha256": "aeeee4cd7ab7a5a149ccd24e557fa4b7a715a744b187731632f26b80f2e67d34",
+          "test_sha256": "db611f6c8f81b8d6340329101d3e4d455345cef6654bd0a9fd1a5e16ed4bf2d8",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 2,
+          "train_lines": 37811,
+          "test_lines": 18905,
+          "filtered_train_tokens": 983978,
+          "train_sha256": "384e62984c3f7c370adb01457bf75b0cad0bd699a685f99a1ff43d95a7ffd9c8",
+          "test_sha256": "81a9292287e8ff40e0ce0d3f2c3add3b908e040eb30ee7891c40c37642f8b972",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 3,
+          "train_lines": 37811,
+          "test_lines": 18905,
+          "filtered_train_tokens": 982268,
+          "train_sha256": "a0cfb5aba09895830bed01dbd7f1ce6dbe8f597c7b565fa7e04a41b1be1a33c0",
+          "test_sha256": "1b5f4d3ff9cba01140929c64fbef188a5879647986bd4aa8a1add239e26da69a",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        }
+      ]
+    }
+  },
+  "code_sha256": {
+    "scripts/train_char_gru.py": "c1eff680b107e703cafa08ac25c26f7d1051ab4e7a2c0bda1db3bcb893a2fd49",
+    "core/neural_model.py": "218ae790a4041c211b46779e243e11772183fa248ec98f18e6d055a6329347c0",
+    "evaluation/kfold_cv.py": "fde4e47f7a9b277b19b4ee1f3ab94fa4deaf963430ad07acbe5db7c3a00e2680",
+    "evaluation/benchmark.py": "931477f3f3dd5ea640d55b3e4ef0895df6f12d9f9131bc5f38d54145f9fb43f6",
+    "core/engine.py": "f0cef62254b047df0727cefacf633a21c0deea856f600a0897b20e92de07064e",
+    "scripts/build_quadgrams.py": "079dc3f9e3c19cece5785a62a4aabbc8603694f52a8f9ecb9da5f624eb309b68",
+    "data/collisions.json": "7ff0942ae0e957025d72e44aed25ad0d69607ab481892f2561f230f2691dfe53"
+  },
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python evaluation/kfold_cv.py --k 3 --num-layers 3 --symmetric --mode standard --lang both --epochs 4 --train-words 1000000 --jobs 8 --deltas 6.0 --no-reports --model-dir evaluation/three_layer_gru_2026-10-31/models --out evaluation/three_layer_gru_2026-10-31/results.json"
+}
