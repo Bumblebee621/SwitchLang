@@ -24,6 +24,7 @@ _STATUS_TEXT = {
     'waiting_for_desktop': 'Waiting for desktop context',
     'starting': 'Starting input service',
     'input_unavailable': 'Input service cannot access the keyboard',
+    'permission_denied': 'Permission denied for input service; reboot or log out and back in to join switchlang-client',
     'disconnected': 'Input service unavailable; reconnecting',
     'disabled': '',
     'suspended': 'Correction temporarily suspended',
@@ -246,6 +247,9 @@ class RemoteHookManager:
                 with self._lock:
                     self._connection = connection
                 self._serve_connection(connection, desktop_hyprland)
+            except PermissionError:
+                with self._lock:
+                    self._status = 'permission_denied'
             except (OSError, ValueError, KeyError, TypeError, UnicodeError):
                 with self._lock:
                     self._status = 'disconnected'

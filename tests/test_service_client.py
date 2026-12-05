@@ -232,3 +232,20 @@ def test_layout_request_expiring_during_sampling_does_not_change_layout():
         with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
             assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
     desktop.set_layout.assert_not_called()
+
+
+def test_run_reports_permission_denied_status(tmp_path):
+    from core import desktop_hyprland
+
+    client = manager(tmp_path)
+
+    def deny_and_stop():
+        client._stop_event.set()
+        raise PermissionError(13, 'Permission denied', '/run/switchlang/control.sock')
+
+    with mock.patch.object(client, '_open_connection', side_effect=deny_and_stop):
+        with mock.patch.object(desktop_hyprland, 'stop_context_tracking') as stop_tracking:
+            client._run()
+
+    assert 'switchlang-client' in client.correction_status
+    stop_tracking.assert_called_once_with()
