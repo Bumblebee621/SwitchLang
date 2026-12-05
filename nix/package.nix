@@ -49,6 +49,7 @@ stdenvNoCC.mkDerivation {
       ../installers/linux
       ../tests
       (lib.fileset.fileFilter (file: file.hasExt "py") ../evaluation)
+      (lib.fileset.fileFilter (file: file.hasExt "py") ../scripts)
       ../LICENSE
       ../THIRD_PARTY_LICENSES.md
     ];
