@@ -1,0 +1,73 @@
+{
+  "cpu": "AMD Ryzen 5 5600X",
+  "seed": 42,
+  "folds": 3,
+  "repeats": 5,
+  "distinct_decisions_per_model": 3072,
+  "timed_decisions_per_model": 15360,
+  "case_sha256": "39074514900cd7a685757bf4d51a38985385be862bcc51e3af36fc14da8d1c3a",
+  "method": "Actual EvaluationEngine.evaluate; both language scores per decision; correct/wrong layouts and prefix/delimiter calls balanced; no result cache; logging off; CPU only; model loading excluded.",
+  "one_layer_reference": "Existing shipped 1-layer weights; latency reference only, not an accuracy comparison.",
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": null,
+    "OMP_NUM_THREADS": null,
+    "MKL_NUM_THREADS": null
+  },
+  "models": {
+    "quadgram": {
+      "mean_ms": 0.009891715625,
+      "median_ms": 0.00819,
+      "p95_ms": 0.02113,
+      "max_ms": 0.055191,
+      "long_12_character_words": {
+        "mean_ms": 0.029583197395833333,
+        "median_ms": 0.0291055,
+        "p95_ms": 0.03384,
+        "max_ms": 0.059621
+      },
+      "trial_mean_range_ms": [
+        0.00952147265625,
+        0.010693837890625
+      ],
+      "pair_file_bytes": 422256
+    },
+    "one_layer_gru": {
+      "mean_ms": 0.3463295251302083,
+      "median_ms": 0.3019395,
+      "p95_ms": 0.66135,
+      "max_ms": 1.071735,
+      "long_12_character_words": {
+        "mean_ms": 0.9562061619791666,
+        "median_ms": 0.9501335,
+        "p95_ms": 0.983674,
+        "max_ms": 1.901877
+      },
+      "trial_mean_range_ms": [
+        0.3409433408203125,
+        0.3493162626953125
+      ],
+      "pair_file_bytes": 325419,
+      "weight_bytes": 347508,
+      "parameters": 86877
+    },
+    "three_layer_gru": {
+      "mean_ms": 0.9701357229817709,
+      "median_ms": 0.8333615000000001,
+      "p95_ms": 1.852976,
+      "max_ms": 3.225735,
+      "long_12_character_words": {
+        "mean_ms": 2.71281173125,
+        "median_ms": 2.666373,
+        "p95_ms": 2.958512,
+        "max_ms": 4.96415
+      },
+      "trial_mean_range_ms": [
+        0.9496951650390625,
+        1.0195619609375
+      ],
+      "pair_file_bytes": 1176487,
+      "weight_bytes": 1256940,
+      "parameters": 314235
+    }
+  }
+}

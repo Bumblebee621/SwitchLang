@@ -31,7 +31,7 @@ def _log_softmax(x):
 
 
 class CharNeuralModel:
-    """Character-level neural language model backed by a 1-layer GRU in pure NumPy."""
+    """Character-level neural language model backed by a stacked GRU in pure NumPy."""
 
     def __init__(self, model_path, floor=UNIGRAM_FLOOR):
         """Load CharGRU weights and metadata.
@@ -58,6 +58,7 @@ class CharNeuralModel:
         self.vocab_size = self.meta['vocab_size']
         self.emb_dim = self.meta['emb_dim']
         self.hidden_dim = self.meta['hidden_dim']
+        self.num_layers = self.meta.get('num_layers', 1)
         self.char_to_idx = self.meta['char_to_idx']
         self.unk_idx = self.meta.get('unk_idx', 1)
         self.pad_idx = self.meta.get('pad_idx', 0)
@@ -69,33 +70,17 @@ class CharNeuralModel:
         # Load NumPy weights
         weights = np.load(model_path)
         self.emb = weights['emb']                      # (V, E)
-        weight_ih = weights['weight_ih']              # (3*H, E)
-        weight_hh = weights['weight_hh']              # (3*H, H)
-        bias_ih = weights['bias_ih']                  # (3*H,)
-        bias_hh = weights['bias_hh']                  # (3*H,)
-        self.weight_fc = weights['weight_fc']          # (V, H)
-        self.bias_fc = weights['bias_fc']              # (V,)
+        self.weight_fc = weights['weight_fc']
+        self.bias_fc = weights['bias_fc']
+        self.layers = []
+        for layer in range(self.num_layers):
+            suffix = '' if layer == 0 else f'_l{layer}'
+            self.layers.append(tuple(weights[name + suffix] for name in
+                                     ('weight_ih', 'weight_hh', 'bias_ih', 'bias_hh')))
 
-        H = self.hidden_dim
-        # Split GRU weights into gates (r = reset, z = update, n = candidate)
-        self.w_ir = weight_ih[:H]
-        self.w_iz = weight_ih[H:2 * H]
-        self.w_in = weight_ih[2 * H:3 * H]
-
-        self.w_hr = weight_hh[:H]
-        self.w_hz = weight_hh[H:2 * H]
-        self.w_hn = weight_hh[2 * H:3 * H]
-
-        self.b_ir = bias_ih[:H]
-        self.b_iz = bias_ih[H:2 * H]
-        self.b_in = bias_ih[2 * H:3 * H]
-
-        self.b_hr = bias_hh[:H]
-        self.b_hz = bias_hh[H:2 * H]
-        self.b_hn = bias_hh[2 * H:3 * H]
-
-        # Initial hidden state (all zeros)
-        self._initial_h = np.zeros(H, dtype=np.float32)
+        # Keep the legacy one-layer state shape for existing callers.
+        shape = (self.hidden_dim,) if self.num_layers == 1 else (self.num_layers, self.hidden_dim)
+        self._initial_h = np.zeros(shape, dtype=np.float32)
 
     def _next_log_probs(self, logits):
         """Log P(next char), mixed with the unigram fallback when the model carries one."""
@@ -109,29 +94,20 @@ class CharNeuralModel:
         return self._initial_h.copy()
 
     def step(self, char, h_prev):
-        """Run a single GRU step on a character.
-        
-        Args:
-            char: Character string of length 1.
-            h_prev: Previous hidden state (1D array of shape (hidden_dim,)).
-            
-        Returns:
-            log_probs: 1D array of shape (vocab_size,) with log P(next_char | history).
-            h_next: Next hidden state (1D array of shape (hidden_dim,)).
-        """
+        """Return next-character log probabilities and one hidden state per layer."""
         token_id = self.char_to_idx.get(char, self.unk_idx)
         x = self.emb[token_id]
-
-        # Gate equations
-        r = _sigmoid(self.w_ir @ x + self.b_ir + self.w_hr @ h_prev + self.b_hr)
-        z = _sigmoid(self.w_iz @ x + self.b_iz + self.w_hz @ h_prev + self.b_hz)
-        n = np.tanh(self.w_in @ x + self.b_in + r * (self.w_hn @ h_prev + self.b_hn))
-        h_next = (1.0 - z) * n + z * h_prev
-
-        # Linear projection to vocabulary
-        logits = self.weight_fc @ h_next + self.bias_fc
-        log_probs = self._next_log_probs(logits)
-        return log_probs, h_next
+        previous = h_prev.reshape(self.num_layers, self.hidden_dim)
+        states = []
+        for h, (w_ih, w_hh, b_ih, b_hh) in zip(previous, self.layers):
+            ir, iz, inn = np.split(w_ih @ x + b_ih, 3)
+            hr, hz, hn = np.split(w_hh @ h + b_hh, 3)
+            r, z = _sigmoid(ir + hr), _sigmoid(iz + hz)
+            n = np.tanh(inn + r * hn)
+            x = (1.0 - z) * n + z * h
+            states.append(x)
+        h_next = states[0] if self.num_layers == 1 else np.stack(states)
+        return self._next_log_probs(self.weight_fc @ x + self.bias_fc), h_next
 
     def score(self, text):
         """Compute the log-probability score of a string.
@@ -148,24 +124,11 @@ class CharNeuralModel:
             return 0.0
 
         text = text.lower()
-        token_ids = [self.char_to_idx.get(ch, self.unk_idx) for ch in text]
-
         h = self.init_state()
         total_log_prob = 0.0
-
-        for i in range(len(token_ids) - 1):
-            curr_id = token_ids[i]
-            next_id = token_ids[i + 1]
-
-            x = self.emb[curr_id]
-            r = _sigmoid(self.w_ir @ x + self.b_ir + self.w_hr @ h + self.b_hr)
-            z = _sigmoid(self.w_iz @ x + self.b_iz + self.w_hz @ h + self.b_hz)
-            n = np.tanh(self.w_in @ x + self.b_in + r * (self.w_hn @ h + self.b_hn))
-            h = (1.0 - z) * n + z * h
-
-            logits = self.weight_fc @ h + self.bias_fc
-            log_probs = self._next_log_probs(logits)
-            total_log_prob += float(log_probs[next_id])
+        for char, next_char in zip(text, text[1:]):
+            log_probs, h = self.step(char, h)
+            total_log_prob += float(log_probs[self.char_to_idx.get(next_char, self.unk_idx)])
 
         return total_log_prob
 

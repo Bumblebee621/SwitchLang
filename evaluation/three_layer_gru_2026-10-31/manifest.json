@@ -1,0 +1,156 @@
+{
+  "branch": "feature/neural-model",
+  "base_commit": "90c2ae86dca3efb6122a75c9adfc3f3d6ac419a4",
+  "python": "3.14.7",
+  "torch": "2.14.0+rocm7.2",
+  "hparams": {
+    "emb_dim": 32,
+    "hidden_dim": 96,
+    "num_layers": 3,
+    "dropout": 0.05,
+    "lr": 0.004,
+    "weight_decay": 0.0001,
+    "batch_size": 512,
+    "epochs": 4,
+    "cosine": false
+  },
+  "seed": 0,
+  "k": 3,
+  "mode": "standard",
+  "delta": 6.0,
+  "confirmations": 2,
+  "fast_margin": 3.5,
+  "unigram_floor": 0.05,
+  "max_lines": 150000,
+  "train_words_budget": 1000000,
+  "jobs": 8,
+  "threads_per_worker": 1,
+  "checkpoint_selection": "last epoch; test folds never used for validation or tuning",
+  "collision_dictionary": "fixed external wordfreq/hspell list, shared by both models",
+  "isolation": "case/whitespace-normalized unique lines; no document/source IDs available",
+  "limitations": [
+    "Related passages from the same source may cross folds.",
+    "Existing hyperparameters were historically tuned on these corpora; this run holds them fixed and does not provide a pristine independent test corpus."
+  ],
+  "corpora": {
+    "en": {
+      "path": "data/en_corpus.txt",
+      "sha256": "01917b76cb34210d3284acd4faded3ccdc1cc728c7763ab02b4fbdb3d7a3f308",
+      "original_copy": "evaluation/three_layer_gru_2026-10-31/original_corpora/en_corpus.txt",
+      "original_copy_sha256": "01917b76cb34210d3284acd4faded3ccdc1cc728c7763ab02b4fbdb3d7a3f308",
+      "pool_lines": 39763,
+      "pool_sha256": "9020b15d761851f34d79f593ac1c6a71e0d5364ea2abfa4171291d7c8adcb252",
+      "folds": [
+        {
+          "fold": 1,
+          "train_lines": 26508,
+          "test_lines": 13255,
+          "filtered_train_tokens": 964495,
+          "train_sha256": "deb922b4c913595357c01cfb73e1477d23c9a6925e205b95f9cef0dcee083f3a",
+          "test_sha256": "c820c8bb80d3502c182c8e1b3233113e02023f3c667e4bc6a650c4baebcc2763",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 2,
+          "train_lines": 26509,
+          "test_lines": 13254,
+          "filtered_train_tokens": 959882,
+          "train_sha256": "dbe8c4e978b43f089810b9446c7b62e92860fd569b2e10f4fb0db3f1ec285653",
+          "test_sha256": "df9729ad945e19a32e11bf991bd3050f742197a779cc5789421293b0e231b327",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 3,
+          "train_lines": 26509,
+          "test_lines": 13254,
+          "filtered_train_tokens": 960955,
+          "train_sha256": "f57bd92eeebcb4b0379bc95ae72b54578de3dc2b72470fd806e27ac9ba80db80",
+          "test_sha256": "e3b2d0bb4464fe14c32ff2d7b9feeec541452f45ab9ffd183560cbe9f546e18d",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        }
+      ]
+    },
+    "he": {
+      "path": "data/he_corpus.txt",
+      "sha256": "7f54d36fd24a24d6719ed0a6d75d2e66b95692f0fb4e69cf01068d85f070bec5",
+      "original_copy": "evaluation/three_layer_gru_2026-10-31/original_corpora/he_corpus.txt",
+      "original_copy_sha256": "7f54d36fd24a24d6719ed0a6d75d2e66b95692f0fb4e69cf01068d85f070bec5",
+      "pool_lines": 56425,
+      "pool_sha256": "7f9d2daa5fad661d0b36aa82f13e87f3f96976ec38c0d4e255ab1658ecdbbe4b",
+      "folds": [
+        {
+          "fold": 1,
+          "train_lines": 37616,
+          "test_lines": 18809,
+          "filtered_train_tokens": 989253,
+          "train_sha256": "bb451c56e2bfee942b02bec6eba9379cbedebf19a8761c2a52f778485ff18622",
+          "test_sha256": "62c809ed6700e957ad90d67284ee49f6ab472bea422f632f03d03268b597fc27",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 2,
+          "train_lines": 37617,
+          "test_lines": 18808,
+          "filtered_train_tokens": 970889,
+          "train_sha256": "3113ca8e08c70debd77da4faa687db67950809821be6d3b3bc22448f1af90e4b",
+          "test_sha256": "417bc3890316a648eba91cbc928bc30c6effb9917812569128a714f85d98e91b",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        },
+        {
+          "fold": 3,
+          "train_lines": 37617,
+          "test_lines": 18808,
+          "filtered_train_tokens": 980656,
+          "train_sha256": "d736b3b6bf6588ab5cb28412a44c25d85ab5e2aeefa0aa89c7af8f8014be2c96",
+          "test_sha256": "0e623067b18e0c348ea1a0098f09f78410dfd9e0ddcf3ffeb10d54a002d58f5c",
+          "train_test_overlap": 0,
+          "opposing_train_test_overlap": 0
+        }
+      ]
+    }
+  },
+  "code_sha256": {
+    "scripts/train_char_gru.py": "c1eff680b107e703cafa08ac25c26f7d1051ab4e7a2c0bda1db3bcb893a2fd49",
+    "core/neural_model.py": "218ae790a4041c211b46779e243e11772183fa248ec98f18e6d055a6329347c0",
+    "evaluation/kfold_cv.py": "548a7f9360612824530da4ee13f0f6b6045915b5a7466b5b54b2fa1db5b67cb4",
+    "evaluation/benchmark.py": "931477f3f3dd5ea640d55b3e4ef0895df6f12d9f9131bc5f38d54145f9fb43f6",
+    "core/engine.py": "f0cef62254b047df0727cefacf633a21c0deea856f600a0897b20e92de07064e",
+    "scripts/build_quadgrams.py": "079dc3f9e3c19cece5785a62a4aabbc8603694f52a8f9ecb9da5f624eb309b68",
+    "data/collisions.json": "7ff0942ae0e957025d72e44aed25ad0d69607ab481892f2561f230f2691dfe53"
+  },
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python evaluation/kfold_cv.py --k 3 --num-layers 3 --shuffle-seed 42 --symmetric --mode standard --lang both --epochs 4 --train-words 1000000 --jobs 8 --deltas 6.0 --no-reports --model-dir evaluation/three_layer_gru_2026-10-31/models --out evaluation/three_layer_gru_2026-10-31/results.json",
+  "shuffle_seed": 42,
+  "shuffle_stage": "After normalization/deduplication of up to 150000 eligible lines; before word-budget trimming and fold assignment. In memory only.",
+  "model_artifact_sha256": {
+    "models/switchlang_kfold_he_0hwowtcy/neural_he_f2.npz": "2380fad1b64ce362f66f4655a64a72b5516fe81dc89bc14204f2ca008d841197",
+    "models/switchlang_kfold_he_0hwowtcy/neural_he_f2.meta.json": "af4c34261af7c0bda66837e14e4f943753bd9e081a7fb3bde755d9f70f568605",
+    "models/switchlang_kfold_he_0hwowtcy/neural_he_f0.npz": "6eaedfc79ba9c9ba902fbecdcd08095d62c5bd2c95c48aa696d724ff1da25545",
+    "models/switchlang_kfold_he_0hwowtcy/neural_he_f0.meta.json": "73d772031f5d5558bb1b9bee25990bb0856148b9fe0764331f591712761dc1f0",
+    "models/switchlang_kfold_he_0hwowtcy/neural_en_f0.npz": "568707ceaed5ffdc16a329e6dccf7cddc4d1661e90e49de71d72d7b03e6b1d5a",
+    "models/switchlang_kfold_he_0hwowtcy/neural_en_f0.meta.json": "b723025ed7dc60115a287cf18797a71f4e8c185e67b2c51bd5c6c03889e55c5c",
+    "models/switchlang_kfold_he_0hwowtcy/neural_en_f1.npz": "9d851e981269b3d2ed26f9b7adf9bcab9ec6bf83c77f10e5a2958092aab60ed1",
+    "models/switchlang_kfold_he_0hwowtcy/neural_en_f1.meta.json": "1f463c15c602cc69e25db917f66de195741a218eb35a1a08f602e20a4ae0887e",
+    "models/switchlang_kfold_he_0hwowtcy/neural_he_f1.npz": "d940ce1af1d25c87f3cf40720b659a9d5b2a56bb581102d91cc2ad001ee13d1b",
+    "models/switchlang_kfold_he_0hwowtcy/neural_he_f1.meta.json": "f9794333e749818d62198b121ceee3a2c5a2ff6269536f2eb044a25c5b6cf398",
+    "models/switchlang_kfold_he_0hwowtcy/neural_en_f2.npz": "23997c6fb5be4f44796aaf2888aa9aae0255a11c261695f29845f2b28930c96f",
+    "models/switchlang_kfold_he_0hwowtcy/neural_en_f2.meta.json": "9864945fa3e90a55c2e6f6ad8ed92fa4c9c407bbceada3ac3c3a4d84a8190423",
+    "models/switchlang_kfold_en_t3euxu68/neural_he_f2.npz": "c7da070614966bc5c91c01259e3c2f8a5bc2799bddb62516cdfa429e64a64d7b",
+    "models/switchlang_kfold_en_t3euxu68/neural_he_f2.meta.json": "745a1bed1ef974b805c5fa73a2aa7dc07e6422bd90e5823482fda84fce755266",
+    "models/switchlang_kfold_en_t3euxu68/neural_he_f0.npz": "d0ea8b774ac014c38b6976402fa19adea468057b8b2d1b9568122bf305ac8a18",
+    "models/switchlang_kfold_en_t3euxu68/neural_he_f0.meta.json": "98dfeea7f66b9c922eba0ea93616df9acb001862b324a29e3f0366b87f86e73c",
+    "models/switchlang_kfold_en_t3euxu68/neural_en_f0.npz": "0a611e81c8d65a7cc706878c9280824c48a63d0fc4fff41313ee83afa8daa62c",
+    "models/switchlang_kfold_en_t3euxu68/neural_en_f0.meta.json": "ab487f0616319ae5a1bf53b82cf1ac1af38c4e1516484980364e65a51b19fe79",
+    "models/switchlang_kfold_en_t3euxu68/neural_en_f1.npz": "3caf1f17cca20267ba12c22c7918fe0af8b3540b061e65323e922b47eb18a7ab",
+    "models/switchlang_kfold_en_t3euxu68/neural_en_f1.meta.json": "54a97ee773965eed45544d6c5aa980b56820e10de07652a59e09c7aaba6e4414",
+    "models/switchlang_kfold_en_t3euxu68/neural_he_f1.npz": "b032413b06766c5107a376739577a674beb68a226198ea997e08ba489e587b73",
+    "models/switchlang_kfold_en_t3euxu68/neural_he_f1.meta.json": "a065026fc4ecf6a1d7dae70a2777c5d13180886cd797c4d58305a7130a5a7a83",
+    "models/switchlang_kfold_en_t3euxu68/neural_en_f2.npz": "6fcc74b914fbd4aa2d51aed6b74a7475814391140b1fb9fe447e84874bebccf2",
+    "models/switchlang_kfold_en_t3euxu68/neural_en_f2.meta.json": "c9bf6a2100c02c3d8c104920907afa2a35cbe3fff44806a0c986f2167d65c7c5"
+  },
+  "completion": "All three folds completed for both languages; process exit code 0."
+}

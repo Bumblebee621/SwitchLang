@@ -1,0 +1,33 @@
+{
+  "aggregation": "arithmetic mean of the three fold rates and mean correction delays",
+  "languages": {
+    "he": {
+      "test_lines": 56425,
+      "test_words": 1485145,
+      "quadgram": {
+        "incorrect_switches_per_1000_words": 0.036423010641362275,
+        "uncorrected_words_per_1000_words": 1.3314875713855103,
+        "mean_characters_before_correction": 6.081789717587331
+      },
+      "three_layer_gru": {
+        "incorrect_switches_per_1000_words": 0.01622460543485682,
+        "uncorrected_words_per_1000_words": 1.2141722909760702,
+        "mean_characters_before_correction": 5.262949039595446
+      }
+    },
+    "en": {
+      "test_lines": 39763,
+      "test_words": 1482124,
+      "quadgram": {
+        "incorrect_switches_per_1000_words": 0.17955184833494112,
+        "uncorrected_words_per_1000_words": 1.307686728549426,
+        "mean_characters_before_correction": 5.875108484395405
+      },
+      "three_layer_gru": {
+        "incorrect_switches_per_1000_words": 0.19293438675922686,
+        "uncorrected_words_per_1000_words": 1.2308487424052938,
+        "mean_characters_before_correction": 5.054685714924231
+      }
+    }
+  }
+}

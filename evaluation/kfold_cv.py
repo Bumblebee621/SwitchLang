@@ -1,7 +1,7 @@
 """
 kfold_cv.py — Strict K-Fold Cross-Validation: Neural Char-GRU vs Quadgram.
 
-Guarantees 100% data leakage prevention:
+Line-level held-out evaluation (not document/source-level isolation):
 For each fold f in [0, K):
   - Training set = lines where (i % K != f)
   - Test set     = lines where (i % K == f)
@@ -19,6 +19,7 @@ import io
 import json
 import logging
 import os
+import random
 import shutil
 import statistics
 import sys
@@ -94,9 +95,16 @@ def extract_words_from_lines(lines, allowed_chars=None, max_words=300_000):
     return words
 
 
-def load_pool(lang, data_dir, k, max_lines, train_words):
+def unique_lines(lines):
+    """Deduplicate the case/whitespace-normalized text consumed by training."""
+    return list(dict.fromkeys(' '.join(line.lower().split()) for line in lines if line.strip()))
+
+
+def load_pool(lang, data_dir, k, max_lines, train_words, shuffle_seed=None):
     """Unique lines of *lang*'s corpus, trimmed so the K-1 training folds hold ~*train_words* words."""
-    lines = list(dict.fromkeys(load_corpus_lines(os.path.join(data_dir, f'{lang}_corpus.txt'), lang, cap=max_lines)))
+    lines = unique_lines(load_corpus_lines(os.path.join(data_dir, f'{lang}_corpus.txt'), lang, cap=max_lines))
+    if shuffle_seed is not None:
+        random.Random(shuffle_seed).shuffle(lines)
     if not train_words:
         return lines
     budget = train_words * k / (k - 1)
@@ -112,7 +120,7 @@ def load_pool(lang, data_dir, k, max_lines, train_words):
 def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['epochs'], jobs=8,
                          max_words=300_000, mode='technical', confirmations=2,
                          symmetric=False, other_lines=None, max_test_lines=None, folds=None,
-                         fast_margin=FAST_SWITCH_MARGIN):
+                         fast_margin=FAST_SWITCH_MARGIN, num_layers=GRU_HPARAMS['num_layers'], model_dir=None):
     """Run strict K-fold CV comparing Quadgram vs Neural on the same held-out folds.
 
     Returns {delta: (fold_results, merged_reports)}; models are trained once per fold
@@ -120,13 +128,15 @@ def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['ep
     """
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(project_root, 'data')
-    temp_dir = tempfile.mkdtemp(prefix=f'switchlang_kfold_{lang}_')
+    if model_dir:
+        os.makedirs(model_dir, exist_ok=True)
+    temp_dir = tempfile.mkdtemp(prefix=f'switchlang_kfold_{lang}_', dir=model_dir)
     other_lang = 'he' if lang == 'en' else 'en'
 
     # Folds split by index, so a repeated line could land in both train and test.
-    lines = list(dict.fromkeys(lines))
+    lines = unique_lines(lines)
     if other_lines:
-        other_lines = list(dict.fromkeys(other_lines))
+        other_lines = unique_lines(other_lines)
 
     logger.info("Running %d-fold Cross-Validation for %s on %d unique lines (mode=%s, K=%d, symmetric=%s)...",
                 k, lang.upper(), len(lines), mode, confirmations, symmetric)
@@ -157,6 +167,7 @@ def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['ep
             quad_other_path = None
             if symmetric and other_lines:
                 train_lines_other = [l for i, l in enumerate(other_lines) if (i % k) != f]
+                assert not set(train_lines_other) & set(test_lines_prim), 'test line leaked into opposing model'
                 quad_dict_other = build_quadgrams_from_lines(train_lines_other, ALLOWED[other_lang], min_count=2, num_workers=jobs)
                 quad_other_path = os.path.join(temp_dir, f'quad_{other_lang}_f{f}.marisa')
                 quad_other_meta = os.path.join(temp_dir, f'quad_{other_lang}_f{f}.meta.json')
@@ -168,7 +179,7 @@ def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['ep
             t0 = time.time()
             train_words_prim = extract_words_from_lines(train_lines_prim, allowed_chars=CHARS[lang], max_words=max_words)
             logger.info("Extracted %d train words for fold %d %s neural training", len(train_words_prim), f + 1, lang.upper())
-            neural_prim, vocab_prim = train_model(train_words_prim, lang=lang, epochs=epochs)
+            neural_prim, vocab_prim = train_model(train_words_prim, lang=lang, epochs=epochs, num_layers=num_layers)
             neural_prim_base = os.path.join(temp_dir, f'neural_{lang}_f{f}')
             export_numpy_weights(neural_prim, vocab_prim, neural_prim_base)
             neural_prim_path = f"{neural_prim_base}.npz"
@@ -177,7 +188,7 @@ def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['ep
             if symmetric and other_lines:
                 train_words_other = extract_words_from_lines(train_lines_other, allowed_chars=CHARS[other_lang], max_words=max_words)
                 logger.info("Extracted %d train words for fold %d %s shadow neural training", len(train_words_other), f + 1, other_lang.upper())
-                neural_other, vocab_other = train_model(train_words_other, lang=other_lang, epochs=epochs)
+                neural_other, vocab_other = train_model(train_words_other, lang=other_lang, epochs=epochs, num_layers=num_layers)
                 neural_other_base = os.path.join(temp_dir, f'neural_{other_lang}_f{f}')
                 export_numpy_weights(neural_other, vocab_other, neural_other_base)
                 neural_other_path = f"{neural_other_base}.npz"
@@ -261,7 +272,7 @@ def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['ep
 
     finally:
         shutdown_pool()
-        if os.path.exists(temp_dir):
+        if not model_dir and os.path.exists(temp_dir):
             shutil.rmtree(temp_dir, ignore_errors=True)
 
     return {d: (fold_results[d], {name: merge_reports(rs) for name, rs in reports[d].items()})
@@ -271,7 +282,7 @@ def run_kfold_evaluation(lang, lines, k=5, deltas=(6.0,), epochs=GRU_HPARAMS['ep
 def print_cv_table(lang, results, delta):
     """Print clean comparison table across folds with comprehensive metrics."""
     print(f"\n{'=' * 115}")
-    print(f" {lang.upper()} K-FOLD CROSS-VALIDATION RESULTS ({len(results)} FOLDS, DELTA {delta:g}, ZERO DATA LEAKAGE)")
+    print(f" {lang.upper()} K-FOLD CROSS-VALIDATION RESULTS ({len(results)} FOLDS, DELTA {delta:g}, HELD-OUT LINES)")
     print(f"{'=' * 115}")
     print(f"{'Fold':<5} {'Lines':>6} {'Words':>8} | {'Quad FP':>7} {'Neur FP':>7} {'ΔFP':>7} | {'Quad FN':>7} {'Neur FN':>7} {'ΔFN%':>7} | "
           f"{'Med (c)':>9} | {'Mean (c)':>11} | {'P95 (c)':>9} | {'Recov':>7} | {'Switched%':>11}")
@@ -353,9 +364,11 @@ def main():
     parser = argparse.ArgumentParser(description="Strict K-Fold Cross-Validation for SwitchLang")
     parser.add_argument('--k', type=int, default=3, help="Number of folds (default: 3)")
     parser.add_argument('--max-lines', type=int, default=150_000, help="Corpus lines read before dedupe and --train-words trimming (default: 150000)")
+    parser.add_argument('--shuffle-seed', type=int, default=42, help='Seed for line shuffle before budget trimming and fold splitting (default: 42)')
     parser.add_argument('--train-words', type=int, default=1_000_000, help="Words in each fold's training share, per language; 0 keeps every line read (default: 1000000)")
     parser.add_argument('--lang', choices=['en', 'he', 'both'], default='both', help="Language to evaluate")
     parser.add_argument('--epochs', type=int, default=GRU_HPARAMS['epochs'], help="Neural training epochs per fold (default: GRU_HPARAMS)")
+    parser.add_argument('--num-layers', type=int, default=GRU_HPARAMS['num_layers'], help='Stacked GRU layers')
     parser.add_argument('--jobs', type=int, default=8, help="Parallel evaluation jobs")
     parser.add_argument('--deltas', default='6.0', help="Comma-separated delta thresholds to score each fold at (default: 6.0)")
     parser.add_argument('--confirmations', type=int, default=2, help="Consecutive confirmations (default: 2)")
@@ -365,6 +378,7 @@ def main():
     parser.add_argument('--no-reports', action='store_true', default=False, help="Skip printing detailed benchmark FP/FN reports after fold table")
     parser.add_argument('--fast-margin', type=float, default=FAST_SWITCH_MARGIN, help=f"Mid-word margin past delta that switches on one keystroke (default: {FAST_SWITCH_MARGIN})")
     parser.add_argument('--folds', default=None, help="Comma-separated 1-based folds to run (default: all)")
+    parser.add_argument('--model-dir', help='Keep fold-trained weights and tries under this directory')
     parser.add_argument('--out', default=None, help="Write per-fold results for every language and delta to this JSON file")
     args = parser.parse_args()
 
@@ -376,12 +390,12 @@ def main():
     out = {}
 
     for lang in langs:
-        lines = load_pool(lang, data_dir, args.k, args.max_lines, args.train_words)
+        lines = load_pool(lang, data_dir, args.k, args.max_lines, args.train_words, shuffle_seed=args.shuffle_seed)
 
         other_lines = None
         if args.symmetric:
             other_lang = 'he' if lang == 'en' else 'en'
-            other_lines = load_pool(other_lang, data_dir, args.k, args.max_lines, args.train_words)
+            other_lines = load_pool(other_lang, data_dir, args.k, args.max_lines, args.train_words, shuffle_seed=args.shuffle_seed)
 
         sweep = run_kfold_evaluation(
             lang=lang,
@@ -397,6 +411,8 @@ def main():
             other_lines=other_lines,
             folds=[int(f) - 1 for f in args.folds.split(',')] if args.folds else None,
             fast_margin=args.fast_margin,
+            num_layers=args.num_layers,
+            model_dir=args.model_dir,
         )
 
         out[lang] = {str(d): results for d, (results, _) in sweep.items()}

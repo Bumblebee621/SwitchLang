@@ -1,0 +1,4 @@
+# Local corpus backups and experimental weights stay available without being committed.
+original_corpora/
+models/
+unshuffled_attempt/

@@ -1,7 +1,7 @@
 """
 train_char_gru.py — Train lightweight character-level GRU sequence models for SwitchLang.
 
-Trains a 1-layer Char-GRU language model for English and Hebrew, then exports:
+Trains a configurable-depth Char-GRU language model for English and Hebrew, then exports:
 1. Compact NumPy weights (.npz) for zero-dependency runtime (~50 KB).
 2. Model metadata (.meta.json) with character vocabulary.
 3. ONNX model (.onnx) for optional ONNX Runtime acceleration.
@@ -43,6 +43,7 @@ HE_CHARS = sorted(ALLOWED_HE)
 GRU_HPARAMS = {
     'emb_dim': 32,
     'hidden_dim': 96,
+    'num_layers': 1,
     'dropout': 0.05,
     'lr': 0.004,
     'weight_decay': 1e-4,
@@ -53,9 +54,9 @@ GRU_HPARAMS = {
 
 
 class CharGRU(nn.Module):
-    """Compact 1-layer character GRU language model with dropout regularization."""
+    """Compact stacked character GRU language model with dropout regularization."""
 
-    def __init__(self, vocab_size, emb_dim, hidden_dim, dropout):
+    def __init__(self, vocab_size, emb_dim, hidden_dim, dropout, num_layers=1):
         super().__init__()
         self.vocab_size = vocab_size
         self.emb_dim = emb_dim
@@ -63,7 +64,7 @@ class CharGRU(nn.Module):
 
         self.emb = nn.Embedding(vocab_size, emb_dim, padding_idx=0)
         self.drop = nn.Dropout(dropout)
-        self.gru = nn.GRU(emb_dim, hidden_dim, batch_first=True)
+        self.gru = nn.GRU(emb_dim, hidden_dim, num_layers=num_layers, batch_first=True)
         self.fc = nn.Linear(hidden_dim, vocab_size)
 
     def forward(self, x, h=None):
@@ -71,7 +72,7 @@ class CharGRU(nn.Module):
         
         Args:
             x: Tensor of shape (batch, seq_len)
-            h: Optional initial hidden state (1, batch, hidden_dim)
+            h: Optional initial hidden state (num_layers, batch, hidden_dim)
             
         Returns:
             logits: Tensor of shape (batch, seq_len, vocab_size)
@@ -181,7 +182,7 @@ def train_model(words, lang='en', val_words=None, device=None, seed=0, **hparams
 
     if device is None:
         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    model = CharGRU(vocab_size, emb_dim, hidden_dim, dropout=dropout).to(device)
+    model = CharGRU(vocab_size, emb_dim, hidden_dim, dropout=dropout, num_layers=hp['num_layers']).to(device)
     criterion = nn.CrossEntropyLoss(ignore_index=0)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = (torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs * len(loader))
@@ -275,13 +276,14 @@ def export_numpy_weights(model, vocab_info, output_base):
 
     weights = {
         'emb': state['emb.weight'].numpy(),
-        'weight_ih': state['gru.weight_ih_l0'].numpy(),
-        'weight_hh': state['gru.weight_hh_l0'].numpy(),
-        'bias_ih': state['gru.bias_ih_l0'].numpy(),
-        'bias_hh': state['gru.bias_hh_l0'].numpy(),
         'weight_fc': state['fc.weight'].numpy(),
         'bias_fc': state['fc.bias'].numpy(),
     }
+
+    for layer in range(model.gru.num_layers):
+        suffix = '' if layer == 0 else f'_l{layer}'
+        for name in ('weight_ih', 'weight_hh', 'bias_ih', 'bias_hh'):
+            weights[name + suffix] = state[f'gru.{name}_l{layer}'].numpy()
 
     np.savez_compressed(npz_path, **weights)
     file_size_kb = os.path.getsize(npz_path) / 1024
@@ -296,7 +298,7 @@ def export_onnx(model, vocab_info, output_base):
     """Export PyTorch model to ONNX."""
     onnx_path = f"{output_base}.onnx"
     dummy_input = torch.tensor([[1, 2, 3]], dtype=torch.long)
-    dummy_h = torch.zeros(1, 1, vocab_info['hidden_dim'])
+    dummy_h = torch.zeros(model.gru.num_layers, 1, vocab_info['hidden_dim'])
 
     try:
         torch.onnx.export(
