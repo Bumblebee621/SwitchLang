@@ -3,7 +3,7 @@
 
 #define MyAppName "SwitchLang"
 #ifndef MyAppVersion
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.0.1"
 #endif
 #define MyAppPublisher "Ariel Assis"
 #define MyAppExeName "SwitchLang.exe"
