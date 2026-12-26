@@ -94,6 +94,9 @@ _EVDEV_TO_VK.update({
 _VK_TO_EVDEV = {vk: code for code, vk in _EVDEV_TO_VK.items() if code != 96} | {0x10: 42, 0x11: 29, 0x12: 56}
 
 _keyboards, _pointers = {}, {}  # fd -> /dev/input path
+_HOTPLUG_RETRY_GRACE = 2.0  # seconds to let udev finish permissions on hotplugged pointers
+_pending_pointers = {}  # path -> monotonic deadline before warning on open failure
+_warned_pointers = set()  # unreadable pointer paths already warned while continuously present
 _uinput = None
 _caps_lock = False  # mirrors the Caps Lock LED; updated from uinput LED events
 _emit_lock = threading.Lock()
@@ -235,16 +238,39 @@ def _watch_dev_input():
         return None
 
 
-def _rescan(release_timeout=0.2):
+def _rescan(release_timeout=0.2, defer_pointer_warnings=False):
     """Open the pointers and grab the keyboards that aren't open yet.
     Returns how many keyboards were skipped because another program grabbed them."""
     keyboards, pointers = _devices()
+    pointer_set = set(pointers)
+    for path in list(_pending_pointers):
+        if path not in pointer_set:
+            _pending_pointers.pop(path, None)
+    _warned_pointers.intersection_update(pointer_set)
     known = {*_keyboards.values(), *_pointers.values()}
+    now = time.monotonic()
     for path in pointers:
         if _stop_event.is_set():
             return 0
-        if path not in known and (fd := _open(path, level=logging.WARNING)) is not None:
+        if path in known:
+            _pending_pointers.pop(path, None)
+            _warned_pointers.discard(path)
+            continue
+        if path in _warned_pointers:
+            should_warn = False
+        elif defer_pointer_warnings:
+            deadline = _pending_pointers.setdefault(path, now + _HOTPLUG_RETRY_GRACE)
+            should_warn = now >= deadline
+        else:
+            should_warn = True
+        level = logging.WARNING if should_warn else logging.DEBUG
+        if (fd := _open(path, level=level)) is not None:
             _pointers[fd] = path
+            _pending_pointers.pop(path, None)
+            _warned_pointers.discard(path)
+        elif should_warn:
+            _pending_pointers.pop(path, None)
+            _warned_pointers.add(path)
     busy = 0
     for path in keyboards:
         if _stop_event.is_set():
@@ -325,6 +351,8 @@ def stop_hooks():
         os.close(fd)  # Closing a grabbed device releases the grab.
     _keyboards.clear()
     _pointers.clear()
+    _pending_pointers.clear()
+    _warned_pointers.clear()
     # A correction worker may be midway through a write when shutdown begins.
     # Serialize close with that write and deny all later emissions.
     with _emit_lock:
@@ -342,8 +370,11 @@ def _read_loop():
         while _running:
             # inotify last: unplugged devices are dropped before the rescan reopens their path.
             fds = [*_keyboards, *_pointers, _uinput] + ([_inotify] if _inotify is not None else [])
+            timeout = 0.5
+            if _pending_pointers:
+                timeout = max(0.0, min(timeout, min(_pending_pointers.values()) - time.monotonic()))
             try:
-                ready = select.select(fds, [], [], 0.5)[0]
+                ready = select.select(fds, [], [], timeout)[0]
             except Exception:  # e.g. a closed fd; back off instead of spinning
                 logger.error('Error handling input event')
                 time.sleep(0.5)
@@ -354,7 +385,7 @@ def _read_loop():
                 if fd == _inotify:
                     try:
                         os.read(fd, 65536)  # drain; what changed doesn't matter
-                        _rescan()
+                        _rescan(defer_pointer_warnings=True)
                     except Exception:
                         logger.error('Error rescanning input devices')
                     continue
@@ -381,6 +412,11 @@ def _read_loop():
                             _on_click()
                 except Exception:
                     logger.error('Error handling input event')  # keep the reader alive
+            if _running and _pending_pointers and min(_pending_pointers.values()) <= time.monotonic():
+                try:
+                    _rescan(defer_pointer_warnings=True)
+                except Exception:
+                    logger.error('Error rescanning input devices')
     finally:
         # Reader gone (stop or crash): hand the keyboards back so keys reach the desktop.
         for fd in _keyboards:

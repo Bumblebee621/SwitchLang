@@ -2,9 +2,16 @@
 test_os_linux.py — key tables and the forward-or-block decision of the Linux input layer.
 """
 
+import ctypes
+import errno
+import logging
 import os
 import sys
+import tempfile
+import threading
+import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from core import os_linux
@@ -135,8 +142,120 @@ class TestRescan(unittest.TestCase):
         self.assertEqual([c.args[0] for c in open_.call_args_list], [mouse, new])
         ioctl.assert_any_call(7, os_linux.EVIOCGRAB, 1)
 
+    def test_startup_unreadable_pointer_warns_immediately_once(self):
+        mouse = '/dev/input/event4'
+        perm_err = PermissionError(errno.EACCES, 'Permission denied', mouse)
+        with mock.patch.dict(os_linux._keyboards, {}, clear=True), \
+                mock.patch.dict(os_linux._pointers, {}, clear=True), \
+                mock.patch.dict(os_linux._pending_pointers, {}, clear=True), \
+                mock.patch.object(os_linux, '_warned_pointers', set()), \
+                mock.patch.object(os_linux, '_devices', return_value=([], [mouse])), \
+                mock.patch.object(os_linux.os, 'open', side_effect=perm_err):
+            with self.assertLogs('switchlang.os', 'WARNING') as cm:
+                os_linux._rescan()
+            self.assertEqual(len(cm.output), 1)
+            self.assertIn(f'Skipping {mouse}', cm.output[0])
+
+            # Repeated rescans while the same pointer stays unreadable must not spam warnings.
+            with self.assertNoLogs('switchlang.os', 'WARNING'):
+                os_linux._rescan()
+
+            # Once unplugged and seen again later, a fresh failure warns once again.
+            with mock.patch.object(os_linux, '_devices', return_value=([], [])):
+                os_linux._rescan()
+            with self.assertLogs('switchlang.os', 'WARNING') as cm2:
+                os_linux._rescan()
+            self.assertEqual(len(cm2.output), 1)
+
 
 class TestReadLoop(unittest.TestCase):
+
+    def _run_hotplug_loop(self, events_fn, grace=0.05):
+        records = []
+
+        class _Capture(logging.Handler):
+            def emit(self, record):
+                records.append(record.getMessage())
+
+        handler = _Capture(logging.WARNING)
+        os_logger = logging.getLogger('switchlang.os')
+        os_logger.addHandler(handler)
+        prev_level = os_logger.level
+        os_logger.setLevel(logging.DEBUG)
+        self.addCleanup(lambda: (os_logger.removeHandler(handler), os_logger.setLevel(prev_level)))
+
+        with tempfile.TemporaryDirectory(prefix='switchlang_hotplug_') as tmp:
+            dev_input = Path(tmp)
+            libc = ctypes.CDLL(None, use_errno=True)
+            inotify_fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+            self.assertGreaterEqual(inotify_fd, 0)
+            wd = libc.inotify_add_watch(
+                inotify_fd,
+                os.fsencode(dev_input),
+                os_linux.IN_CREATE | os_linux.IN_ATTRIB,
+            )
+            self.assertGreaterEqual(wd, 0)
+            uinput_r, uinput_w = os.pipe()
+            os_linux._stop_event.clear()
+            present_pointers = []
+            opened_paths = []
+            try:
+                with mock.patch.dict(os_linux._keyboards, {}, clear=True), \
+                        mock.patch.dict(os_linux._pointers, {}, clear=True), \
+                        mock.patch.dict(os_linux._pending_pointers, {}, clear=True), \
+                        mock.patch.object(os_linux, '_warned_pointers', set()), \
+                        mock.patch.object(os_linux, '_HOTPLUG_RETRY_GRACE', grace), \
+                        mock.patch.object(os_linux, '_uinput', uinput_r), \
+                        mock.patch.object(os_linux, '_inotify', inotify_fd), \
+                        mock.patch.object(os_linux, '_running', True), \
+                        mock.patch.object(os_linux, '_devices', side_effect=lambda: ([], list(present_pointers))):
+                    reader = threading.Thread(target=os_linux._read_loop, daemon=True)
+                    reader.start()
+                    time.sleep(0.03)
+                    events_fn(dev_input, present_pointers)
+                    time.sleep(0.08)
+                    opened_paths = list(os_linux._pointers.values())
+                    os_linux._running = False
+                    os_linux._stop_event.set()
+                    reader.join(timeout=2.0)
+                    for fd in list(os_linux._pointers):
+                        os.close(fd)
+            finally:
+                os.close(inotify_fd)
+                os.close(uinput_r)
+                os.close(uinput_w)
+        return opened_paths, records
+
+    def test_hotplug_pointer_waits_for_permissions_without_warning(self):
+        created = []
+
+        def events(dev_input, present_pointers):
+            event4 = dev_input / 'event4'
+            created.append(str(event4))
+            present_pointers.append(str(event4))
+            os.close(os.open(event4, os.O_CREAT | os.O_WRONLY, 0o000))
+            time.sleep(0.01)
+            (dev_input / 'mouse0').touch()
+            time.sleep(0.01)
+            os.chmod(event4, 0o400)
+
+        opened, warnings = self._run_hotplug_loop(events, grace=2.0)
+        self.assertEqual(opened, created)
+        self.assertEqual(warnings, [])
+
+    def test_hotplug_permanently_unreadable_pointer_warns_once_after_grace(self):
+        def events(dev_input, present_pointers):
+            event4 = dev_input / 'event4'
+            present_pointers.append(str(event4))
+            os.close(os.open(event4, os.O_CREAT | os.O_WRONLY, 0o000))
+            time.sleep(0.12)
+            # Trigger another unrelated inotify event after the warning has fired.
+            (dev_input / 'mouse0').touch()
+
+        opened, warnings = self._run_hotplug_loop(events, grace=0.05)
+        self.assertEqual(opened, [])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn('Permission denied', warnings[0])
 
     def test_handler_error_is_logged_and_keyboards_released(self):
         kbd_r, kbd_w = os.pipe()
