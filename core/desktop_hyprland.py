@@ -3,12 +3,15 @@ desktop_hyprland.py — active layout and focused window through Hyprland's IPC 
 """
 
 import json
+import logging
 import os
 import socket
 import threading
 import time
 
 from core.keymap import XKB_LAYOUT_LANG
+
+logger = logging.getLogger('switchlang.desktop')
 
 _SOCKET = os.path.join(os.environ.get('XDG_RUNTIME_DIR', ''), 'hypr',
                        os.environ.get('HYPRLAND_INSTANCE_SIGNATURE', ''), '.socket.sock')
@@ -48,7 +51,8 @@ def _drain_focus_events():
                     _focus_generation += 1
     except BlockingIOError:
         pass
-    except OSError:
+    except OSError as exc:
+        logger.warning('Hyprland focus event stream dropped (%s); reconnecting', type(exc).__name__)
         _focus_socket.close()
         _focus_socket = None
         _focus_pending = b''

@@ -50,6 +50,7 @@ def _disable_core_dumps():
 def _engine_process(updates, statuses):
     """Own input descriptors in a disposable process with no user filesystem access."""
     _disable_core_dumps()
+    logging.basicConfig(level=logging.WARNING, format='%(name)s: %(levelname)s: %(message)s')
     # A stopped/killed process cannot retain grabs or race a replacement engine.
     from core import os_linux, osapi
     from core.blacklist import DEFAULT_BLACKLIST, BlacklistManager
@@ -96,7 +97,8 @@ def _engine_process(updates, statuses):
         def start_engine():
             try:
                 manager.start()
-            except Exception:
+            except Exception as exc:
+                LOGGER.error('Input worker failed to start (%s)', type(exc).__name__)
                 startup_failed.set()
             finally:
                 startup_complete.set()
@@ -180,8 +182,11 @@ class EngineWorker:
                 self.process.terminate()
             self.process.join(timeout=0.5)
             if self.process.is_alive():
+                LOGGER.warning('Input worker did not exit on SIGTERM; sending SIGKILL')
                 self.process.kill()
                 self.process.join(timeout=0.5)
+                if self.process.is_alive():
+                    LOGGER.error('Input worker still alive after SIGKILL')
             self.process.close()
             self.process = None
         for channel in (self.updates, self.statuses):
@@ -262,13 +267,18 @@ class Controller:
                 update['layout_ack'] = message['layout_ack']
             try:
                 if not self.worker.running:
+                    process = getattr(self.worker, 'process', None)
+                    if process is not None:
+                        LOGGER.warning('Input worker exited unexpectedly (exitcode=%s)', process.exitcode)
+                        self.worker.stop()
                     if self.clock() >= self.retry_at:
                         self.worker.start(update)
                         self.retry_at = self.clock() + 2.0
                         self.status_name = 'starting'
                 else:
                     self.worker.update(update)
-            except (OSError, RuntimeError, queue.Full):
+            except (OSError, RuntimeError, queue.Full) as exc:
+                LOGGER.warning('Input worker IPC failed (%s)', type(exc).__name__)
                 self.worker.stop()
                 self.status_name = 'input_unavailable'
         elif self.session_allowed:
@@ -392,6 +402,7 @@ class SessionMonitor:
     async def run(self):
         from dbus_next.aio import MessageBus
         from dbus_next import BusType, Message, MessageType
+        last_error = None
         while True:
             self.set_allowed(False)
             self.sleeping = True
@@ -420,10 +431,15 @@ class SessionMonitor:
                     body=["type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.login1'"]))
                 while self.bus.connected:
                     await asyncio.wait_for(self._refresh(), timeout=0.5)
+                    last_error = None
                     await asyncio.sleep(0.1)
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception as exc:
+                err_name = type(exc).__name__
+                if err_name != last_error:
+                    LOGGER.warning('Session monitor D-Bus error (%s); retrying', err_name)
+                    last_error = err_name
                 self.set_allowed(False)
                 await asyncio.sleep(0.5)
             finally:
@@ -444,30 +460,42 @@ class InputServer:
         self.uid = uid
         self.controller = controller
         self.client = None
+        self._closing = False
+
+    def close(self):
+        self._closing = True
+        if self.client is not None:
+            self.client.close()
 
     async def handle(self, reader, writer):
         try:
             authorized = peer_uid(writer.get_extra_info('socket')) == self.uid
         except OSError:
             authorized = False
-        if not authorized or self.client is not None:
+        if self._closing or not authorized or self.client is not None:
+            if not self._closing:
+                if not authorized:
+                    LOGGER.warning('Rejected unauthorized client connection')
+                else:
+                    LOGGER.warning('Rejected duplicate client connection')
             writer.close()
             await writer.wait_closed()
             return
         self.client = writer
         self.controller.connect()
         try:
-            while True:
+            while not self._closing:
                 raw = await asyncio.wait_for(reader.readline(), timeout=CONTEXT_MAX_AGE)
-                if not raw:
+                if not raw or self._closing:
                     break
                 if not raw.endswith(b'\n'):
                     raise ProtocolError('Incomplete message')
                 response = self.controller.update(decode_message(raw))
                 writer.write(encode_message(response))
                 await asyncio.wait_for(writer.drain(), timeout=0.2)
-        except (OSError, TimeoutError, ValueError, TypeError, RecursionError):
-            pass
+        except (OSError, TimeoutError, ValueError, TypeError, RecursionError) as exc:
+            if not self._closing:
+                LOGGER.warning('Client connection aborted (%s)', type(exc).__name__)
         finally:
             self.controller.disconnect()
             self.client = None
@@ -503,14 +531,22 @@ async def serve(user, seat, path, session_types=('wayland', 'x11')):
 
     tasks = [asyncio.create_task(monitor.run()), asyncio.create_task(watchdog())]
     try:
-        async with server:
-            await stopped.wait()
+        await stopped.wait()
     finally:
+        shutdown_start = time.monotonic()
+        server_handler.close()
+        server.close()
+        if hasattr(server, 'close_clients'):
+            server.close_clients()
+        await server.wait_closed()
         controller.disconnect()
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         socket_path.unlink(missing_ok=True)
+        shutdown_elapsed = time.monotonic() - shutdown_start
+        if shutdown_elapsed > 1.0:
+            LOGGER.warning('Input service shutdown was slow (%.2fs)', shutdown_elapsed)
 
 
 def main():

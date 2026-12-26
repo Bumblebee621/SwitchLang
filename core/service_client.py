@@ -62,6 +62,7 @@ def perform_layout_request(desktop, request):
     """Apply only an authenticated service's bounded, focus-bound layout request."""
     acknowledgement = {'id': request['id'], 'ok': False}
     if time.monotonic() >= request['expires_at']:
+        logger.warning('Layout switch request expired before execution')
         return acknowledgement
     context = sample_context(desktop)
     expected = (request['window'], request['focus'])
@@ -69,6 +70,7 @@ def perform_layout_request(desktop, request):
         return acknowledgement
     try:
         if time.monotonic() >= request['expires_at']:
+            logger.warning('Layout switch request expired before execution')
             return acknowledgement
         desktop.set_layout(request['target'])
         context = sample_context(desktop)
@@ -77,8 +79,8 @@ def perform_layout_request(desktop, request):
             and (context['window'], context['focus']) == expected
             and context['layout'] == request['target']
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
-        pass
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+        logger.warning('Layout switch failed (%s)', type(exc).__name__)
     return acknowledgement
 
 
@@ -249,10 +251,16 @@ class RemoteHookManager:
                 self._serve_connection(connection, desktop_hyprland)
             except PermissionError:
                 with self._lock:
+                    prev = self._status
                     self._status = 'permission_denied'
-            except (OSError, ValueError, KeyError, TypeError, UnicodeError):
+                if not self._stop_event.is_set() and prev != 'permission_denied':
+                    logger.warning('Permission denied connecting to input service')
+            except (OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
                 with self._lock:
+                    prev = self._status
                     self._status = 'disconnected'
+                if not self._stop_event.is_set() and prev != 'disconnected':
+                    logger.warning('Input service connection lost (%s); reconnecting', type(exc).__name__)
             finally:
                 if connection is not None:
                     connection.close()

@@ -1,5 +1,8 @@
 import asyncio
+import contextlib
 import os
+import pwd
+import signal
 import socket
 import subprocess
 import sys
@@ -405,3 +408,93 @@ def test_cli_parses_session_types(monkeypatch):
     with pytest.raises(SystemExit) as exc_info:
         input_service.main()
     assert exc_info.value.code == 2
+
+
+def test_serve_exits_promptly_on_sigterm_with_active_client(tmp_path, monkeypatch):
+    from core import input_service
+
+    async def idle_monitor(self):
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr(input_service.SessionMonitor, 'run', idle_monitor)
+
+    async def run():
+        sock_path = tmp_path / 'control.sock'
+        user = pwd.getpwuid(os.getuid()).pw_name
+        serve_task = asyncio.create_task(
+            input_service.serve(user, 'seat0', str(sock_path), ('wayland', 'x11'))
+        )
+        while not sock_path.exists():
+            await asyncio.sleep(0.01)
+
+        reader, writer = await asyncio.open_unix_connection(str(sock_path))
+        got_reply = asyncio.Event()
+
+        async def heartbeat_client():
+            payload = encode_message(message(settings={'enabled': False}))
+            try:
+                while True:
+                    writer.write(payload)
+                    await writer.drain()
+                    raw = await reader.readline()
+                    if not raw:
+                        break
+                    decode_message(raw)
+                    got_reply.set()
+                    await asyncio.sleep(0.02)
+            except OSError:
+                pass
+            finally:
+                writer.close()
+                with contextlib.suppress(OSError):
+                    await writer.wait_closed()
+
+        client_task = asyncio.create_task(heartbeat_client())
+        try:
+            await asyncio.wait_for(got_reply.wait(), timeout=2.0)
+            signal.raise_signal(signal.SIGTERM)
+            await asyncio.wait_for(serve_task, timeout=1.0)
+            assert not sock_path.exists()
+        finally:
+            client_task.cancel()
+            await asyncio.gather(client_task, return_exceptions=True)
+            if not serve_task.done():
+                serve_task.cancel()
+                await asyncio.gather(serve_task, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+def test_engine_worker_stop_warns_when_sigkill_needed(caplog):
+    from core.input_service import EngineWorker
+
+    class StubbornProcess:
+        def __init__(self):
+            self.alive = True
+            self.terminated = False
+            self.killed = False
+            self.closed = False
+
+        def is_alive(self):
+            return self.alive
+
+        def terminate(self):
+            self.terminated = True
+
+        def join(self, timeout=None):
+            if self.killed:
+                self.alive = False
+
+        def kill(self):
+            self.killed = True
+
+        def close(self):
+            self.closed = True
+
+    worker = EngineWorker()
+    proc = StubbornProcess()
+    worker.process = proc
+    with caplog.at_level('WARNING', logger='switchlang.service'):
+        worker.stop()
+    assert proc.terminated and proc.killed and proc.closed
+    assert 'sending SIGKILL' in caplog.text

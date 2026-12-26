@@ -51,3 +51,47 @@ def test_callback_exception_message_is_private(caplog):
         os_linux._on_keyboard_event(30, 1)
     assert SECRET not in caplog.text
     assert 'keyboard callback' in caplog.text
+
+
+def test_operational_error_logs_omit_exception_text(caplog):
+    from core import input_service, service_client
+
+    caplog.set_level(logging.WARNING)
+
+    class FailingWorker:
+        def __init__(self):
+            self.running = True
+            self.process = None
+
+        def start(self, _update):
+            raise RuntimeError(SECRET)
+
+        def stop(self):
+            self.running = False
+
+    controller = input_service.Controller(FailingWorker())
+    controller.set_session_allowed(True)
+    controller.connect()
+    controller.update({
+        'version': 1,
+        'op': 'update',
+        'context': {'window': '0x1', 'focus': 1, 'layout': 'en', 'exe': 'editor'},
+    })
+
+    class FailingDesktop:
+        def set_layout(self, _target):
+            raise RuntimeError(SECRET)
+
+    with mock.patch.object(
+        service_client,
+        'sample_context',
+        return_value={'window': '0x1', 'focus': 1, 'layout': 'en', 'exe': 'editor'},
+    ):
+        service_client.perform_layout_request(
+            FailingDesktop(),
+            {'id': 1, 'target': 'he', 'window': '0x1', 'focus': 1, 'expires_at': 1e18},
+        )
+
+    assert SECRET not in caplog.text
+    assert 'Input worker IPC failed (RuntimeError)' in caplog.text
+    assert 'Layout switch failed (RuntimeError)' in caplog.text
