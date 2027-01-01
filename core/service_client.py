@@ -44,9 +44,10 @@ def sample_context(desktop):
         if window != context.window or type(pid) is not int or pid <= 0:
             return None
         with open(f'/proc/{pid}/comm', encoding='utf-8') as stream:
-            executable = stream.read(257).strip().lower()
+            executable = ''.join(ch for ch in stream.read(257).strip().lower() if ord(ch) >= 32)
         if (context.identity != desktop.input_identity()
-                or not isinstance(window, str) or len(window) > 256
+                or not isinstance(window, str) or not window or len(window) > 256
+                or any(ord(ch) < 32 for ch in window)
                 or type(context.focus) is not int or context.focus < 0
                 or len(executable) > 256):
             return None
@@ -54,7 +55,7 @@ def sample_context(desktop):
             'window': window, 'focus': context.focus,
             'layout': context.layout, 'exe': executable,
         }
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError):
         return None
 
 
@@ -79,7 +80,7 @@ def perform_layout_request(desktop, request):
             and (context['window'], context['focus']) == expected
             and context['layout'] == request['target']
         )
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
         logger.warning('Layout switch failed (%s)', type(exc).__name__)
     return acknowledgement
 
@@ -256,7 +257,7 @@ class RemoteHookManager:
                     self._status = 'permission_denied'
                 if not self._stop_event.is_set() and prev != 'permission_denied':
                     logger.warning('Permission denied connecting to input service')
-            except (OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            except (OSError, ValueError, KeyError, TypeError, UnicodeError, IndexError) as exc:
                 with self._lock:
                     prev = self._status
                     self._status = 'disconnected'

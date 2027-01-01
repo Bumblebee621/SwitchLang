@@ -95,6 +95,21 @@ class TestGnome(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             desktop_gnome.prepare()
 
+    def test_accel_keys_rejects_punctuation_and_allows_alnum(self):
+        for accel in ('<Super>-', '<Super>.', '<Super>`', '<Super>!', "<Super>'"):
+            with self.subTest(accel=accel):
+                self.assertIsNone(desktop_gnome._accel_keys(accel))
+        self.assertEqual(desktop_gnome._accel_keys('<Super>a'), [125, 30])
+        self.assertEqual(desktop_gnome._accel_keys('<Super>1'), [125, 2])
+
+    def test_set_layout_aborts_immediately_when_layout_unknown(self):
+        self.settings['per-window'] = True
+        with mock.patch.object(os_linux, '_emit') as emit, \
+                mock.patch.object(desktop_gnome.time, 'sleep'):
+            with self.assertRaises(RuntimeError):
+                desktop_gnome.set_layout('he')
+        emit.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

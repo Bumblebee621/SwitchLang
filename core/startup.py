@@ -11,6 +11,22 @@ def is_startup_managed():
     """Whether startup is controlled by the system configuration."""
     return sys.platform != 'win32' and 'SWITCHLANG_AUTOSTART_MANAGED' in os.environ
 
+_DESKTOP_EXEC_RESERVED = set(' \t\n"\'\\><~|&;$*?()#`')
+
+
+def _quote_desktop_exec_arg(arg):
+    """Quote an Exec= argument per the XDG Desktop Entry Specification."""
+    if not arg or any(ch in _DESKTOP_EXEC_RESERVED for ch in arg):
+        escaped = (
+            arg.replace('\\', '\\\\')
+            .replace('"', '\\"')
+            .replace('`', '\\`')
+            .replace('$', '\\$')
+        )
+        return f'"{escaped}"'
+    return arg
+
+
 def get_current_app_command():
     """Returns the command line string to run the current application.
     
@@ -18,7 +34,7 @@ def get_current_app_command():
     If script, returns 'python.exe "path/to/main.py"'.
     """
     if sys.platform != 'win32' and os.environ.get('SWITCHLANG_EXECUTABLE'):
-        return os.environ['SWITCHLANG_EXECUTABLE']
+        return _quote_desktop_exec_arg(os.environ['SWITCHLANG_EXECUTABLE'])
     if getattr(sys, 'frozen', False):
         return f'"{sys.executable}"'
     else:

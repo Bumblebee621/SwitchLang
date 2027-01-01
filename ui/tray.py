@@ -124,6 +124,11 @@ class SystemTrayApp(QSystemTrayIcon):
         self._engine_enabled = not self._engine_enabled
         self.hook_manager.set_enabled(self._engine_enabled)
 
+        if self.settings_window is not None and hasattr(self.settings_window, 'set_enabled'):
+            self.settings_window.set_enabled(self._engine_enabled)
+        elif self.settings_window is not None and hasattr(self.settings_window, 'enable_check'):
+            self.settings_window.enable_check.setChecked(self._engine_enabled)
+
         if self._engine_enabled:
             self.toggle_action.setText('Disable')
             self.showMessage(

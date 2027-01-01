@@ -198,7 +198,13 @@ def _create_uinput():
         fcntl.ioctl(fd, UI_DEV_CREATE)
         time.sleep(0.5)  # let the desktop (and any remapper) open the new device
         # A remapper that grabbed our device would feed our own keys back to us forever.
-        own = [d for d in glob.glob('/sys/class/input/event*') if _sysfs(f'{d}/device/name') == UINPUT_NAME]
+        own = []
+        for sys_dir in glob.glob('/sys/class/input/event*'):
+            try:
+                if _sysfs(f'{sys_dir}/device/name') == UINPUT_NAME:
+                    own.append(sys_dir)
+            except OSError:
+                continue
         for sys_dir in own:
             try:
                 node = os.open(f'/dev/input/{os.path.basename(sys_dir)}', os.O_RDONLY)
@@ -391,6 +397,8 @@ def _read_loop():
                     continue
                 try:
                     data = os.read(fd, _EV.size * 64)
+                except BlockingIOError:
+                    continue
                 except OSError:  # unplugged
                     if fd == _uinput:
                         continue
@@ -521,9 +529,12 @@ def _read_caps_lock_sysfs():
     """Caps Lock LED state from sysfs. Only read once, at start: grabbed keyboards
     drop the desktop's LED writes, so later changes come in as uinput LED events."""
     for path in glob.glob('/sys/class/leds/input*::capslock/brightness'):
-        with open(path) as f:
-            if f.read().strip() != '0':
-                return True
+        try:
+            with open(path) as f:
+                if f.read().strip() != '0':
+                    return True
+        except OSError:
+            continue
     return False
 
 

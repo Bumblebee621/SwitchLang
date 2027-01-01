@@ -74,3 +74,21 @@ def test_caps_fix_still_runs_when_already_in_target_hebrew_layout():
     bs.assert_called_once()
     typed.assert_called()
     toggle.assert_not_called()
+
+
+@pytest.mark.parametrize('shift', [False, True])
+def test_return_delimiter_preserves_shift_state(shift):
+    with mock.patch.object(switcher, 'get_current_layout', side_effect=['en', 'en', 'he']), \
+            mock.patch.object(switcher, 'toggle_layout'), \
+            mock.patch.object(switcher, 'send_backspaces'), \
+            mock.patch.object(switcher, 'send_string_as_keys'), \
+            mock.patch.object(switcher, 'send_vk_key') as send_vk, \
+            mock.patch.object(switcher.time, 'sleep'):
+        result = switcher.execute_switch(
+            'akuo', 'שלום', 'he',
+            trigger_delimiter='\n',
+            trigger_delimiter_shift=shift,
+            context_is_current=lambda: True,
+        )
+    assert result == 'he'
+    send_vk.assert_called_once_with(switcher.VK_RETURN, shift=shift)

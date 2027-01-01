@@ -80,6 +80,7 @@ def test_desktop_notification_sends_dbus_notify_and_tracks_replaces_id(tmp_path)
     notifier = osd.DesktopNotificationOSD(icon_path=str(icon), fallback=fallback)
 
     sent_messages = []
+    sent_args = []
     watchers = []
     replaces_ids = []
 
@@ -104,6 +105,21 @@ def test_desktop_notification_sends_dbus_notify_and_tracks_replaces_id(tmp_path)
             replaces_ids.append((value, type_id))
             return super().add(value, type_id)
 
+    orig_create_method_call = QDBusMessage.createMethodCall
+
+    def tracking_method_call(*call_args):
+        real_msg = orig_create_method_call(*call_args)
+
+        class _MessageProxy:
+            def setArguments(self, arg_list):
+                sent_args.append(list(arg_list))
+                return real_msg.setArguments(arg_list)
+
+            def __getattr__(self, name):
+                return getattr(real_msg, name)
+
+        return _MessageProxy()
+
     reply_ok = mock.Mock()
     reply_ok.type.return_value = QDBusMessage.MessageType.ReplyMessage
     reply_ok.arguments.return_value = [42]
@@ -116,6 +132,7 @@ def test_desktop_notification_sends_dbus_notify_and_tracks_replaces_id(tmp_path)
             mock.patch('PyQt6.QtDBus.QDBusPendingCallWatcher', side_effect=make_watcher), \
             mock.patch('PyQt6.QtDBus.QDBusPendingReply', return_value=pending_reply_ok), \
             mock.patch('PyQt6.QtDBus.QDBusArgument', TrackingDBusArgument), \
+            mock.patch('PyQt6.QtDBus.QDBusMessage.createMethodCall', side_effect=tracking_method_call), \
             mock.patch.object(osd.time, 'monotonic', side_effect=lambda: now[0]):
         notifier.show_status('SwitchLang Suspended', 'Auto-switching paused', 3000)
         assert len(sent_messages) == 1
@@ -124,7 +141,7 @@ def test_desktop_notification_sends_dbus_notify_and_tracks_replaces_id(tmp_path)
         assert msg.path() == '/org/freedesktop/Notifications'
         assert msg.interface() == 'org.freedesktop.Notifications'
         assert msg.member() == 'Notify'
-        args = msg.arguments()
+        args = sent_args[0]
         assert args[0] == 'SwitchLang'
         assert args[2] == os.path.abspath(str(icon))
         assert args[3] == 'SwitchLang Suspended'
@@ -181,3 +198,33 @@ def test_desktop_notification_falls_back_on_dbus_error_reply():
     fallback.assert_called_once_with('SwitchLang Suspended', 'Paused', 3000)
     assert watchers[0].deleted
     assert notifier._notification_id == 0
+
+
+_QAPP = None
+
+
+def test_suspension_osd_respects_screen_origin_and_handles_missing_screen():
+    global _QAPP
+    from PyQt6.QtCore import QRect
+    from PyQt6.QtWidgets import QApplication
+
+    if not os.environ.get('QT_QPA_PLATFORM'):
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+    _QAPP = QApplication.instance() or QApplication([])
+    overlay = osd.SuspensionOSD()
+
+    screen = mock.Mock()
+    screen.availableGeometry.return_value = QRect(1920, 40, 1920, 1040)
+    with mock.patch('ui.osd.QGuiApplication.primaryScreen', return_value=screen):
+        overlay.show_status('SwitchLang Suspended', 'Paused', 1000)
+
+    hint = overlay.sizeHint()
+    assert overlay.pos().x() == 1920 + 1920 - hint.width() - 20
+    assert overlay.pos().y() == 40 + 1040 - hint.height() - 20
+
+    overlay.hide_timer.stop()
+    overlay.hide()
+
+    with mock.patch('ui.osd.QGuiApplication.primaryScreen', return_value=None):
+        overlay.show_status('SwitchLang Suspended', 'Paused', 1000)
+    assert overlay.isVisible() is False

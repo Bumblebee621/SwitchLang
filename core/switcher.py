@@ -23,7 +23,8 @@ _CORRECTION_STEP_DELAY = 0.005  # seconds between correction sub-steps
 def execute_switch(buffer_active, buffer_shadow,
                    target_layout,
                    correction_block=None, trigger_delimiter=None,
-                   fix_caps=False, context_is_current=lambda: True):
+                   fix_caps=False, context_is_current=lambda: True,
+                   trigger_delimiter_shift=False):
     """Execute the erase/toggle/inject correction sequence.
 
     NOTE: The caller (_do_switch) is responsible for the is_correcting lock
@@ -46,6 +47,7 @@ def execute_switch(buffer_active, buffer_shadow,
                            through to the app before the switch thread ran,
                            or None for mid-word triggers.
         fix_caps: If True, toggle Caps Lock off during the correction.
+        trigger_delimiter_shift: If True, replay VK_RETURN with Shift held.
     """
     # Discord/Chrome require real VK_RETURN to send messages; Unicode '\n' is ignored.
     needs_vk_return = (trigger_delimiter == '\n')
@@ -130,6 +132,6 @@ def execute_switch(buffer_active, buffer_shadow,
 
     # Send Enter as a real VK keypress so apps like Discord recognise it.
     if needs_vk_return and actual_layout == target_layout and context_is_current():
-        send_vk_key(VK_RETURN)
+        send_vk_key(VK_RETURN, shift=trigger_delimiter_shift)
         time.sleep(_CORRECTION_STEP_DELAY)
     return actual_layout

@@ -47,6 +47,14 @@ _user32.SystemParametersInfoW.restype = wintypes.BOOL
 kernel32 = ctypes.windll.kernel32
 kernel32.GetModuleHandleW.restype = wintypes.HMODULE
 kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+kernel32.OpenProcess.restype = wintypes.HANDLE
+kernel32.QueryFullProcessImageNameW.argtypes = [
+    wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)
+]
+kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+kernel32.CloseHandle.restype = wintypes.BOOL
 
 # Hook constants
 WH_KEYBOARD_LL = 13
@@ -310,6 +318,7 @@ def send_string_as_keys(text, layout):
 # SECTION 3: KEYBOARD LAYOUT (HKL)
 # =============================================================================
 
+user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
 user32.GetWindowThreadProcessId.restype = wintypes.DWORD
 user32.GetKeyboardLayout.restype = wintypes.HKL
 user32.GetKeyboardLayout.argtypes = [wintypes.DWORD]
@@ -337,6 +346,8 @@ def _resolve_hkls():
     user32.GetKeyboardLayoutList(count, hkl_array)
 
     for hkl in hkl_array:
+        if not hkl:
+            continue
         lang_id = ctypes.c_ulong(hkl).value & 0xFFFF
         # Per MAKELANGID (WinNT.h): primary lang = low 10 bits of LANGID
         primary_lang = lang_id & 0x03FF
@@ -397,10 +408,11 @@ def toggle_layout(target_layout):
         if user32.GetForegroundWindow() != hwnd:
             raise RuntimeError('Focus changed while switching keyboard layout')
         current_hkl = user32.GetKeyboardLayout(thread_id)
-        lang_id = current_hkl & 0xFFFF
-        primary_lang = lang_id & 0x03FF
-        if primary_lang == expected_primary:
-            return
+        if current_hkl:
+            lang_id = current_hkl & 0xFFFF
+            primary_lang = lang_id & 0x03FF
+            if primary_lang == expected_primary:
+                return
         time.sleep(0.01)
     raise TimeoutError(f'Windows layout did not switch to {target_layout}')
 
@@ -444,6 +456,8 @@ def get_current_layout():
     thread_id = _get_active_thread_id(hwnd)
 
     hkl = user32.GetKeyboardLayout(thread_id)
+    if not hkl:
+        return 'unknown'
     lang_id = hkl & 0xFFFF
     primary_lang = lang_id & 0x03FF
 

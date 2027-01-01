@@ -40,6 +40,16 @@ class AutostartTest(unittest.TestCase):
         with mock.patch.dict(os.environ, SWITCHLANG_EXECUTABLE='switchlang'):
             self.assertEqual(startup.get_current_app_command(), 'switchlang')
 
+    def test_packaged_launcher_quotes_paths_with_spaces_for_desktop_exec(self):
+        with mock.patch.dict(os.environ, SWITCHLANG_EXECUTABLE='/opt/My Apps/switchlang'):
+            self.assertEqual(startup.get_current_app_command(), '"/opt/My Apps/switchlang"')
+
+        with mock.patch.dict(os.environ, SWITCHLANG_EXECUTABLE='/opt/$my "app"/switchlang'):
+            self.assertEqual(
+                startup.get_current_app_command(),
+                r'"/opt/\$my \"app\"/switchlang"',
+            )
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -63,7 +63,7 @@ def _accel_keys(accel):
     from core.os_linux import _VK_TO_EVDEV  # os_linux imports this module; import at call time
     key = re.sub(r'<\w+>', '', accel).lower()
     modifiers = [_MODIFIERS.get(mod.lower()) for mod in re.findall(r'<(\w+)>', accel)]
-    if len(key) == 1:
+    if len(key) == 1 and key.isascii() and key.isalnum():
         code = _VK_TO_EVDEV.get(ord(key.upper()))
     else:
         code = _NAMED_KEYS.get(key)
@@ -87,8 +87,11 @@ def set_layout(target):
     from core.os_linux import _emit
     keys = _shortcut_keys()
     for _ in range(2):  # gswitch also retries once; GNOME sometimes drops the first press
-        if get_layout() == target:
+        current = get_layout()
+        if current == target:
             return
+        if current == 'unknown':
+            raise RuntimeError('Cannot determine current GNOME keyboard layout')
         _emit(*[(k, 1) for k in keys], *[(k, 0) for k in reversed(keys)])
         for _ in range(20):  # up to 1 s
             time.sleep(0.05)

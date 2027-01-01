@@ -271,3 +271,53 @@ def test_serve_connection_uses_desktop_event_wait_when_available(tmp_path):
 
     assert len(sent) == 2
     desktop.wait_for_context_event.assert_called_once_with(0.05, client._stop_event)
+
+
+def test_sample_strips_control_chars_from_exe_and_validates():
+    from core.service_protocol import validate_update
+
+    desktop = mock.Mock()
+    desktop.input_identity.return_value = ('0xab', 3)
+    desktop.get_layout.return_value = 'en'
+    desktop.active_window.return_value = ('0xab', 42)
+    with mock.patch('builtins.open', mock.mock_open(read_data='foo\tbar\x01\n')):
+        ctx = sample_context(desktop)
+    assert ctx == {'window': '0xab', 'focus': 3, 'layout': 'en', 'exe': 'foobar'}
+    validate_update({'version': 1, 'op': 'update', 'context': ctx})
+
+
+@pytest.mark.parametrize('bad_window', ['', '0x\tab', '0x\x001'])
+def test_sample_rejects_invalid_window_strings(bad_window):
+    desktop = mock.Mock()
+    desktop.input_identity.return_value = (bad_window, 3)
+    desktop.get_layout.return_value = 'en'
+    desktop.active_window.return_value = (bad_window, 42)
+    desktop.empty_workspace_context.return_value = None
+    with mock.patch('builtins.open', mock.mock_open(read_data='editor\n')):
+        assert sample_context(desktop) is None
+
+
+def test_sample_context_handles_index_error_from_empty_workspace():
+    desktop = mock.Mock()
+    desktop.input_identity.return_value = (None, 5)
+    desktop.empty_workspace_context.side_effect = IndexError('list index out of range')
+    assert sample_context(desktop) is None
+
+
+def test_run_catches_index_error_and_marks_disconnected(tmp_path):
+    from core import desktop_hyprland
+
+    client = manager(tmp_path)
+    connection = mock.Mock()
+
+    def raise_index_error(_conn, _desktop):
+        client._stop_event.set()
+        raise IndexError('list index out of range')
+
+    with mock.patch.object(client, '_open_connection', return_value=connection), \
+            mock.patch.object(client, '_serve_connection', side_effect=raise_index_error), \
+            mock.patch.object(desktop_hyprland, 'stop_context_tracking'):
+        client._run()
+
+    assert client._status == 'disconnected'
+    connection.close.assert_called_once()

@@ -78,7 +78,9 @@ class DownloadWorker(QThread):
 
     def run(self):
         try:
-            download_and_install(self.url, progress_callback=self.progress.emit)
+            ok = download_and_install(self.url, progress_callback=self.progress.emit)
+            if ok is False:
+                self.error.emit("Download failed.")
         except Exception as e:
             self.error.emit(str(e))
 
@@ -101,6 +103,7 @@ class SettingsWindow(QMainWindow):
         # Guard: timer is created inside _build_blacklist_tab; initialise
         # to None here so closeEvent is safe even if construction fails.
         self._fg_timer = None
+        self._loading_config = False
 
         self._configure_window()
         self._build_ui()
@@ -537,7 +540,8 @@ class SettingsWindow(QMainWindow):
 
     def _on_download_error(self, err_msg):
         """Handle download errors."""
-        self._progress_dialog.close()
+        if getattr(self, '_progress_dialog', None) is not None:
+            self._progress_dialog.close()
         QMessageBox.critical(self, "Update Error", f"Failed to download update: {err_msg}")
 
     def _update_status_label(self, checked):
@@ -578,45 +582,70 @@ class SettingsWindow(QMainWindow):
         if os.path.exists(self.config_path):
             try:
                 with open(self.config_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
             except (json.JSONDecodeError, OSError):
                 data = {}
 
-        self.enable_check.setChecked(data.get('enabled', True))
-        self._update_status_label(self.enable_check.isChecked())
-        self.debug_check.setChecked(data.get('debug_mode', False))
-        delta = data.get('baseline_delta', 6.0)
-        self.sensitivity_slider.setValue(int(delta * 10))
+        self._loading_config = True
+        try:
+            self.enable_check.setChecked(data.get('enabled', True))
+            self._update_status_label(self.enable_check.isChecked())
+            self.debug_check.setChecked(data.get('debug_mode', False))
+            delta = data.get('baseline_delta', 6.0)
+            self.sensitivity_slider.setValue(int(delta * 10))
 
-        # Model Mode
-        mode = data.get('model_mode', 'standard')
-        if mode == 'technical':
-            self.model_tech_radio.setChecked(True)
-        elif mode == 'smart':
-            self.model_smart_radio.setChecked(True)
+            # Model Mode
+            mode = data.get('model_mode', 'standard')
+            if mode == 'technical':
+                self.model_tech_radio.setChecked(True)
+            elif mode == 'smart':
+                self.model_smart_radio.setChecked(True)
+            else:
+                self.model_std_radio.setChecked(True)
+
+            # Suspension
+            self._suspend_vks = data.get('suspend_keybind_vks', [])
+            self.keybind_btn.setText(vk_list_to_label(self._suspend_vks))
+            self.suspend_duration_spin.setValue(data.get('suspend_duration_sec', 60))
+            self.suspend_switch_check.setChecked(data.get('suspend_switch_layout', False))
+
+            self._refresh_blacklist()
+            self._refresh_tech_apps()
+        finally:
+            self._loading_config = False
+
+    def set_enabled(self, enabled):
+        """Sync the enabled checkbox and persist config when toggled externally."""
+        enabled = bool(enabled)
+        if self.enable_check.isChecked() != enabled:
+            self.enable_check.setChecked(enabled)
         else:
-            self.model_std_radio.setChecked(True)
-
-        # Suspension
-        self._suspend_vks = data.get('suspend_keybind_vks', [])
-        self.keybind_btn.setText(vk_list_to_label(self._suspend_vks))
-        self.suspend_duration_spin.setValue(data.get('suspend_duration_sec', 60))
-        self.suspend_switch_check.setChecked(data.get('suspend_switch_layout', False))
-
-        self._refresh_blacklist()
-        self._refresh_tech_apps()
+            self._update_status_label(enabled)
+            self._apply_settings()
 
     def _toggle_startup(self, checked):
         """Toggle the application's launch on startup setting."""
-        set_startup_enabled(checked)
+        if not set_startup_enabled(checked):
+            self.startup_check.blockSignals(True)
+            try:
+                self.startup_check.setChecked(not checked)
+            finally:
+                self.startup_check.blockSignals(False)
 
     def _apply_settings(self):
         """Save current UI state to config.json and emit signal automatically."""
+        if getattr(self, '_loading_config', False):
+            return
+
         data = {}
         if os.path.exists(self.config_path):
             try:
                 with open(self.config_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
             except (json.JSONDecodeError, OSError):
                 data = {}
 
@@ -652,6 +681,7 @@ class SettingsWindow(QMainWindow):
 
     def _clear_keybind(self):
         """Reset the suspension hotkey."""
+        self._recording_keybind = False
         self._suspend_vks = []
         self.keybind_btn.setText('Not set')
         self.keybind_btn.setStyleSheet('')
@@ -756,10 +786,26 @@ class SettingsWindow(QMainWindow):
             self.blacklist_manager.add_tech_app(exe)
             self._refresh_tech_apps()
 
+    def _self_process_names(self):
+        """Return process names belonging to SwitchLang itself."""
+        names = {'python.exe', 'pythonw.exe', 'switchlang.exe', 'python', 'python3', 'switchlang'}
+        exe_name = os.path.basename(sys.executable).lower()
+        if exe_name:
+            names.add(exe_name)
+        if sys.platform.startswith('linux'):
+            try:
+                with open('/proc/self/comm', 'r', encoding='utf-8') as f:
+                    comm = f.read().strip().lower()
+                if comm:
+                    names.add(comm)
+            except OSError:
+                pass
+        return names
+
     def _update_foreground_apps(self):
         """Update capture buttons with the current foreground app."""
         exe = self.blacklist_manager.get_foreground_exe()
-        if exe and exe not in {'python.exe', 'pythonw.exe', 'switchlang.exe'}:
+        if exe and exe.lower() not in self._self_process_names():
             self._last_foreground_exe = exe
         name = getattr(self, '_last_foreground_exe', None)
         if name:

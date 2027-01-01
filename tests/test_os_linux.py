@@ -127,6 +127,21 @@ class TestDevices(unittest.TestCase):
         )
 
 
+class TestCreateUinput(unittest.TestCase):
+
+    def test_skips_vanished_sysfs_device_during_remapper_check(self):
+        with mock.patch.object(os_linux.os, 'open', return_value=999), \
+                mock.patch.object(os_linux.os, 'write'), \
+                mock.patch.object(os_linux.os, 'close') as close_, \
+                mock.patch.object(os_linux.fcntl, 'ioctl'), \
+                mock.patch.object(os_linux.time, 'sleep'), \
+                mock.patch.object(os_linux.glob, 'glob', return_value=['/sys/class/input/event99']), \
+                mock.patch.object(os_linux, '_sysfs', side_effect=FileNotFoundError(2, 'No such file')):
+            fd = os_linux._create_uinput()
+        self.assertEqual(fd, 999)
+        close_.assert_not_called()
+
+
 class TestRescan(unittest.TestCase):
 
     def test_opens_only_new_devices(self):
@@ -278,6 +293,37 @@ class TestReadLoop(unittest.TestCase):
             os_linux._read_loop()
         ioctl.assert_called_once_with(kbd_r, os_linux.EVIOCGRAB, 0)
 
+    def test_blocking_io_error_does_not_drop_live_keyboard(self):
+        kbd_r, kbd_w = os.pipe()
+        uinput_r, uinput_w = os.pipe()
+        os.write(kbd_w, b'x')
+        closed = []
+        real_read = os.read
+        real_close = os.close
+
+        def fake_read(fd, size):
+            if fd == kbd_r:
+                os_linux._running = False
+                raise BlockingIOError(errno.EAGAIN, 'EAGAIN')
+            return real_read(fd, size)
+
+        def fake_close(fd):
+            closed.append(fd)
+            real_close(fd)
+
+        self.addCleanup(lambda: [real_close(fd) for fd in (kbd_r, kbd_w, uinput_r, uinput_w) if fd not in closed])
+        with mock.patch.dict(os_linux._keyboards, {kbd_r: '/dev/input/event0'}, clear=True), \
+                mock.patch.dict(os_linux._pointers, {}, clear=True), \
+                mock.patch.object(os_linux, '_uinput', uinput_r), \
+                mock.patch.object(os_linux, '_inotify', None), \
+                mock.patch.object(os_linux, '_running', True), \
+                mock.patch.object(os_linux.os, 'read', side_effect=fake_read), \
+                mock.patch.object(os_linux.os, 'close', side_effect=fake_close), \
+                mock.patch.object(os_linux.fcntl, 'ioctl'):
+            os_linux._read_loop()
+            self.assertEqual(dict(os_linux._keyboards), {kbd_r: '/dev/input/event0'})
+        self.assertNotIn(kbd_r, closed)
+
 
 class TestKeyboardEvent(unittest.TestCase):
 
@@ -324,6 +370,24 @@ class TestCapsLockLed(unittest.TestCase):
                 mock.patch.object(os_linux.os, 'write') as write:
             os_linux._on_led_event(1, 1)
         write.assert_called_once_with(999, os_linux._EV.pack(0, 0, os_linux.EV_LED, 1, 1) + os_linux._SYN)
+
+    def test_read_caps_lock_sysfs_ignores_vanished_led(self):
+        real_open = open
+
+        def fake_open(path, *args, **kwargs):
+            if path == '/sys/class/leds/input0::capslock/brightness':
+                raise FileNotFoundError(2, 'No such file')
+            if path == '/sys/class/leds/input1::capslock/brightness':
+                return mock.mock_open(read_data='1\n')()
+            return real_open(path, *args, **kwargs)
+
+        paths = [
+            '/sys/class/leds/input0::capslock/brightness',
+            '/sys/class/leds/input1::capslock/brightness',
+        ]
+        with mock.patch.object(os_linux.glob, 'glob', return_value=paths), \
+                mock.patch('builtins.open', side_effect=fake_open):
+            self.assertTrue(os_linux._read_caps_lock_sysfs())
 
 
 if __name__ == '__main__':

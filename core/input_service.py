@@ -122,7 +122,8 @@ def _engine_process(updates, statuses):
             status = {'version': 1, 'enabled': manager.enabled,
                       'suspended': manager.is_suspended,
                       'active': startup_complete.is_set(),
-                      'status': 'ready' if startup_complete.is_set() else 'starting'}
+                      'status': (('suspended' if manager.is_suspended else 'ready')
+                                 if startup_complete.is_set() else 'starting')}
             request = desktop.pending_request()
             if request and status['active']:
                 status['layout_request'] = request
@@ -178,15 +179,16 @@ class EngineWorker:
 
     def stop(self):
         if self.process:
-            if self.process.is_alive():
-                self.process.terminate()
-            self.process.join(timeout=0.5)
-            if self.process.is_alive():
-                LOGGER.warning('Input worker did not exit on SIGTERM; sending SIGKILL')
-                self.process.kill()
+            if self.process.is_alive() or getattr(self.process, 'pid', None) is not None:
+                if self.process.is_alive():
+                    self.process.terminate()
                 self.process.join(timeout=0.5)
                 if self.process.is_alive():
-                    LOGGER.error('Input worker still alive after SIGKILL')
+                    LOGGER.warning('Input worker did not exit on SIGTERM; sending SIGKILL')
+                    self.process.kill()
+                    self.process.join(timeout=0.5)
+                    if self.process.is_alive():
+                        LOGGER.error('Input worker still alive after SIGKILL')
             self.process.close()
             self.process = None
         for channel in (self.updates, self.statuses):
@@ -271,6 +273,7 @@ class Controller:
                     if process is not None:
                         LOGGER.warning('Input worker exited unexpectedly (exitcode=%s)', process.exitcode)
                         self.worker.stop()
+                        self.status_name = 'input_unavailable'
                     if self.clock() >= self.retry_at:
                         self.worker.start(update)
                         self.retry_at = self.clock() + 2.0

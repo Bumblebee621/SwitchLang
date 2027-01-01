@@ -3,8 +3,10 @@ import threading
 
 import pytest
 
-from core import osapi
-from core.hooks import HookManager, VK_A
+from core import osapi, switcher
+from core.hooks import (
+    HookManager, VK_A, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_RETURN, VK_TAB,
+)
 from core.input_context import InputContext
 from core.sensitivity import SensitivityManager
 
@@ -228,3 +230,58 @@ def test_external_layout_change_before_erase_cancels_correction(manager):
     typed.assert_not_called()
     toggle.assert_not_called()
     assert not manager.is_correcting
+
+
+def test_inflight_ctrl_and_alt_shortcuts_are_not_replayed_as_text(manager):
+    prepare_correction(manager)
+    with mock.patch.object(osapi, 'get_input_context', return_value=InputContext(1, 10, 'he')), \
+            mock.patch('core.hooks.execute_switch', return_value='he'), \
+            mock.patch.object(osapi, 'send_string_as_keys') as typed, \
+            mock.patch.object(osapi, 'send_vk_key') as raw:
+        manager._on_key(VK_LCONTROL, True)
+        assert manager._on_key(0x43, True) is False  # Ctrl+C
+        manager._on_key(VK_LCONTROL, False)
+        manager._on_key(VK_LMENU, True)
+        assert manager._on_key(VK_TAB, True) is False  # Alt+Tab
+        manager._on_key(VK_LMENU, False)
+        manager._do_switch('akuo', 'שלום', 'he')
+    typed.assert_not_called()
+    raw.assert_not_called()
+    assert not manager.pending_queue
+
+
+def test_shift_enter_trigger_replays_shifted_return(manager):
+    engine = mock.Mock()
+    engine.evaluate.return_value = (True, 10.0, False, False)
+    manager.engine = engine
+    state = {'layout': 'en'}
+
+    with mock.patch.object(osapi, 'get_input_context',
+                           side_effect=lambda: InputContext(1, 10, state['layout'])), \
+            mock.patch.object(switcher, 'get_current_layout', side_effect=lambda: state['layout']), \
+            mock.patch.object(switcher, 'send_string_as_keys'), \
+            mock.patch.object(switcher, 'send_backspaces'), \
+            mock.patch.object(switcher, 'toggle_layout',
+                              side_effect=lambda t: state.__setitem__('layout', t)), \
+            mock.patch.object(switcher, 'send_vk_key') as send_vk, \
+            mock.patch.object(switcher.time, 'sleep'):
+        manager._refresh_input_context()
+        manager._on_key(0x41, True)
+        manager._on_key(0x4B, True)
+        manager._on_key(VK_LSHIFT, True)
+        assert manager._on_key(VK_RETURN, True) is True
+        manager._switch_thread.join(timeout=2)
+
+    send_vk.assert_called_once_with(VK_RETURN, shift=True)
+
+
+def test_queued_shift_enter_replays_shifted_return(manager):
+    prepare_correction(manager)
+    manager.pending_queue.append((VK_RETURN, True, False))
+    with mock.patch('core.hooks.execute_switch', return_value='he'), \
+            mock.patch.object(osapi, 'get_input_context', return_value=InputContext(1, 10, 'he')), \
+            mock.patch.object(osapi, 'send_vk_key') as raw, \
+            mock.patch.object(osapi, 'send_string_as_keys') as typed:
+        manager._do_switch('akuo', 'שלום', 'he')
+    raw.assert_called_once_with(VK_RETURN, shift=True)
+    typed.assert_not_called()

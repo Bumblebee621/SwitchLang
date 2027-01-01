@@ -198,10 +198,13 @@ class SuspensionOSD(QWidget):
         hint = self.sizeHint()
         
         # Position at bottom-right of the primary screen
-        screen = QGuiApplication.primaryScreen().availableGeometry()
+        primary_screen = QGuiApplication.primaryScreen()
+        if primary_screen is None:
+            return
+        screen = primary_screen.availableGeometry()
         margin = 20
-        x = screen.width() - hint.width() - margin
-        y = screen.height() - hint.height() - margin
+        x = screen.x() + screen.width() - hint.width() - margin
+        y = screen.y() + screen.height() - hint.height() - margin
         self.move(x, y)
 
         self.show()

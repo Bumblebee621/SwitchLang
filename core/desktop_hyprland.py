@@ -135,7 +135,11 @@ def _langs(keyboard):
 
 def get_layout():
     keyboard = _keyboard()
-    return _langs(keyboard)[keyboard['active_layout_index']] or 'unknown'
+    langs = _langs(keyboard)
+    idx = keyboard['active_layout_index']
+    if type(idx) is not int or not 0 <= idx < len(langs):
+        return 'unknown'
+    return langs[idx] or 'unknown'
 
 
 def set_layout(target):

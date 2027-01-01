@@ -31,6 +31,13 @@ class TestHyprland(unittest.TestCase):
         with self._ipc([MAIN]):
             self.assertEqual(desktop_hyprland.get_layout(), 'en')
 
+    def test_layout_out_of_range_or_negative_index_returns_unknown(self):
+        for bad_idx in (-1, 2, 5, True):
+            with self.subTest(active_layout_index=bad_idx):
+                kb = dict(OWN, active_layout_index=bad_idx)
+                with self._ipc([kb]):
+                    self.assertEqual(desktop_hyprland.get_layout(), 'unknown')
+
     def test_set_layout_switches_every_keyboard(self):
         own = dict(OWN, active_layout_index=0)
         with self._ipc([MAIN, own]):

@@ -30,9 +30,9 @@ EN_TO_HE_SHIFT = {
     ':': ':',  '"': '"',
 }
 
-# Build full EN↔HE maps (merged unshifted and shifted)
+# Build full EN↔HE maps (merged unshifted and shifted; reverse prefers unshifted/lowercase)
 EN_TO_HE_FULL = EN_TO_HE | EN_TO_HE_SHIFT
-HE_TO_EN_FULL = {v: k for k, v in EN_TO_HE_FULL.items()}
+HE_TO_EN_FULL = {v: k for k, v in (EN_TO_HE_SHIFT | EN_TO_HE).items()}
 
 # Virtual key code to character mapping for scan-code based lookup
 # Maps VK codes to (en_char, he_char) for unshifted state

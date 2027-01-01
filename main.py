@@ -23,7 +23,6 @@ BUNDLE_DIR = sys._MEIPASS if getattr(sys, 'frozen', False) else os.path.dirname(
 # Keep user data in APPDATA (or ~/.config on non-Windows)
 STORAGE_DIR = os.path.join(os.getenv('APPDATA') or os.getenv('XDG_CONFIG_HOME')
                            or os.path.expanduser('~/.config'), 'SwitchLang')
-os.makedirs(STORAGE_DIR, exist_ok=True)
 
 _LOG_FORMAT = '%(asctime)s [%(name)s] %(levelname)s: %(message)s'
 _LOG_DATE_FORMAT = '%m-%d %H:%M:%S'
@@ -49,6 +48,7 @@ def set_debug_mode(enabled):
 
     if enabled:
         if _log_file_handler is None:
+            os.makedirs(STORAGE_DIR, exist_ok=True)
             _log_file_handler = logging.handlers.RotatingFileHandler(
                 os.path.join(STORAGE_DIR, 'switchlang.log'),
                 maxBytes=200 * 1024, backupCount=1, encoding='utf-8'
@@ -82,7 +82,9 @@ def load_config():
     if os.path.exists(CONFIG_PATH):
         try:
             with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
         except (json.JSONDecodeError, OSError):
             pass
     return {}
@@ -96,6 +98,7 @@ def on_settings_changed(config_data, hook_manager):
 
 def main():
     """Application entry point."""
+    os.makedirs(STORAGE_DIR, exist_ok=True)
     if sys.platform == 'win32':
         # Prevent multiple instances using a named Windows Mutex (session-specific)
         mutex_name = "Local\\SwitchLang_Mutex_v1"

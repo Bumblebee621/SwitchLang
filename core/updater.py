@@ -30,15 +30,18 @@ def check_for_updates():
             return None, None
             
         if _is_version_higher(latest_tag, __version__):
+            assets = data.get("assets", [])
             # Look for SwitchLang_Setup.exe in assets
-            for asset in data.get("assets", []):
-                if asset["name"] == "SwitchLang_Setup.exe":
+            for asset in assets:
+                if asset.get("name") == "SwitchLang_Setup.exe" and asset.get("browser_download_url"):
                     return latest_tag, asset["browser_download_url"]
-            
-            # Fallback to the first asset if specifically named one not found
-            if data.get("assets"):
-                return latest_tag, data["assets"][0]["browser_download_url"]
-                
+
+            # Fallback only to an explicit .exe installer asset
+            for asset in assets:
+                name = asset.get("name", "")
+                if name.lower().endswith(".exe") and asset.get("browser_download_url"):
+                    return latest_tag, asset["browser_download_url"]
+
         return None, None
     except Exception as e:
         print(f"Error checking for updates: {e}")
@@ -70,7 +73,7 @@ def download_and_install(url, progress_callback=None):
         installer_path = os.path.join(temp_dir, "SwitchLang_Setup.exe")
 
         with urllib.request.urlopen(req, timeout=30) as response:
-            total_size = int(response.getheader('Content-Length', 0))
+            total_size = int(response.getheader('Content-Length') or 0)
             downloaded = 0
             with open(installer_path, "wb") as f:
                 while True:
@@ -89,4 +92,4 @@ def download_and_install(url, progress_callback=None):
         os._exit(0)
     except Exception as e:
         print(f"Error downloading update: {e}")
-        return False
+        raise

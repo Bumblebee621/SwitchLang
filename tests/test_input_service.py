@@ -498,3 +498,129 @@ def test_engine_worker_stop_warns_when_sigkill_needed(caplog):
         worker.stop()
     assert proc.terminated and proc.killed and proc.closed
     assert 'sending SIGKILL' in caplog.text
+
+
+def test_engine_worker_stop_cleans_up_when_process_start_fails(monkeypatch):
+    import errno
+    import multiprocessing
+    from core.input_service import EngineWorker
+
+    ctx = multiprocessing.get_context('spawn')
+    worker = EngineWorker(ctx)
+    controller = Controller(worker, clock=lambda: 10.0)
+    controller.connect()
+    controller.set_session_allowed(True)
+    monkeypatch.setattr(
+        ctx.Process, 'start',
+        lambda self: (_ for _ in ()).throw(OSError(errno.EAGAIN, 'Resource temporarily unavailable')),
+    )
+
+    response = controller.update(message())
+    assert response['status'] == 'input_unavailable'
+    assert worker.process is None
+    assert worker.updates is None
+    assert worker.statuses is None
+    controller.disconnect()
+
+
+def test_controller_reports_input_unavailable_after_unexpected_worker_exit():
+    now = [10.0]
+
+    class CrashingWorker(Worker):
+        def __init__(self):
+            super().__init__()
+            self.process = None
+
+        def start(self, update):
+            super().start(update)
+            self.process = SimpleNamespace(exitcode=1)
+
+        def stop(self):
+            super().stop()
+            self.process = None
+
+        def status(self):
+            return {'version': 1, 'enabled': True, 'suspended': False,
+                    'active': False, 'status': 'input_unavailable'}
+
+    worker = CrashingWorker()
+    controller = Controller(worker, lambda: now[0])
+    controller.connect()
+    controller.set_session_allowed(True)
+
+    r1 = controller.update(message())
+    assert r1['status'] == 'input_unavailable'
+
+    worker.running = False
+    now[0] += 0.1
+    r2 = controller.update(message())
+    assert r2['status'] == 'input_unavailable'
+
+    now[0] += 1.0
+    r3 = controller.update(message())
+    assert r3['status'] == 'input_unavailable'
+    assert len(worker.starts) == 1
+
+
+def test_engine_process_reports_suspended_status_when_manager_suspended(monkeypatch):
+    import queue
+    from core import input_service, os_linux, osapi
+    import core.engine
+    import core.hooks
+    import core.quadgram
+    import core.sensitivity
+
+    started = threading.Event()
+
+    class FakeManager:
+        def __init__(self, *args, **kwargs):
+            self.enabled = True
+            self.is_suspended = True
+
+        def start(self):
+            started.set()
+
+        def stop(self):
+            pass
+
+        def apply_config(self, config):
+            pass
+
+    monkeypatch.setattr(input_service, '_disable_core_dumps', lambda: None)
+    monkeypatch.setattr(os_linux, 'desktop', os_linux.desktop)
+    monkeypatch.setattr(os_linux, 'CHECK_CONTEXT_ON_KEY', os_linux.CHECK_CONTEXT_ON_KEY)
+    monkeypatch.setattr(os_linux, 'get_foreground_exe', os_linux.get_foreground_exe)
+    monkeypatch.setattr(osapi, 'CHECK_CONTEXT_ON_KEY', osapi.CHECK_CONTEXT_ON_KEY)
+    monkeypatch.setattr(osapi, 'get_foreground_exe', osapi.get_foreground_exe)
+    monkeypatch.setattr(core.quadgram, 'load_models', lambda *a, **kw: {'en': None, 'he': None})
+    monkeypatch.setattr(core.engine, 'EvaluationEngine', lambda *a, **kw: object())
+    monkeypatch.setattr(core.sensitivity, 'SensitivityManager', lambda *a, **kw: object())
+    monkeypatch.setattr(core.hooks, 'HookManager', FakeManager)
+
+    updates = queue.Queue()
+    statuses = queue.Queue()
+    settings = dict(input_service.DEFAULT_SETTINGS)
+    updates.put({'context': dict(CONTEXT), 'settings': settings})
+    emitted = []
+
+    def observe_and_stop():
+        assert started.wait(timeout=2.0)
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            try:
+                status = statuses.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            emitted.append(status)
+            if status['active']:
+                break
+        updates.put({'context': None, 'settings': settings})
+
+    observer = threading.Thread(target=observe_and_stop, daemon=True)
+    observer.start()
+    input_service._engine_process(updates, statuses)
+    observer.join(timeout=2.0)
+
+    while not statuses.empty():
+        emitted.append(statuses.get_nowait())
+    assert any(s['active'] and s['suspended'] and s['status'] == 'suspended' for s in emitted)

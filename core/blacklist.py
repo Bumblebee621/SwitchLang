@@ -87,15 +87,23 @@ class BlacklistManager:
             try:
                 with open(self.config_path, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-                user_blacklist = data.get('blacklist', [])
-                self.blacklisted = set(exe.lower() for exe in user_blacklist)
+                if not isinstance(data, dict):
+                    raise ValueError('Config root must be a JSON object')
+                raw_blacklist = data.get('blacklist', [])
+                user_blacklist = raw_blacklist if isinstance(raw_blacklist, list) else []
+                self.blacklisted = {
+                    exe.lower() for exe in user_blacklist if isinstance(exe, str)
+                }
                 # If first time or empty, ensure defaults are added
                 if not self.blacklisted and not user_blacklist:
                     self.blacklisted.update(DEFAULT_BLACKLIST)
-                
-                user_tech_apps = data.get('tech_apps', [])
-                self.tech_apps = set(exe.lower() for exe in user_tech_apps)
-            except json.JSONDecodeError:
+
+                raw_tech_apps = data.get('tech_apps', [])
+                user_tech_apps = raw_tech_apps if isinstance(raw_tech_apps, list) else []
+                self.tech_apps = {
+                    exe.lower() for exe in user_tech_apps if isinstance(exe, str)
+                }
+            except (json.JSONDecodeError, OSError, ValueError):
                 logger.error('Malformed config file: %s — using default blacklist',
                              self.config_path)
                 self.blacklisted = set(DEFAULT_BLACKLIST)
@@ -106,16 +114,20 @@ class BlacklistManager:
 
     def save(self):
         """Persist the current blacklist to config.json."""
+        data = {}
         if os.path.exists(self.config_path):
             try:
                 with open(self.config_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-            except json.JSONDecodeError:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
+                else:
+                    logger.error('Malformed config file: %s — overwriting with blacklist only',
+                                 self.config_path)
+            except (json.JSONDecodeError, OSError):
                 logger.error('Malformed config file: %s — overwriting with blacklist only',
                              self.config_path)
                 data = {}
-        else:
-            data = {}
 
         data['blacklist'] = sorted(self.blacklisted)
         data['tech_apps'] = sorted(self.tech_apps)

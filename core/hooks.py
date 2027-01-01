@@ -119,10 +119,10 @@ class HookManager:
         self._switch_thread = None
         self._layout_threads = []
 
-        self._shift_pressed = False
-        self._ctrl_pressed = False
-        self._alt_pressed = False
-        self._win_pressed = False
+        self._shift_vks = set()
+        self._ctrl_vks = set()
+        self._alt_vks = set()
+        self._win_vks = set()
         self._letter_shift_history = []
 
         # PERFORMANCE optimization: Cache expensive Windows API results.
@@ -189,6 +189,45 @@ class HookManager:
             config_data.get('suspend_switch_layout', False)
         )
         self.set_model_mode(config_data.get('model_mode', 'standard'))
+
+    @property
+    def _shift_pressed(self):
+        return bool(self._shift_vks)
+
+    @_shift_pressed.setter
+    def _shift_pressed(self, pressed):
+        self._shift_vks = {VK_SHIFT} if pressed else set()
+
+    @property
+    def _ctrl_pressed(self):
+        return bool(self._ctrl_vks)
+
+    @_ctrl_pressed.setter
+    def _ctrl_pressed(self, pressed):
+        self._ctrl_vks = {VK_CONTROL} if pressed else set()
+
+    @property
+    def _alt_pressed(self):
+        return bool(self._alt_vks)
+
+    @_alt_pressed.setter
+    def _alt_pressed(self, pressed):
+        self._alt_vks = {VK_MENU} if pressed else set()
+
+    @property
+    def _win_pressed(self):
+        return bool(self._win_vks)
+
+    @_win_pressed.setter
+    def _win_pressed(self, pressed):
+        self._win_vks = {VK_LWIN} if pressed else set()
+
+    @staticmethod
+    def _update_modifier(held_vks, vk, is_down):
+        if is_down:
+            held_vks.add(vk)
+        else:
+            held_vks.discard(vk)
 
     @property
     def is_suspended(self):
@@ -365,13 +404,30 @@ class HookManager:
             True to BLOCK the key from reaching the target application.
             False to let the key pass through normally.
         """
-        # Cursor movement and Super shortcuts invalidate even an in-flight correction.
+        # Cursor movement, shortcuts, Tab, and Caps Lock invalidate even an in-flight correction.
         if vk_code in NAVIGATION_VKS:
             self._fire_cre('navigation_key')
             return False
 
         if self._win_pressed:  # Super+key is a desktop shortcut, not typing
             self._fire_cre('super_key')
+            return False
+
+        if self._ctrl_pressed:
+            self._fire_cre('ctrl_shortcut')
+            return False
+
+        if self._alt_pressed:
+            self._fire_cre('alt_shortcut')
+            return False
+
+        if vk_code == VK_TAB:
+            self._fire_cre('tab_key')
+            return False
+
+        # Caps Lock toggle: treat as CRE to avoid mixed buffers.
+        if vk_code == VK_CAPITAL:
+            self._fire_cre('caps_lock')
             return False
 
         # 1. While a correction switch is happening, intercept and queue all typing.
@@ -382,7 +438,7 @@ class HookManager:
             self.pending_queue.append((vk_code, self._shift_pressed, caps_lock))
             return True # Block keys so they don't interleave with correction injection.
 
-        # 2. Skip logic if global disable, suspension, blacklist, or modifier combos (Ctrl+C)
+        # 2. Skip logic if global disable, suspension, or blacklist
         if not self.enabled:
             return False
 
@@ -390,23 +446,6 @@ class HookManager:
             return False
 
         if self._cached_blacklisted:
-            return False
-
-        if self._ctrl_pressed:
-            if vk_code == VK_A:
-                self._fire_cre('ctrl+a')
-
-            return False
-
-        if vk_code == VK_TAB:
-            self._fire_cre('tab_key')
-
-            return False
-
-        # Caps Lock toggle: treat as CRE to avoid mixed buffers.
-        if vk_code == VK_CAPITAL:
-            self._fire_cre('caps_lock')
-
             return False
 
         # Reset sensitivity timer on every active keystroke
@@ -460,7 +499,11 @@ class HookManager:
 
                 if should_switch:
                     is_caps_fix = (current == 'he' and caps_lock)
-                    if self._trigger_switch(delimiter_char=delimiter_char, caps_fix=is_caps_fix):
+                    if self._trigger_switch(
+                        delimiter_char=delimiter_char,
+                        caps_fix=is_caps_fix,
+                        delimiter_shift=self._shift_pressed,
+                    ):
                         return True
 
                 # Not a switch? Store word for potential future retroactive correction.
@@ -528,13 +571,14 @@ class HookManager:
 
         return False
 
-    def _trigger_switch(self, delimiter_char=None, caps_fix=False):
+    def _trigger_switch(self, delimiter_char=None, caps_fix=False, delimiter_shift=False):
         """Prepare metadata and launch the async Switcher thread.
         
         Args:
             delimiter_char: Delimiter that triggered the switch, if any.
             caps_fix: If True, this is a Caps Lock correction (HE layout + Caps ON,
                       user intended Hebrew). Stay in HE, toggle Caps Lock off.
+            delimiter_shift: If True, Shift was held with the triggering delimiter.
             
         Returns:
             True if a switch sequence was officially started.
@@ -563,6 +607,7 @@ class HookManager:
             # (e.g. if we switched from HE to EN, what was 'shadow' is now 'active').
             self.buffer_active, self.buffer_shadow = self.buffer_shadow, self.buffer_active
             self._consecutive_midword_hits = 0
+            self._letter_shift_history = [(i, False) for i in range(len(self.buffer_active))]
 
         self._clear_history()
 
@@ -573,7 +618,8 @@ class HookManager:
 
         self._switch_thread = threading.Thread(
             target=self._do_switch,
-            args=(buf_active, buf_shadow, target, correction_block, delimiter_char, caps_fix),
+            args=(buf_active, buf_shadow, target, correction_block,
+                  delimiter_char, caps_fix, delimiter_shift),
             daemon=True,
             name='SwitchThread'
         )
@@ -582,7 +628,7 @@ class HookManager:
 
     def _do_switch(self, buf_active, buf_shadow, target,
                    correction_block=None, trigger_delimiter=None,
-                   caps_fix=False):
+                   caps_fix=False, trigger_delimiter_shift=False):
         """Background thread worker to execute the erase/toggle/inject sequence.
 
         Owns the full is_correcting lock lifecycle: the lock is held from
@@ -598,6 +644,7 @@ class HookManager:
                 trigger_delimiter=trigger_delimiter,
                 fix_caps=caps_fix,
                 context_is_current=self._correction_is_current,
+                trigger_delimiter_shift=trigger_delimiter_shift,
             )
             if actual_layout is None:
                 return
@@ -625,7 +672,7 @@ class HookManager:
                         return
                     q_vk, q_shift, q_caps = self.pending_queue.popleft()
                     ch = vk_to_char(q_vk, q_shift, layout=actual_layout, caps_lock=q_caps)
-                    if actual_layout != target or not ch:
+                    if actual_layout != target or not ch or q_vk == VK_RETURN:
                         osapi.send_vk_key(q_vk, shift=q_shift)
                     else:
                         osapi.send_string_as_keys(ch, actual_layout)
@@ -661,11 +708,15 @@ class HookManager:
             return
         en_ch, he_ch = get_both_chars(vk, shift, caps)
         if en_ch:
+            if 0x41 <= vk <= 0x5A:
+                self._letter_shift_history.append((len(self.buffer_active), shift))
             self.buffer_active += en_ch if layout == 'en' else he_ch
             self.buffer_shadow += he_ch if layout == 'en' else en_ch
         elif vk == VK_BACK:
             self.buffer_active = self.buffer_active[:-1]
             self.buffer_shadow = self.buffer_shadow[:-1]
+            while self._letter_shift_history and self._letter_shift_history[-1][0] >= len(self.buffer_active):
+                self._letter_shift_history.pop()
         else:
             self._clear_buffers()
 
@@ -688,13 +739,13 @@ class HookManager:
 
     def _on_key_locked(self, vk, is_down, fresh=True):
         if vk in (VK_SHIFT, VK_LSHIFT, VK_RSHIFT):
-            self._shift_pressed = is_down
+            self._update_modifier(self._shift_vks, vk, is_down)
         elif vk in (VK_CONTROL, VK_LCONTROL, VK_RCONTROL):
-            self._ctrl_pressed = is_down
+            self._update_modifier(self._ctrl_vks, vk, is_down)
         elif vk in (VK_MENU, VK_LMENU, VK_RMENU):
-            self._alt_pressed = is_down
+            self._update_modifier(self._alt_vks, vk, is_down)
         elif vk in (VK_LWIN, VK_RWIN):
-            self._win_pressed = is_down
+            self._update_modifier(self._win_vks, vk, is_down)
         elif is_down and not self._check_suspend_hotkey(vk):
             if not fresh or (self._running and self._input_context is None):
                 return False
