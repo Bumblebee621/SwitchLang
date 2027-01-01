@@ -94,6 +94,8 @@ def execute_switch(buffer_active, buffer_shadow,
     current_layout = get_current_layout()
     if current_layout not in ('en', 'he') or not context_is_current():
         return None
+    if not fix_caps and current_layout == target_layout:
+        return None
     dummy_char = 'ש' if target_layout == 'he' else 'q'
     send_string_as_keys(dummy_char, current_layout)
     erase_len += 1

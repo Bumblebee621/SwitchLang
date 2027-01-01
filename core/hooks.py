@@ -365,9 +365,13 @@ class HookManager:
             True to BLOCK the key from reaching the target application.
             False to let the key pass through normally.
         """
-        # Cursor movement invalidates even an in-flight correction.
+        # Cursor movement and Super shortcuts invalidate even an in-flight correction.
         if vk_code in NAVIGATION_VKS:
             self._fire_cre('navigation_key')
+            return False
+
+        if self._win_pressed:  # Super+key is a desktop shortcut, not typing
+            self._fire_cre('super_key')
             return False
 
         # 1. While a correction switch is happening, intercept and queue all typing.
@@ -386,9 +390,6 @@ class HookManager:
             return False
 
         if self._cached_blacklisted:
-            return False
-
-        if self._win_pressed:  # Super+key is a desktop shortcut, not typing
             return False
 
         if self._ctrl_pressed:

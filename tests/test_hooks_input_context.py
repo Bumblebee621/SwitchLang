@@ -184,3 +184,47 @@ def test_superseded_sample_does_not_cancel_unchanged_correction(manager):
         release.set()
         guard.join(1)
     assert results == [True]
+
+
+def test_external_layout_change_before_erase_cancels_correction(manager):
+    """If per-window-layout updates the layout to target after _trigger_switch
+    starts but before execute_switch commits to erasing, cancel without erasing."""
+    from core import switcher
+
+    state = {'layout': 'he'}
+
+    def current_ctx():
+        return InputContext('0xwinB', 2, state['layout'])
+
+    with mock.patch.object(osapi, 'get_input_context', side_effect=current_ctx), \
+            mock.patch.object(osapi, 'get_current_layout', side_effect=lambda: state['layout']), \
+            mock.patch.object(switcher, 'get_current_layout', side_effect=lambda: state['layout']), \
+            mock.patch.object(switcher, 'send_backspaces') as bs, \
+            mock.patch.object(switcher, 'send_string_as_keys') as typed, \
+            mock.patch.object(switcher, 'toggle_layout') as toggle, \
+            mock.patch.object(switcher.time, 'sleep'):
+        manager._refresh_input_context()
+        manager.buffer_active = 'איק'
+        manager.buffer_shadow = 'the'
+        started = threading.Event()
+        release = threading.Event()
+        orig_do_switch = manager._do_switch
+
+        def gated_do_switch(*args, **kwargs):
+            started.set()
+            release.wait(2)
+            return orig_do_switch(*args, **kwargs)
+
+        with mock.patch.object(manager, '_do_switch', side_effect=gated_do_switch):
+            assert manager._trigger_switch(delimiter_char=' ') is True
+            assert started.wait(1)
+            # External daemon finishes switching layout to 'en' before erase starts.
+            state['layout'] = 'en'
+            manager._refresh_input_context()
+            release.set()
+            manager._switch_thread.join(timeout=2)
+
+    bs.assert_not_called()
+    typed.assert_not_called()
+    toggle.assert_not_called()
+    assert not manager.is_correcting

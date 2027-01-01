@@ -237,7 +237,8 @@ class RemoteHookManager:
                             last_layout_ack = {'id': request['id'], 'ok': False}
                         last_layout_id = request['id']
                     acknowledgement = last_layout_ack
-                self._stop_event.wait(0.05)
+                if not self._stop_event.is_set():
+                    desktop.wait_for_context_event(0.05, self._stop_event)
 
     def _run(self):
         from core import desktop_hyprland

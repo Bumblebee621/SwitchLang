@@ -5,6 +5,7 @@ desktop_hyprland.py — active layout and focused window through Hyprland's IPC 
 import json
 import logging
 import os
+import select
 import socket
 import threading
 import time
@@ -26,8 +27,12 @@ _focus_lock = threading.Lock()
 
 
 def _drain_focus_events():
-    """Remember every observed focus transition, including A -> B -> A."""
+    """Remember every observed focus transition, including A -> B -> A.
+
+    Returns True if a focus or layout transition was observed.
+    """
     global _focus_socket, _focus_pending, _focus_generation
+    changed = False
     if _focus_socket is None:
         stream = socket.socket(socket.AF_UNIX)
         try:
@@ -36,9 +41,10 @@ def _drain_focus_events():
             stream.setblocking(False)
         except OSError:
             stream.close()
-            return
+            return False
         _focus_socket = stream
         _focus_generation += 1
+        changed = True
     try:
         while True:
             chunk = _focus_socket.recv(65536)
@@ -49,6 +55,9 @@ def _drain_focus_events():
                 line, _focus_pending = _focus_pending.split(b'\n', 1)
                 if line.startswith(b'activewindowv2>>'):
                     _focus_generation += 1
+                    changed = True
+                elif line.startswith(b'activelayout>>'):
+                    changed = True
     except BlockingIOError:
         pass
     except OSError as exc:
@@ -57,6 +66,31 @@ def _drain_focus_events():
         _focus_socket = None
         _focus_pending = b''
         _focus_generation += 1
+        changed = True
+    return changed
+
+
+def wait_for_context_event(timeout, stop_event):
+    """Wait up to timeout seconds for a Hyprland focus or layout event."""
+    deadline = time.monotonic() + timeout
+    while not stop_event.is_set():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        with _focus_lock:
+            sock = _focus_socket
+        if sock is None:
+            stop_event.wait(remaining)
+            return False
+        try:
+            if not select.select([sock], [], [], remaining)[0]:
+                return False
+        except (OSError, ValueError):
+            return False
+        with _focus_lock:
+            if _drain_focus_events():
+                return True
+    return False
 
 
 def input_identity():

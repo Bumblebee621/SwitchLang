@@ -249,3 +249,25 @@ def test_run_reports_permission_denied_status(tmp_path):
 
     assert 'switchlang-client' in client.correction_status
     stop_tracking.assert_called_once_with()
+
+
+def test_serve_connection_uses_desktop_event_wait_when_available(tmp_path):
+    client = manager(tmp_path)
+    replies = [json.dumps(RESPONSE).encode() + b'\n', json.dumps(RESPONSE).encode() + b'\n']
+    sent = []
+
+    class TwoReplies:
+        def makefile(self, mode):
+            return io.BytesIO(b''.join(replies))
+
+        def sendall(self, raw):
+            sent.append(json.loads(raw))
+            if len(sent) == 2:
+                client._stop_event.set()
+
+    desktop = SimpleNamespace(wait_for_context_event=mock.Mock(return_value=True))
+    with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+        client._serve_connection(TwoReplies(), desktop)
+
+    assert len(sent) == 2
+    desktop.wait_for_context_event.assert_called_once_with(0.05, client._stop_event)

@@ -44,3 +44,33 @@ def test_success_reports_confirmed_layout():
             mock.patch.object(switcher.time, 'sleep'):
         assert switcher.execute_switch('akuo', 'שלום', 'he',
                                        context_is_current=lambda: True) == 'he'
+
+
+def test_aborts_before_erasing_when_layout_is_already_target():
+    with mock.patch.object(switcher, 'get_current_layout', return_value='en'), \
+            mock.patch.object(switcher, 'toggle_layout') as toggle, \
+            mock.patch.object(switcher, 'send_backspaces') as bs, \
+            mock.patch.object(switcher, 'send_string_as_keys') as typed, \
+            mock.patch.object(switcher.time, 'sleep'):
+        result = switcher.execute_switch('איק', 'the', 'en', trigger_delimiter=' ',
+                                         context_is_current=lambda: True)
+    assert result is None
+    bs.assert_not_called()
+    typed.assert_not_called()
+    toggle.assert_not_called()
+
+
+def test_caps_fix_still_runs_when_already_in_target_hebrew_layout():
+    with mock.patch.object(switcher, 'get_current_layout', return_value='he'), \
+            mock.patch.object(switcher, 'toggle_caps_lock') as caps, \
+            mock.patch.object(switcher, 'toggle_layout') as toggle, \
+            mock.patch.object(switcher, 'send_backspaces') as bs, \
+            mock.patch.object(switcher, 'send_string_as_keys') as typed, \
+            mock.patch.object(switcher.time, 'sleep'):
+        result = switcher.execute_switch('AKU', 'שלו', 'he', fix_caps=True,
+                                         context_is_current=lambda: True)
+    assert result == 'he'
+    caps.assert_called_once()
+    bs.assert_called_once()
+    typed.assert_called()
+    toggle.assert_not_called()

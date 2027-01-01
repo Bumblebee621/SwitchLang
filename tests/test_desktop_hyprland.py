@@ -75,6 +75,42 @@ class TestHyprland(unittest.TestCase):
             desktop_hyprland._drain_focus_events()
             self.assertEqual(desktop_hyprland._focus_generation, 1)
 
+    def test_wait_for_context_event_wakes_on_activelayout_without_bumping_focus(self):
+        import socket as sock_mod
+        import threading
+
+        left, right = sock_mod.socketpair()
+        left.setblocking(False)
+        try:
+            with mock.patch.object(desktop_hyprland, '_focus_socket', left, create=True), \
+                    mock.patch.object(desktop_hyprland, '_focus_pending', b'', create=True), \
+                    mock.patch.object(desktop_hyprland, '_focus_generation', 5, create=True):
+                right.sendall(b'activelayout>>switchlang-virtual-keyboard,English (US)\n')
+                woke = desktop_hyprland.wait_for_context_event(0.5, threading.Event())
+                self.assertTrue(woke)
+                self.assertEqual(desktop_hyprland._focus_generation, 5)
+        finally:
+            left.close()
+            right.close()
+
+    def test_wait_for_context_event_wakes_on_activewindowv2_and_bumps_focus(self):
+        import socket as sock_mod
+        import threading
+
+        left, right = sock_mod.socketpair()
+        left.setblocking(False)
+        try:
+            with mock.patch.object(desktop_hyprland, '_focus_socket', left, create=True), \
+                    mock.patch.object(desktop_hyprland, '_focus_pending', b'', create=True), \
+                    mock.patch.object(desktop_hyprland, '_focus_generation', 5, create=True):
+                right.sendall(b'activewindowv2>>0xabc\n')
+                woke = desktop_hyprland.wait_for_context_event(0.5, threading.Event())
+                self.assertTrue(woke)
+                self.assertEqual(desktop_hyprland._focus_generation, 6)
+        finally:
+            left.close()
+            right.close()
+
 
 if __name__ == '__main__':
     unittest.main()
