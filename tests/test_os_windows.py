@@ -60,3 +60,17 @@ def test_context_sampling_includes_native_focus_revision():
         user32=SimpleNamespace(GetForegroundWindow=lambda: 1,
                               GetGUIThreadInfo=lambda *args: True))
     assert identity() == (1, (10, 42))
+
+
+@pytest.mark.parametrize('focus_hwnd', [0, 100])
+def test_uwp_frame_uses_core_window_thread_when_focus_is_missing_or_host(focus_hwnd):
+    tids = {100: 664, 200: 4008}
+    get_tid = windows_function('_get_active_thread_id',
+        GUITHREADINFO=lambda **kw: SimpleNamespace(hwndFocus=focus_hwnd),
+        ctypes=SimpleNamespace(sizeof=lambda t: 1, byref=lambda v: v),
+        user32=SimpleNamespace(
+            GetGUIThreadInfo=lambda *args: True,
+            FindWindowExW=lambda parent, after, cls, title: 200 if (parent == 100 and cls == 'Windows.UI.Core.CoreWindow') else 0,
+            GetWindowThreadProcessId=lambda hwnd, pid: tids.get(hwnd, 0),
+        ))
+    assert get_tid(100) == 4008

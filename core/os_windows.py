@@ -317,6 +317,8 @@ user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, w
 user32.PostMessageW.restype = wintypes.BOOL
 user32.GetKeyboardLayoutList.restype = ctypes.c_int
 user32.GetKeyboardLayoutList.argtypes = [ctypes.c_int, ctypes.POINTER(wintypes.HKL)]
+user32.FindWindowExW.restype = wintypes.HWND
+user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
 
 _cached_hkl_en = None
 _cached_hkl_he = None
@@ -351,12 +353,18 @@ def _resolve_hkls():
             _cached_hkl_he = hkl
 
 def _get_active_thread_id(hwnd):
-    """Retrieve thread ID of the focused control or fallback to hwnd."""
+    """Retrieve thread ID of the focused control, UWP CoreWindow, or fallback to hwnd."""
     gui_info = GUITHREADINFO(cbSize=ctypes.sizeof(GUITHREADINFO))
-    if user32.GetGUIThreadInfo(0, ctypes.byref(gui_info)) and gui_info.hwndFocus:
+    if user32.GetGUIThreadInfo(0, ctypes.byref(gui_info)) and gui_info.hwndFocus and gui_info.hwndFocus != hwnd:
         tid = user32.GetWindowThreadProcessId(gui_info.hwndFocus, None)
         if tid:
             return tid
+    if hwnd:
+        core_hwnd = user32.FindWindowExW(hwnd, 0, 'Windows.UI.Core.CoreWindow', None)
+        if core_hwnd:
+            tid = user32.GetWindowThreadProcessId(core_hwnd, None)
+            if tid:
+                return tid
     return user32.GetWindowThreadProcessId(hwnd, None) if hwnd else 0
 
 
