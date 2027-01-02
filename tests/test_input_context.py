@@ -1,6 +1,6 @@
 from unittest import mock
 
-from core.input_context import InputContext, read_context
+from core.osapi import InputContext, read_context
 
 
 def test_context_read_rejects_focus_change_during_sampling():

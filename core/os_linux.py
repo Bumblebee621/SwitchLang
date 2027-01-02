@@ -1,5 +1,5 @@
 """
-os_linux.py — Linux input layer (Hyprland, GNOME, X11).
+os_linux.py — Linux OSBackend adapter (Hyprland, GNOME, X11, and ServiceDesktop).
 
 Reads keyboards straight from the kernel (evdev, /dev/input) and grabs them, so
 no key reaches the desktop until HookManager has seen it. Allowed keys and all
@@ -22,26 +22,7 @@ import threading
 import time
 
 from core.keymap import CHAR_TO_VK_EN, CHAR_TO_VK_HE
-from core.input_context import InputContext, read_context
-
-if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
-    from core import desktop_hyprland as desktop
-elif 'GNOME' in os.environ.get('XDG_CURRENT_DESKTOP', ''):  # also Ubuntu's "ubuntu:GNOME"
-    from core import desktop_gnome as desktop
-elif os.environ.get('DISPLAY') and not os.environ.get('WAYLAND_DISPLAY'):
-    from core import desktop_x11 as desktop
-else:
-    desktop = None
-
-CHECK_CONTEXT_ON_KEY = desktop is not None and desktop.__name__ != 'core.desktop_gnome'
-
-__all__ = [
-    'get_per_window_layout_enabled', 'get_input_context', 'CHECK_CONTEXT_ON_KEY',
-    'start_hooks', 'stop_hooks', 'is_caps_lock_on', 'is_password_field_active',
-    'get_foreground_window', 'get_foreground_exe', 'get_current_layout', 'toggle_layout',
-    'send_backspaces', 'toggle_caps_lock', 'send_vk_key', 'send_string_as_keys',
-    'native_key_to_vk',
-]
+from core.osapi import InputContext, read_context
 
 logger = logging.getLogger('switchlang.os')
 
@@ -67,10 +48,11 @@ UINPUT_VENDOR, UINPUT_PRODUCT = 0x5357, 0x4C47
 # Pause after each injected key. Raise it if corrected text drops characters
 # (the desktop's per-device event buffer is small).
 _KEY_DELAY = 0.001
+_HOTPLUG_RETRY_GRACE = 2.0  # seconds to let udev finish permissions on hotplugged pointers
 
 IN_ATTRIB, IN_CREATE = 0x4, 0x100  # sys/inotify.h
 
-# evdev key code → Windows VK code, so hooks.py keeps one set of constants.
+# evdev key code -> Windows VK code, so hooks.py keeps one set of constants.
 _EVDEV_TO_VK = dict(zip(
     [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 38,
      44, 45, 46, 47, 48, 49, 50],
@@ -82,7 +64,7 @@ _EVDEV_TO_VK.update({
     41: 0xC0, 26: 0xDB, 43: 0xDC, 27: 0xDD, 40: 0xDE,                  # ` [ \ ] '
     14: 0x08, 15: 0x09, 28: 0x0D, 57: 0x20, 58: 0x14, 1: 0x1B,         # Bksp Tab Enter Space Caps Esc
     119: 0x13, 70: 0x91, 104: 0x21, 109: 0x22, 107: 0x23, 102: 0x24,   # Pause ScrLk PgUp PgDn End Home
-    105: 0x25, 103: 0x26, 106: 0x27, 108: 0x28, 110: 0x2D, 111: 0x2E,  # ← ↑ → ↓ Ins Del
+    105: 0x25, 103: 0x26, 106: 0x27, 108: 0x28, 110: 0x2D, 111: 0x2E,  # Left Up Right Down Ins Del
     42: 0xA0, 54: 0xA1, 29: 0xA2, 97: 0xA3, 56: 0xA4, 100: 0xA5, 125: 0x5B, 126: 0x5C,  # Shift Ctrl Alt Super
 })
 _EVDEV_TO_VK.update({
@@ -93,21 +75,25 @@ _EVDEV_TO_VK.update({
 # KP Enter (96) shares VK_RETURN with main Enter (28); skip it so main Enter wins the reverse map.
 _VK_TO_EVDEV = {vk: code for code, vk in _EVDEV_TO_VK.items() if code != 96} | {0x10: 42, 0x11: 29, 0x12: 56}
 
-_keyboards, _pointers = {}, {}  # fd -> /dev/input path
-_HOTPLUG_RETRY_GRACE = 2.0  # seconds to let udev finish permissions on hotplugged pointers
-_pending_pointers = {}  # path -> monotonic deadline before warning on open failure
-_warned_pointers = set()  # unreadable pointer paths already warned while continuously present
-_uinput = None
-_caps_lock = False  # mirrors the Caps Lock LED; updated from uinput LED events
-_emit_lock = threading.Lock()
-_stop_event = threading.Event()
-_reader = None
-_inotify = None  # fd that turns readable when /dev/input changes (hotplug)
-_running = False
-_on_key = _on_click = None
+_PERMISSION_HELP = ('SwitchLang needs access to the keyboard (/dev/input) and to /dev/uinput. '
+                    'Run install.sh again, or see README "Linux", then log out and back in.')
+_AUTO_DESKTOP = object()
 
 
-# ----- Devices ---------------------------------------------------------------
+# ----- Pure / stateless helpers ----------------------------------------------
+
+def _detect_desktop():
+    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+        from core import desktop_hyprland
+        return desktop_hyprland
+    if 'GNOME' in os.environ.get('XDG_CURRENT_DESKTOP', ''):  # also Ubuntu's "ubuntu:GNOME"
+        from core import desktop_gnome
+        return desktop_gnome
+    if os.environ.get('DISPLAY') and not os.environ.get('WAYLAND_DISPLAY'):
+        from core import desktop_x11
+        return desktop_x11
+    return None
+
 
 def host_env():
     """Environment for running system tools. A PyInstaller one-file build points
@@ -173,15 +159,6 @@ def _open(path, flags=os.O_RDONLY, level=logging.INFO):
         return None
 
 
-def _wait_for_keys_released(fd, timeout=5.0):
-    """Grabbing while a key is down strands its release with us and the desktop
-    autorepeats it forever (e.g. the Enter that launched us)."""
-    deadline = time.monotonic() + timeout
-    while any(fcntl.ioctl(fd, EVIOCGKEY, bytes(96))) and time.monotonic() < deadline:
-        if _stop_event.wait(0.05):
-            break
-
-
 def _create_uinput():
     # O_RDWR: we also read the LED events the desktop writes back to this device.
     fd = os.open('/dev/uinput', os.O_RDWR | os.O_NONBLOCK)
@@ -244,287 +221,6 @@ def _watch_dev_input():
         return None
 
 
-def _rescan(release_timeout=0.2, defer_pointer_warnings=False):
-    """Open the pointers and grab the keyboards that aren't open yet.
-    Returns how many keyboards were skipped because another program grabbed them."""
-    keyboards, pointers = _devices()
-    pointer_set = set(pointers)
-    for path in list(_pending_pointers):
-        if path not in pointer_set:
-            _pending_pointers.pop(path, None)
-    _warned_pointers.intersection_update(pointer_set)
-    known = {*_keyboards.values(), *_pointers.values()}
-    now = time.monotonic()
-    for path in pointers:
-        if _stop_event.is_set():
-            return 0
-        if path in known:
-            _pending_pointers.pop(path, None)
-            _warned_pointers.discard(path)
-            continue
-        if path in _warned_pointers:
-            should_warn = False
-        elif defer_pointer_warnings:
-            deadline = _pending_pointers.setdefault(path, now + _HOTPLUG_RETRY_GRACE)
-            should_warn = now >= deadline
-        else:
-            should_warn = True
-        level = logging.WARNING if should_warn else logging.DEBUG
-        if (fd := _open(path, level=level)) is not None:
-            _pointers[fd] = path
-            _pending_pointers.pop(path, None)
-            _warned_pointers.discard(path)
-        elif should_warn:
-            _pending_pointers.pop(path, None)
-            _warned_pointers.add(path)
-    busy = 0
-    for path in keyboards:
-        if _stop_event.is_set():
-            break
-        # RDWR so the LED mirror writes in _on_led_event work
-        if path in known or (fd := _open(path, os.O_RDWR)) is None:
-            continue
-        try:
-            _wait_for_keys_released(fd, release_timeout)
-            if _stop_event.is_set():
-                os.close(fd)
-                break
-            fcntl.ioctl(fd, EVIOCGRAB, 1)
-        except OSError as exc:  # EBUSY: a remapper (keyd) owns it; we read its virtual keyboard instead
-            logger.info('Not grabbing %s: %s', path, exc)
-            os.close(fd)
-            busy += 1
-            continue
-        _keyboards[fd] = path
-        logger.info('Grabbed keyboard %s', path)
-    return busy
-
-
-# ----- Hook --------------------------------------------------------------------
-
-_PERMISSION_HELP = ('SwitchLang needs access to the keyboard (/dev/input) and to /dev/uinput. '
-                    'Run install.sh again, or see README "Linux", then log out and back in.')
-
-
-def start_hooks(on_key, on_click):
-    global _uinput, _on_key, _on_click, _running, _reader, _caps_lock, _inotify
-    if _running or (_reader and _reader.is_alive()):
-        raise RuntimeError('Input hooks are already active')
-    if desktop is None:
-        raise RuntimeError('SwitchLang on Linux needs a Hyprland, GNOME or X11 session.')
-    desktop.prepare()  # Reject unsupported layouts before any word can be erased.
-    _stop_event.clear()
-    _on_key, _on_click = on_key, on_click
-    try:
-        _uinput = _create_uinput()
-        _caps_lock = _read_caps_lock_sysfs()  # LED events keep this current after startup.
-        busy = _rescan(release_timeout=5.0)
-        if not _keyboards:
-            if busy:
-                raise RuntimeError('Every keyboard is already grabbed by another program.')
-            raise PermissionError(_PERMISSION_HELP)
-        _inotify = _watch_dev_input()
-        _running = True
-        _reader = threading.Thread(target=_read_loop, daemon=True, name='EvdevReadThread')
-        _reader.start()
-    except Exception as exc:
-        stop_hooks()
-        if isinstance(exc, PermissionError):
-            raise PermissionError(_PERMISSION_HELP) from exc
-        raise
-
-
-def stop_hooks():
-    global _running, _uinput, _inotify, _reader, _on_key, _on_click
-    _running = False
-    _stop_event.set()
-    stop_tracking = getattr(desktop, 'stop_context_tracking', None)
-    if stop_tracking:
-        stop_tracking()
-    if _reader:
-        if _reader is threading.current_thread():
-            raise RuntimeError('Input reader cannot close its own devices')
-        _reader.join(timeout=2.0)
-        if _reader.is_alive():
-            # Closing descriptors while this thread is alive can let it read a
-            # recycled descriptor. The service must terminate on this failure.
-            raise RuntimeError('Input reader did not stop; service restart required')
-        _reader = None
-    if _inotify is not None:
-        os.close(_inotify)
-        _inotify = None
-    for fd in [*_keyboards, *_pointers]:
-        os.close(fd)  # Closing a grabbed device releases the grab.
-    _keyboards.clear()
-    _pointers.clear()
-    _pending_pointers.clear()
-    _warned_pointers.clear()
-    # A correction worker may be midway through a write when shutdown begins.
-    # Serialize close with that write and deny all later emissions.
-    with _emit_lock:
-        fd, _uinput = _uinput, None
-        if fd is not None:
-            try:
-                fcntl.ioctl(fd, UI_DEV_DESTROY)
-            finally:
-                os.close(fd)
-    _on_key = _on_click = None
-
-
-def _read_loop():
-    try:
-        while _running:
-            # inotify last: unplugged devices are dropped before the rescan reopens their path.
-            fds = [*_keyboards, *_pointers, _uinput] + ([_inotify] if _inotify is not None else [])
-            timeout = 0.5
-            if _pending_pointers:
-                timeout = max(0.0, min(timeout, min(_pending_pointers.values()) - time.monotonic()))
-            try:
-                ready = select.select(fds, [], [], timeout)[0]
-            except Exception:  # e.g. a closed fd; back off instead of spinning
-                logger.error('Error handling input event')
-                time.sleep(0.5)
-                continue
-            for fd in ready:
-                if not _running:
-                    break
-                if fd == _inotify:
-                    try:
-                        os.read(fd, 65536)  # drain; what changed doesn't matter
-                        _rescan(defer_pointer_warnings=True)
-                    except Exception:
-                        logger.error('Error rescanning input devices')
-                    continue
-                try:
-                    data = os.read(fd, _EV.size * 64)
-                except BlockingIOError:
-                    continue
-                except OSError:  # unplugged
-                    if fd == _uinput:
-                        continue
-                    logger.info('Input device gone: %s', _keyboards.pop(fd, None) or _pointers.pop(fd, None))
-                    os.close(fd)
-                    continue
-                try:
-                    for _, _, ev_type, code, value in _EV.iter_unpack(data):
-                        if not _running:
-                            break
-                        if fd == _uinput:
-                            if ev_type == EV_LED:
-                                _on_led_event(code, value)
-                        elif ev_type != EV_KEY:
-                            continue  # _emit writes its own SYN after every key
-                        elif fd in _keyboards:
-                            _on_keyboard_event(code, value)
-                        elif value == 1 and code in _CLICK_BUTTONS:
-                            _on_click()
-                except Exception:
-                    logger.error('Error handling input event')  # keep the reader alive
-            if _running and _pending_pointers and min(_pending_pointers.values()) <= time.monotonic():
-                try:
-                    _rescan(defer_pointer_warnings=True)
-                except Exception:
-                    logger.error('Error rescanning input devices')
-    finally:
-        # Reader gone (stop or crash): hand the keyboards back so keys reach the desktop.
-        for fd in _keyboards:
-            try:
-                fcntl.ioctl(fd, EVIOCGRAB, 0)
-            except OSError:
-                pass
-
-
-def _on_led_event(code, value):
-    """The desktop writes LED state to our uinput device; keep Caps Lock current and
-    pass the LED on to the grabbed keyboards so their lights follow."""
-    global _caps_lock
-    if code == LED_CAPSL:
-        _caps_lock = bool(value)
-    for fd in _keyboards:
-        try:
-            os.write(fd, _EV.pack(0, 0, EV_LED, code, value) + _SYN)
-        except OSError as exc:
-            logger.debug('LED mirror to %s failed: %s', _keyboards[fd], exc)
-
-
-def _on_keyboard_event(code, value):
-    """value: 1 = down, 2 = kernel autorepeat, 0 = up. Forward unless HookManager blocks it."""
-    # ponytail: kernel autorepeat counts as a keypress, but the desktop repeats at
-    # its own rate, so holding a letter can desync the buffer.
-    vk = _EVDEV_TO_VK.get(code)
-    if vk is not None:
-        try:
-            if _on_key(vk, value != 0):
-                return
-        except Exception:
-            logger.error('Error in keyboard callback')  # fail open: the key still reaches the app
-    _emit((code, value))
-
-
-# ----- Injection ---------------------------------------------------------------
-
-def _emit(*keys):
-    """Write (code, value) key events to the virtual keyboard, each followed by SYN."""
-    with _emit_lock:
-        if not _running or _uinput is None:
-            return False
-        os.write(_uinput, b''.join(_EV.pack(0, 0, EV_KEY, c, v) + _SYN for c, v in keys))
-        return True
-
-
-def _tap(code, shift=False):
-    keys = [(code, 1), (code, 0)]
-    if shift:
-        keys = [(KEY_LEFTSHIFT, 1), *keys, (KEY_LEFTSHIFT, 0)]
-    if _emit(*keys) is False:
-        return False
-    time.sleep(_KEY_DELAY)
-    return True
-
-
-def _key_events(text, layout):
-    """Yield (evdev code, shift) pairs that type `text` while `layout` is active.
-
-    A char missing from the layout's table is typed with the key that makes it
-    in the other layout. That is all execute_switch's autocomplete dummy needs:
-    any one character, which it erases straight after.
-    """
-    tables = (CHAR_TO_VK_EN, CHAR_TO_VK_HE) if layout == 'en' else (CHAR_TO_VK_HE, CHAR_TO_VK_EN)
-    for ch in text:
-        entry = tables[0].get(ch) or tables[1].get(ch)
-        if entry is None:
-            logger.warning('Unsupported character skipped')
-            continue
-        vk, shift = entry
-        yield _VK_TO_EVDEV[vk], shift
-
-
-def send_string_as_keys(text, layout):
-    for code, shift in _key_events(text, layout):
-        if _tap(code, shift) is False:
-            break
-
-
-def send_backspaces(count):
-    for _ in range(count):
-        if _tap(KEY_BACKSPACE) is False:
-            break
-
-
-def toggle_caps_lock():
-    _tap(KEY_CAPSLOCK)
-
-
-def send_vk_key(vk, shift=False):
-    code = _VK_TO_EVDEV.get(vk)
-    if code is None:
-        logger.warning('Unsupported key skipped')
-        return
-    _tap(code, shift)
-
-
-# ----- State queries -------------------------------------------------------------
-
 def _read_caps_lock_sysfs():
     """Caps Lock LED state from sysfs. Only read once, at start: grabbed keyboards
     drop the desktop's LED writes, so later changes come in as uinput LED events."""
@@ -538,57 +234,348 @@ def _read_caps_lock_sysfs():
     return False
 
 
-def is_caps_lock_on():
-    return _caps_lock
+def _key_events(text, layout):
+    """Yield (evdev code, shift) pairs that type `text` while `layout` is active.
+
+    A char missing from the layout's table is typed with the key that makes it
+    in the other layout. That is all the autocomplete dummy needs: any one
+    character, which is erased straight after.
+    """
+    tables = (CHAR_TO_VK_EN, CHAR_TO_VK_HE) if layout == 'en' else (CHAR_TO_VK_HE, CHAR_TO_VK_EN)
+    for ch in text:
+        entry = tables[0].get(ch) or tables[1].get(ch)
+        if entry is None:
+            logger.warning('Unsupported character skipped')
+            continue
+        vk, shift = entry
+        yield _VK_TO_EVDEV[vk], shift
 
 
-def is_password_field_active():
-    # ponytail: Linux has no portable password-field signal; blacklist password
-    # managers instead. AT-SPI (accessibility bus) could provide one.
-    return False
+# ----- LinuxOSBackend --------------------------------------------------------
 
+class LinuxOSBackend:
+    """Instantiable Linux OSBackend owning evdev/uinput descriptors and threads."""
 
-def get_per_window_layout_enabled():
-    query = getattr(desktop, 'get_per_window_layout_enabled', None)
-    return query() if query else None
+    def __init__(self, desktop=_AUTO_DESKTOP, hotplug_retry_grace=_HOTPLUG_RETRY_GRACE):
+        self.desktop = _detect_desktop() if desktop is _AUTO_DESKTOP else desktop
+        self._hotplug_retry_grace = hotplug_retry_grace
+        self._keyboards = {}        # fd -> /dev/input path
+        self._pointers = {}         # fd -> /dev/input path
+        self._pending_pointers = {} # path -> monotonic deadline before warning on open failure
+        self._warned_pointers = set()
+        self._uinput = None
+        self._caps_lock = False     # mirrors the Caps Lock LED; updated from uinput LED events
+        self._emit_lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self._reader = None
+        self._inotify = None
+        self._running = False
+        self._on_key = None
+        self._on_click = None
 
+    @property
+    def check_context_on_key(self):
+        return self.desktop is not None and getattr(self.desktop, '__name__', '') != 'core.desktop_gnome'
 
-def get_input_context():
-    if desktop is None:
-        return None
-    if desktop.__name__ == 'core.desktop_gnome':
-        layout = get_current_layout()
-        # Global-mode GNOME retains the existing session-scoped behavior.
-        # Per-window mode reports unknown until a Shell integration is available.
-        return InputContext('gnome-session', 'gnome-session', layout) if layout != 'unknown' else None
-    identity = getattr(desktop, 'input_identity', lambda: (desktop.active_window()[0], None))
-    return read_context(identity, get_current_layout)
+    def _wait_for_keys_released(self, fd, timeout=5.0):
+        """Grabbing while a key is down strands its release with us and the desktop
+        autorepeats it forever (e.g. the Enter that launched us)."""
+        deadline = time.monotonic() + timeout
+        while any(fcntl.ioctl(fd, EVIOCGKEY, bytes(96))) and time.monotonic() < deadline:
+            if self._stop_event.wait(0.05):
+                break
 
+    def _rescan(self, release_timeout=0.2, defer_pointer_warnings=False):
+        """Open the pointers and grab the keyboards that aren't open yet.
+        Returns how many keyboards were skipped because another program grabbed them."""
+        keyboards, pointers = _devices()
+        pointer_set = set(pointers)
+        for path in list(self._pending_pointers):
+            if path not in pointer_set:
+                self._pending_pointers.pop(path, None)
+        self._warned_pointers.intersection_update(pointer_set)
+        known = {*self._keyboards.values(), *self._pointers.values()}
+        now = time.monotonic()
+        for path in pointers:
+            if self._stop_event.is_set():
+                return 0
+            if path in known:
+                self._pending_pointers.pop(path, None)
+                self._warned_pointers.discard(path)
+                continue
+            if path in self._warned_pointers:
+                should_warn = False
+            elif defer_pointer_warnings:
+                deadline = self._pending_pointers.setdefault(path, now + self._hotplug_retry_grace)
+                should_warn = now >= deadline
+            else:
+                should_warn = True
+            level = logging.WARNING if should_warn else logging.DEBUG
+            if (fd := _open(path, level=level)) is not None:
+                self._pointers[fd] = path
+                self._pending_pointers.pop(path, None)
+                self._warned_pointers.discard(path)
+            elif should_warn:
+                self._pending_pointers.pop(path, None)
+                self._warned_pointers.add(path)
+        busy = 0
+        for path in keyboards:
+            if self._stop_event.is_set():
+                break
+            # RDWR so the LED mirror writes in _on_led_event work
+            if path in known or (fd := _open(path, os.O_RDWR)) is None:
+                continue
+            try:
+                self._wait_for_keys_released(fd, release_timeout)
+                if self._stop_event.is_set():
+                    os.close(fd)
+                    break
+                fcntl.ioctl(fd, EVIOCGRAB, 1)
+            except OSError as exc:  # EBUSY: a remapper (keyd) owns it; we read its virtual keyboard instead
+                logger.info('Not grabbing %s: %s', path, exc)
+                os.close(fd)
+                busy += 1
+                continue
+            self._keyboards[fd] = path
+            logger.info('Grabbed keyboard %s', path)
+        return busy
 
-def get_current_layout():
-    try:
-        return desktop.get_layout()
-    except Exception:  # IPC hiccup or no desktop; the poll thread retries in 100 ms
-        logger.debug('Layout query failed')
-        return 'unknown'
+    def start_hooks(self, on_key, on_click):
+        if self._running or (self._reader and self._reader.is_alive()):
+            raise RuntimeError('Input hooks are already active')
+        if self.desktop is None:
+            raise RuntimeError('SwitchLang on Linux needs a Hyprland, GNOME or X11 session.')
+        self.desktop.prepare()  # Reject unsupported layouts before any word can be erased.
+        self._stop_event.clear()
+        self._on_key, self._on_click = on_key, on_click
+        try:
+            self._uinput = _create_uinput()
+            self._caps_lock = _read_caps_lock_sysfs()  # LED events keep this current after startup.
+            busy = self._rescan(release_timeout=5.0)
+            if not self._keyboards:
+                if busy:
+                    raise RuntimeError('Every keyboard is already grabbed by another program.')
+                raise PermissionError(_PERMISSION_HELP)
+            self._inotify = _watch_dev_input()
+            self._running = True
+            self._reader = threading.Thread(target=self._read_loop, daemon=True, name='EvdevReadThread')
+            self._reader.start()
+        except Exception as exc:
+            self.stop_hooks()
+            if isinstance(exc, PermissionError):
+                raise PermissionError(_PERMISSION_HELP) from exc
+            raise
 
+    def stop_hooks(self):
+        self._running = False
+        self._stop_event.set()
+        stop_tracking = getattr(self.desktop, 'stop_context_tracking', None)
+        if stop_tracking:
+            stop_tracking()
+        if self._reader:
+            if self._reader is threading.current_thread():
+                raise RuntimeError('Input reader cannot close its own devices')
+            self._reader.join(timeout=2.0)
+            if self._reader.is_alive():
+                # Closing descriptors while this thread is alive can let it read a
+                # recycled descriptor. The service must terminate on this failure.
+                raise RuntimeError('Input reader did not stop; service restart required')
+            self._reader = None
+        if self._inotify is not None:
+            os.close(self._inotify)
+            self._inotify = None
+        for fd in [*self._keyboards, *self._pointers]:
+            os.close(fd)  # Closing a grabbed device releases the grab.
+        self._keyboards.clear()
+        self._pointers.clear()
+        self._pending_pointers.clear()
+        self._warned_pointers.clear()
+        # A correction worker may be midway through a write when shutdown begins.
+        # Serialize close with that write and deny all later emissions.
+        with self._emit_lock:
+            fd, self._uinput = self._uinput, None
+            if fd is not None:
+                try:
+                    fcntl.ioctl(fd, UI_DEV_DESTROY)
+                finally:
+                    os.close(fd)
+        self._on_key = self._on_click = None
 
-def toggle_layout(target_layout):
-    desktop.set_layout(target_layout)
+    def _read_loop(self):
+        try:
+            while self._running:
+                # inotify last: unplugged devices are dropped before the rescan reopens their path.
+                fds = [*self._keyboards, *self._pointers, self._uinput] + (
+                    [self._inotify] if self._inotify is not None else []
+                )
+                timeout = 0.5
+                if self._pending_pointers:
+                    timeout = max(0.0, min(timeout, min(self._pending_pointers.values()) - time.monotonic()))
+                try:
+                    ready = select.select(fds, [], [], timeout)[0]
+                except Exception:  # e.g. a closed fd; back off instead of spinning
+                    logger.error('Error handling input event')
+                    time.sleep(0.5)
+                    continue
+                for fd in ready:
+                    if not self._running:
+                        break
+                    if fd == self._inotify:
+                        try:
+                            os.read(fd, 65536)  # drain; what changed doesn't matter
+                            self._rescan(defer_pointer_warnings=True)
+                        except Exception:
+                            logger.error('Error rescanning input devices')
+                        continue
+                    try:
+                        data = os.read(fd, _EV.size * 64)
+                    except BlockingIOError:
+                        continue
+                    except OSError:  # unplugged
+                        if fd == self._uinput:
+                            continue
+                        logger.info('Input device gone: %s',
+                                    self._keyboards.pop(fd, None) or self._pointers.pop(fd, None))
+                        os.close(fd)
+                        continue
+                    try:
+                        for _, _, ev_type, code, value in _EV.iter_unpack(data):
+                            if not self._running:
+                                break
+                            if fd == self._uinput:
+                                if ev_type == EV_LED:
+                                    self._on_led_event(code, value)
+                            elif ev_type != EV_KEY:
+                                continue  # _emit writes its own SYN after every key
+                            elif fd in self._keyboards:
+                                self._on_keyboard_event(code, value)
+                            elif value == 1 and code in _CLICK_BUTTONS:
+                                self._on_click()
+                    except Exception:
+                        logger.error('Error handling input event')  # keep the reader alive
+                if self._running and self._pending_pointers and min(self._pending_pointers.values()) <= time.monotonic():
+                    try:
+                        self._rescan(defer_pointer_warnings=True)
+                    except Exception:
+                        logger.error('Error rescanning input devices')
+        finally:
+            # Reader gone (stop or crash): hand the keyboards back so keys reach the desktop.
+            for fd in self._keyboards:
+                try:
+                    fcntl.ioctl(fd, EVIOCGRAB, 0)
+                except OSError:
+                    pass
 
+    def _on_led_event(self, code, value):
+        """The desktop writes LED state to our uinput device; keep Caps Lock current and
+        pass the LED on to the grabbed keyboards so their lights follow."""
+        if code == LED_CAPSL:
+            self._caps_lock = bool(value)
+        for fd in self._keyboards:
+            try:
+                os.write(fd, _EV.pack(0, 0, EV_LED, code, value) + _SYN)
+            except OSError as exc:
+                logger.debug('LED mirror to %s failed: %s', self._keyboards[fd], exc)
 
-def get_foreground_window():
-    return desktop.active_window()[0]
+    def _on_keyboard_event(self, code, value):
+        """value: 1 = down, 2 = kernel autorepeat, 0 = up. Forward unless HookManager blocks it."""
+        # ponytail: kernel autorepeat counts as a keypress, but the desktop repeats at
+        # its own rate, so holding a letter can desync the buffer.
+        vk = _EVDEV_TO_VK.get(code)
+        if vk is not None:
+            try:
+                if self._on_key(vk, value != 0):
+                    return
+            except Exception:
+                logger.error('Error in keyboard callback')  # fail open: the key still reaches the app
+        self._emit((code, value))
 
+    def _emit(self, *keys):
+        """Write (code, value) key events to the virtual keyboard, each followed by SYN."""
+        with self._emit_lock:
+            if not self._running or self._uinput is None:
+                return False
+            os.write(self._uinput, b''.join(_EV.pack(0, 0, EV_KEY, c, v) + _SYN for c, v in keys))
+            return True
 
-def get_foreground_exe():
-    try:
-        with open(f'/proc/{desktop.active_window()[1]}/comm') as f:
-            return f.read().strip().lower()
-    except OSError:
-        return ''
+    def _tap(self, code, shift=False):
+        keys = [(code, 1), (code, 0)]
+        if shift:
+            keys = [(KEY_LEFTSHIFT, 1), *keys, (KEY_LEFTSHIFT, 0)]
+        if self._emit(*keys) is False:
+            return False
+        time.sleep(_KEY_DELAY)
+        return True
 
+    def send_string_as_keys(self, text, layout):
+        for code, shift in _key_events(text, layout):
+            if self._tap(code, shift) is False:
+                break
 
-def native_key_to_vk(event):
-    """Qt's native scan code on Linux is the XKB keycode, i.e. evdev code + 8."""
-    return _EVDEV_TO_VK.get(event.nativeScanCode() - 8, 0)
+    def send_backspaces(self, count):
+        for _ in range(count):
+            if self._tap(KEY_BACKSPACE) is False:
+                break
+
+    def toggle_caps_lock(self):
+        self._tap(KEY_CAPSLOCK)
+
+    def send_vk_key(self, vk, shift=False):
+        code = _VK_TO_EVDEV.get(vk)
+        if code is None:
+            logger.warning('Unsupported key skipped')
+            return
+        self._tap(code, shift)
+
+    def is_caps_lock_on(self):
+        return self._caps_lock
+
+    def is_password_field_active(self):
+        # ponytail: Linux has no portable password-field signal; blacklist password
+        # managers instead. AT-SPI (accessibility bus) could provide one.
+        return False
+
+    def get_per_window_layout_enabled(self):
+        query = getattr(self.desktop, 'get_per_window_layout_enabled', None)
+        return query() if query else None
+
+    def get_input_context(self):
+        if self.desktop is None:
+            return None
+        if getattr(self.desktop, '__name__', '') == 'core.desktop_gnome':
+            layout = self.get_current_layout()
+            # Global-mode GNOME retains the existing session-scoped behavior.
+            # Per-window mode reports unknown until a Shell integration is available.
+            return InputContext('gnome-session', 'gnome-session', layout) if layout != 'unknown' else None
+        identity = getattr(self.desktop, 'input_identity', lambda: (self.desktop.active_window()[0], None))
+        return read_context(identity, self.get_current_layout)
+
+    def get_current_layout(self):
+        try:
+            return self.desktop.get_layout()
+        except Exception:  # IPC hiccup or no desktop; the poll thread retries in 100 ms
+            logger.debug('Layout query failed')
+            return 'unknown'
+
+    def toggle_layout(self, target_layout):
+        if getattr(self.desktop, '__name__', '') == 'core.desktop_gnome':
+            self.desktop.set_layout(target_layout, emit=self._emit)
+        else:
+            self.desktop.set_layout(target_layout)
+
+    def get_foreground_exe(self):
+        if self.desktop is None:
+            return ''
+        foreground_exe = getattr(self.desktop, 'foreground_exe', None)
+        if foreground_exe is not None:
+            return foreground_exe()
+        try:
+            with open(f'/proc/{self.desktop.active_window()[1]}/comm') as f:
+                return f.read().strip().lower()
+        except (OSError, ValueError):
+            return ''
+
+    @staticmethod
+    def native_key_to_vk(event):
+        """Qt's native scan code on Linux is the XKB keycode, i.e. evdev code + 8."""
+        return _EVDEV_TO_VK.get(event.nativeScanCode() - 8, 0)

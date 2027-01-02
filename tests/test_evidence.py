@@ -25,7 +25,7 @@ class TestEvidence(unittest.TestCase):
         self.assertEqual(EvaluationEngine.accumulate(1.0, -5.0, True), 1.0)
 
     def test_two_leaning_words_switch_on_the_second(self):
-        engine = EvaluationEngine(_Fixed(-2.0), _Fixed(0.0), enable_logging=False)  # diff = +2
+        engine = EvaluationEngine(_Fixed(-2.0), _Fixed(0.0))  # diff = +2
         switch, diff, _, ambiguous = engine.evaluate('ab', 'cd', 3.5, on_delimiter=True)
         self.assertFalse(switch)
         self.assertTrue(ambiguous)

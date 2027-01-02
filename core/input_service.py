@@ -52,20 +52,15 @@ def _engine_process(updates, statuses):
     _disable_core_dumps()
     logging.basicConfig(level=logging.WARNING, format='%(name)s: %(levelname)s: %(message)s')
     # A stopped/killed process cannot retain grabs or race a replacement engine.
-    from core import os_linux, osapi
     from core.blacklist import DEFAULT_BLACKLIST, BlacklistManager
-    from core.engine import EvaluationEngine
+    from core.engine import TypingPipeline
     from core.hooks import HookManager
+    from core.os_linux import LinuxOSBackend
     from core.quadgram import load_models
-    from core.sensitivity import SensitivityManager
     import threading
 
     desktop = ServiceDesktop()
-    os_linux.desktop = desktop
-    os_linux.CHECK_CONTEXT_ON_KEY = True
-    osapi.CHECK_CONTEXT_ON_KEY = True
-    os_linux.get_foreground_exe = desktop.foreground_exe
-    osapi.get_foreground_exe = desktop.foreground_exe
+    os_backend = LinuxOSBackend(desktop=desktop)
     data = Path(__file__).resolve().parent.parent / 'data'
     manager = None
     startup_complete = threading.Event()
@@ -83,16 +78,20 @@ def _engine_process(updates, statuses):
         config.update(initial['settings'])
         desktop.update(initial['context'], initial.get('layout_ack'))
         models = load_models(str(data), load_so=True)
-        engine = EvaluationEngine(models['en'], models['he'], str(data / 'collisions.json'),
-                                  storage_dir=None, enable_logging=False,
-                                  en_so_model=models.get('so'), model_mode=config['model_mode'])
+        pipeline = TypingPipeline.from_models(
+            models['en'], models['he'],
+            collisions_path=str(data / 'collisions.json'),
+            en_so_model=models.get('so'),
+            model_mode=config['model_mode'],
+            baseline_delta=config['baseline_delta'],
+            alpha=config['sensitivity_alpha'],
+        )
         blacklist = BlacklistManager.__new__(BlacklistManager)
         blacklist.config_path = None
+        blacklist.os_backend = os_backend
         blacklist.blacklisted = set(config['blacklist']) or set(DEFAULT_BLACKLIST)
         blacklist.tech_apps = set(config['tech_apps'])
-        manager = HookManager(engine, SensitivityManager(config['baseline_delta'],
-                                                       config['sensitivity_alpha']),
-                              blacklist, config)
+        manager = HookManager(pipeline, blacklist, config, os_backend=os_backend)
 
         def start_engine():
             try:

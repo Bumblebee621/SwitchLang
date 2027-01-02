@@ -9,7 +9,7 @@ import struct
 import threading
 import time
 
-from core.input_context import read_context
+from core.osapi import read_context
 from core.service_protocol import (
     DEFAULT_SETTINGS, MAX_MESSAGE_BYTES, ProtocolError, decode_message,
     encode_message, project_settings, validate_response,

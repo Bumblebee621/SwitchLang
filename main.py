@@ -144,9 +144,9 @@ def main():
         )
     else:
         from core.quadgram import load_models
-        from core.engine import EvaluationEngine
-        from core.sensitivity import SensitivityManager
+        from core.engine import TypingPipeline
         from core.hooks import HookManager
+        from core.osapi import create_os_backend
 
         try:
             models = load_models(DATA_DIR, load_so=True)
@@ -156,19 +156,19 @@ def main():
                 "Please run 'python scripts/build_quadgrams.py' to generate them."
             )
 
-        engine = EvaluationEngine(
-            models['en'], models['he'], COLLISIONS_PATH,
-            storage_dir=STORAGE_DIR, enable_logging=debug,
+        os_backend = create_os_backend()
+        blacklist.os_backend = os_backend
+
+        pipeline = TypingPipeline.from_models(
+            models['en'], models['he'],
+            collisions_path=COLLISIONS_PATH,
             en_so_model=models.get('so'),
-            model_mode=config.get('model_mode', 'standard')
-        )
-
-        sensitivity = SensitivityManager(
+            model_mode=config.get('model_mode', 'standard'),
             baseline_delta=config.get('baseline_delta', 6.0),
-            alpha=config.get('sensitivity_alpha', 0.1)
+            alpha=config.get('sensitivity_alpha', 0.1),
         )
 
-        hook_manager = HookManager(engine, sensitivity, blacklist, config)
+        hook_manager = HookManager(pipeline, blacklist, config, os_backend=os_backend)
 
     app = QApplication(sys.argv)
     app.setApplicationName('SwitchLang')

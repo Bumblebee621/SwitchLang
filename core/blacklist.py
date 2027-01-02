@@ -70,13 +70,15 @@ DEFAULT_BLACKLIST = {
 class BlacklistManager:
     """Manages the set of blacklisted exe names."""
 
-    def __init__(self, config_path):
+    def __init__(self, config_path, os_backend=None):
         """Initialize from config.json.
 
         Args:
             config_path: Path to the config.json file.
+            os_backend: Optional OSBackend for querying the foreground executable.
         """
         self.config_path = config_path
+        self.os_backend = os_backend
         self.blacklisted = set()
         self.tech_apps = set()
         self._load()
@@ -159,7 +161,9 @@ class BlacklistManager:
         Returns:
             The .exe filename (e.g. 'notepad.exe'), or '' on failure.
         """
-        return osapi.get_foreground_exe()
+        if self.os_backend is None:
+            self.os_backend = osapi.create_os_backend()
+        return self.os_backend.get_foreground_exe()
 
     def is_blacklisted(self):
         """Check if the current foreground app is blacklisted.

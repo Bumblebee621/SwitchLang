@@ -38,9 +38,8 @@ if sys.stdout.encoding != 'utf-8':
 # Project imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from core.engine import EvaluationEngine, FAST_SWITCH_MARGIN
+from core.engine import EvaluationEngine, FAST_SWITCH_MARGIN, ThresholdDecay
 from core.quadgram import load_models, QuadgramModel
-from core.sensitivity import SensitivityManager
 from core.keymap import shadow, VK_TO_CHARS, VK_TO_CHARS_SHIFT
 from scripts.build_quadgrams import ALLOWED_EN, ALLOWED_HE
 
@@ -175,7 +174,6 @@ class EvaluationHarness:
         self.engine = EvaluationEngine(
             models['en'], models['he'],
             collisions_path=collisions_path,
-            enable_logging=False,
             en_so_model=models.get('so'),
             model_mode=mode,
         )
@@ -375,7 +373,7 @@ class EvaluationHarness:
             report.lines_tested += 1
 
             current = correct
-            sensitivity = SensitivityManager(baseline_delta=baseline_delta, alpha=self.alpha)
+            sensitivity = ThresholdDecay(baseline_delta=baseline_delta, alpha=self.alpha)
             history = collections.deque(maxlen=50)
             line_fps = 0
             events = []
@@ -451,7 +449,7 @@ class EvaluationHarness:
 
             current = wrong                # start on WRONG layout
             wrong_since = 0                # first word of the current wrong-layout stretch
-            sensitivity = SensitivityManager(baseline_delta=baseline_delta, alpha=self.alpha)
+            sensitivity = ThresholdDecay(baseline_delta=baseline_delta, alpha=self.alpha)
             history = collections.deque(maxlen=50)
 
             latency_chars = 0
@@ -567,7 +565,7 @@ class EvaluationHarness:
             report.cases += 1
 
             seq = [(w, other) for w in prefix] + [(w, text_lang) for w in suffix]
-            sensitivity = SensitivityManager(baseline_delta=baseline_delta, alpha=self.alpha)
+            sensitivity = ThresholdDecay(baseline_delta=baseline_delta, alpha=self.alpha)
             history = collections.deque(maxlen=50)
             latency = 0
 
@@ -871,7 +869,6 @@ def explain_word(word, data_dir, baseline_delta=6.0, mode='standard', req_confir
     engine = EvaluationEngine(
         models['en'], models['he'],
         collisions_path=collisions_path,
-        enable_logging=False,
         en_so_model=models.get('so'),
         model_mode=mode,
     )

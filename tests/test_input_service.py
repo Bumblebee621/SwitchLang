@@ -564,16 +564,19 @@ def test_controller_reports_input_unavailable_after_unexpected_worker_exit():
 
 def test_engine_process_reports_suspended_status_when_manager_suspended(monkeypatch):
     import queue
-    from core import input_service, os_linux, osapi
+    from core import input_service
     import core.engine
     import core.hooks
     import core.quadgram
-    import core.sensitivity
 
     started = threading.Event()
 
+    captured = {}
+
     class FakeManager:
-        def __init__(self, *args, **kwargs):
+        def __init__(self, pipeline, blacklist, config, os_backend=None):
+            captured['blacklist'] = blacklist
+            captured['os_backend'] = os_backend
             self.enabled = True
             self.is_suspended = True
 
@@ -587,14 +590,8 @@ def test_engine_process_reports_suspended_status_when_manager_suspended(monkeypa
             pass
 
     monkeypatch.setattr(input_service, '_disable_core_dumps', lambda: None)
-    monkeypatch.setattr(os_linux, 'desktop', os_linux.desktop)
-    monkeypatch.setattr(os_linux, 'CHECK_CONTEXT_ON_KEY', os_linux.CHECK_CONTEXT_ON_KEY)
-    monkeypatch.setattr(os_linux, 'get_foreground_exe', os_linux.get_foreground_exe)
-    monkeypatch.setattr(osapi, 'CHECK_CONTEXT_ON_KEY', osapi.CHECK_CONTEXT_ON_KEY)
-    monkeypatch.setattr(osapi, 'get_foreground_exe', osapi.get_foreground_exe)
     monkeypatch.setattr(core.quadgram, 'load_models', lambda *a, **kw: {'en': None, 'he': None})
-    monkeypatch.setattr(core.engine, 'EvaluationEngine', lambda *a, **kw: object())
-    monkeypatch.setattr(core.sensitivity, 'SensitivityManager', lambda *a, **kw: object())
+    monkeypatch.setattr(core.engine.TypingPipeline, 'from_models', classmethod(lambda cls, *a, **kw: object()))
     monkeypatch.setattr(core.hooks, 'HookManager', FakeManager)
 
     updates = queue.Queue()
@@ -604,22 +601,32 @@ def test_engine_process_reports_suspended_status_when_manager_suspended(monkeypa
     emitted = []
 
     def observe_and_stop():
-        assert started.wait(timeout=2.0)
-        deadline = time.monotonic() + 2.0
-        while time.monotonic() < deadline:
-            try:
-                status = statuses.get(timeout=0.1)
-            except queue.Empty:
-                continue
-            emitted.append(status)
-            if status['active']:
-                break
-        updates.put({'context': None, 'settings': settings})
+        try:
+            assert started.wait(timeout=2.0)
+            captured['check_context_on_key'] = captured['os_backend'].check_context_on_key
+            captured['exe'] = captured['blacklist'].get_foreground_exe()
+            deadline = time.monotonic() + 2.0
+            while time.monotonic() < deadline:
+                try:
+                    status = statuses.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                emitted.append(status)
+                if status['active']:
+                    break
+        except Exception as exc:
+            captured['error'] = exc
+        finally:
+            updates.put({'context': None, 'settings': settings})
 
     observer = threading.Thread(target=observe_and_stop, daemon=True)
     observer.start()
     input_service._engine_process(updates, statuses)
     observer.join(timeout=2.0)
+
+    assert 'error' not in captured, captured.get('error')
+    assert captured['check_context_on_key'] is True
+    assert captured['exe'] == CONTEXT['exe']
 
     while not statuses.empty():
         emitted.append(statuses.get_nowait())

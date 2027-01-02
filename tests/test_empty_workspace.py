@@ -6,7 +6,7 @@ from core import desktop_hyprland
 from core.service_client import sample_context
 from core.service_desktop import ServiceDesktop
 from core.service_protocol import validate_context, ProtocolError
-from core.input_context import read_context
+from core.osapi import read_context
 from tests.test_input_service import Worker, message
 from core.input_service import Controller
 

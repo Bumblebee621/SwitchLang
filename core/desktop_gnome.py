@@ -81,10 +81,11 @@ def _shortcut_keys():
                        "set one in Settings → Keyboard → Keyboard Shortcuts.")
 
 
-def set_layout(target):
+def set_layout(target, emit=None):
     # ponytail: the shortcut flips to the previously used source, so this assumes
     # en/he are the two most recent; with 3+ sources it may land elsewhere.
-    from core.os_linux import _emit
+    if emit is None:
+        raise RuntimeError('GNOME layout switching requires a key emitter')
     keys = _shortcut_keys()
     for _ in range(2):  # gswitch also retries once; GNOME sometimes drops the first press
         current = get_layout()
@@ -92,7 +93,8 @@ def set_layout(target):
             return
         if current == 'unknown':
             raise RuntimeError('Cannot determine current GNOME keyboard layout')
-        _emit(*[(k, 1) for k in keys], *[(k, 0) for k in reversed(keys)])
+        if emit(*[(k, 1) for k in keys], *[(k, 0) for k in reversed(keys)]) is False:
+            raise RuntimeError('GNOME key emitter stopped')
         for _ in range(20):  # up to 1 s
             time.sleep(0.05)
             if get_layout() == target:

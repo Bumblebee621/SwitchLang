@@ -10,14 +10,12 @@ SwitchLang is a low-latency, real-time keyboard layout auto-switcher (English US
 
 - `main.py` — Application entry point, config loading, tray & hook startup.
 - `core/` — Core runtime logic:
-  - `hooks.py` — Keystroke buffering, mid-word (`K=2` / `FAST_SWITCH_MARGIN`) and delimiter evaluation, context-resumption events (CRE).
-  - `engine.py` — Two-tier scoring pipeline (`collisions.json` exclusion → quadgram scoring, evidence accumulation, `FAST_SWITCH_MARGIN`).
+  - `hooks.py` — Runtime OS hook coordinator, focus/context generations, suspension hotkeys, and async erase/layout-switch/reinject execution (`HookManager`).
+  - `engine.py` — Pure in-process typing, two-tier scoring (`collisions.json` → quadgram), adaptive threshold decay (`delta`, `alpha`), evidence accumulation, `FAST_SWITCH_MARGIN`, and `CorrectionPlan` calculation (`TypingPipeline`, `EvaluationEngine`, `ThresholdDecay`).
   - `quadgram.py` — MARISA-trie n-gram loader and scorer (`marisa_trie`).
-  - `sensitivity.py` — Adaptive threshold (`delta`, exponential decay `alpha`).
   - `keymap.py` — EN↔HE virtual-key tables and shadow translation (`VK_TO_CHARS`, `VK_TO_CHARS_SHIFT`, `shadow`).
-  - `switcher.py` — Async erase, OS layout switch, and keystroke reinjection with focus-change cancellation.
-  - `osapi.py`, `os_windows.py`, `os_linux.py`, `os_macos.py` — Platform abstraction layer (evdev/uinput on Linux, Win32 on Windows).
-  - `desktop_hyprland.py`, `desktop_gnome.py`, `desktop_x11.py`, `input_context.py` — Per-desktop active window & layout tracking.
+  - `osapi.py`, `os_windows.py`, `os_linux.py`, `os_macos.py` — Instantiable `OSBackend` seam (`InputContext`, `read_context`, `create_os_backend`) and platform adapters (evdev/uinput on Linux, Win32 on Windows).
+  - `desktop_hyprland.py`, `desktop_gnome.py`, `desktop_x11.py` — Per-desktop active window & layout tracking.
   - `blacklist.py`, `startup.py`, `updater.py` — App blacklist, autostart, update checks.
 - `ui/` — PyQt6 system tray, settings dialog, OSD overlay, stylesheet.
 - `data/` — Shipped models (`*_quadgrams.{marisa,meta.json}`, `collisions.json`), icons, and Git LFS-tracked training corpora (`en_corpus.txt`, `he_corpus.txt`).

@@ -5,7 +5,7 @@ test_desktop_gnome.py — gsettings parsing and shortcut-driven switching on GNO
 import unittest
 from unittest import mock
 
-from core import desktop_gnome, os_linux
+from core import desktop_gnome
 
 
 class TestGnome(unittest.TestCase):
@@ -55,8 +55,7 @@ class TestGnome(unittest.TestCase):
         def emit(*keys):
             pressed.extend(keys)
             self.settings['mru-sources'].reverse()  # GNOME switches on the shortcut
-        with mock.patch.object(os_linux, '_emit', emit):
-            desktop_gnome.set_layout('en')
+        desktop_gnome.set_layout('en', emit=emit)
         self.assertEqual(pressed, [(125, 1), (57, 1), (57, 0), (125, 0)])
         self.assertEqual(desktop_gnome.get_layout(), 'en')
 
@@ -78,9 +77,9 @@ class TestGnome(unittest.TestCase):
             desktop_gnome._shortcut_keys()
 
     def test_layout_timeout_is_reported(self):
-        with mock.patch.object(os_linux, '_emit'), mock.patch.object(desktop_gnome.time, 'sleep'):
+        with mock.patch.object(desktop_gnome.time, 'sleep'):
             with self.assertRaises(TimeoutError):
-                desktop_gnome.set_layout('en')
+                desktop_gnome.set_layout('en', emit=lambda *keys: True)
 
     def test_prepare_passes_with_us_and_il(self):
         desktop_gnome.prepare()
@@ -104,11 +103,21 @@ class TestGnome(unittest.TestCase):
 
     def test_set_layout_aborts_immediately_when_layout_unknown(self):
         self.settings['per-window'] = True
-        with mock.patch.object(os_linux, '_emit') as emit, \
-                mock.patch.object(desktop_gnome.time, 'sleep'):
+        emit = mock.Mock()
+        with mock.patch.object(desktop_gnome.time, 'sleep'):
             with self.assertRaises(RuntimeError):
-                desktop_gnome.set_layout('he')
+                desktop_gnome.set_layout('he', emit=emit)
         emit.assert_not_called()
+
+    def test_set_layout_requires_emitter(self):
+        with self.assertRaises(RuntimeError):
+            desktop_gnome.set_layout('en')
+
+    def test_set_layout_aborts_immediately_when_emitter_stopped(self):
+        with mock.patch.object(desktop_gnome.time, 'sleep') as sleep:
+            with self.assertRaises(RuntimeError):
+                desktop_gnome.set_layout('en', emit=lambda *keys: False)
+        sleep.assert_not_called()
 
 
 if __name__ == '__main__':

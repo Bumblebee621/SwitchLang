@@ -25,10 +25,21 @@ def test_blacklist_entries_are_lowercase_and_linux_comm_sized():
 
 
 def test_manager_loads_defaults_when_config_missing(tmp_path):
+    fake_os = mock.Mock()
+    mgr = BlacklistManager(str(tmp_path / 'config.json'), os_backend=fake_os)
+    fake_os.get_foreground_exe.return_value = 'wezterm-gui'
+    assert mgr.is_blacklisted() is True
+    fake_os.get_foreground_exe.return_value = 'pycharm'
+    assert mgr.is_blacklisted() is True
+    fake_os.get_foreground_exe.return_value = 'firefox'
+    assert mgr.is_blacklisted() is False
+
+
+def test_manager_caches_lazy_os_backend_across_queries(tmp_path):
+    fake_os = mock.Mock()
+    fake_os.get_foreground_exe.return_value = 'firefox'
     mgr = BlacklistManager(str(tmp_path / 'config.json'))
-    with mock.patch('core.blacklist.osapi.get_foreground_exe', return_value='wezterm-gui'):
-        assert mgr.is_blacklisted() is True
-    with mock.patch('core.blacklist.osapi.get_foreground_exe', return_value='pycharm'):
-        assert mgr.is_blacklisted() is True
-    with mock.patch('core.blacklist.osapi.get_foreground_exe', return_value='firefox'):
-        assert mgr.is_blacklisted() is False
+    with mock.patch('core.blacklist.osapi.create_os_backend', return_value=fake_os) as factory:
+        assert mgr.get_foreground_exe() == 'firefox'
+        assert mgr.get_foreground_exe() == 'firefox'
+    factory.assert_called_once_with()

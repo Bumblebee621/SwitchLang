@@ -40,7 +40,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from benchmark import EvaluationHarness, load_corpus_lines
 from build_quadgrams import save_model_data_to_trie
 from compare_variants import VARIANTS, fold_of, merge_parts
-from core.sensitivity import SensitivityManager
+from core.engine import ThresholdDecay
 
 # Words longer than this never contributed n-grams during training,
 # so their interiors are under-attested in both models.
@@ -120,7 +120,7 @@ def walk_word(engine, buf_active, buf_shadow, delta, layout, req_confirmations=2
 def check_faithful(harness, lines, lang, delta, req_confirmations=2, sample=2000):
     """walk_word must decide every word exactly as _simulate_word does."""
     words = [w for line in lines for w in line.split()][:sample]
-    sens = SensitivityManager(baseline_delta=delta)
+    sens = ThresholdDecay(baseline_delta=delta)
     for word in words:
         buf_a, buf_s = harness._get_buffers(word, lang, lang)
         fired = False
@@ -202,7 +202,7 @@ def measure(harness, lines, lang, delta, req_confirmations=2):
             continue
 
         current = lang
-        sens = SensitivityManager(baseline_delta=delta)
+        sens = ThresholdDecay(baseline_delta=delta)
 
         for pos, word in enumerate(words):
             stats.total_words += 1

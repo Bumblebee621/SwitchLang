@@ -1,5 +1,5 @@
 """
-test_os_linux.py — key tables and the forward-or-block decision of the Linux input layer.
+test_os_linux.py — key tables and the forward-or-block decision of LinuxOSBackend.
 """
 
 import ctypes
@@ -16,6 +16,7 @@ from unittest import mock
 
 from core import os_linux
 from core.keymap import CHAR_TO_VK_EN, CHAR_TO_VK_HE
+from core.os_linux import LinuxOSBackend
 
 
 class TestHostEnv(unittest.TestCase):
@@ -146,40 +147,37 @@ class TestRescan(unittest.TestCase):
 
     def test_opens_only_new_devices(self):
         old, new, mouse = '/dev/input/event1', '/dev/input/event2', '/dev/input/event3'
-        with mock.patch.dict(os_linux._keyboards, {5: old}, clear=True), \
-                mock.patch.dict(os_linux._pointers, {}, clear=True), \
-                mock.patch.object(os_linux, '_devices', return_value=([old, new], [mouse])), \
+        backend = LinuxOSBackend(desktop=None)
+        backend._keyboards[5] = old
+        with mock.patch.object(os_linux, '_devices', return_value=([old, new], [mouse])), \
                 mock.patch.object(os_linux, '_open', side_effect=[8, 7]) as open_, \
                 mock.patch.object(os_linux.fcntl, 'ioctl', return_value=bytes(96)) as ioctl:
-            os_linux._rescan()
-            self.assertEqual(os_linux._keyboards, {5: old, 7: new})
-            self.assertEqual(os_linux._pointers, {8: mouse})
+            backend._rescan()
+        self.assertEqual(backend._keyboards, {5: old, 7: new})
+        self.assertEqual(backend._pointers, {8: mouse})
         self.assertEqual([c.args[0] for c in open_.call_args_list], [mouse, new])
         ioctl.assert_any_call(7, os_linux.EVIOCGRAB, 1)
 
     def test_startup_unreadable_pointer_warns_immediately_once(self):
         mouse = '/dev/input/event4'
         perm_err = PermissionError(errno.EACCES, 'Permission denied', mouse)
-        with mock.patch.dict(os_linux._keyboards, {}, clear=True), \
-                mock.patch.dict(os_linux._pointers, {}, clear=True), \
-                mock.patch.dict(os_linux._pending_pointers, {}, clear=True), \
-                mock.patch.object(os_linux, '_warned_pointers', set()), \
-                mock.patch.object(os_linux, '_devices', return_value=([], [mouse])), \
+        backend = LinuxOSBackend(desktop=None)
+        with mock.patch.object(os_linux, '_devices', return_value=([], [mouse])), \
                 mock.patch.object(os_linux.os, 'open', side_effect=perm_err):
             with self.assertLogs('switchlang.os', 'WARNING') as cm:
-                os_linux._rescan()
+                backend._rescan()
             self.assertEqual(len(cm.output), 1)
             self.assertIn(f'Skipping {mouse}', cm.output[0])
 
             # Repeated rescans while the same pointer stays unreadable must not spam warnings.
             with self.assertNoLogs('switchlang.os', 'WARNING'):
-                os_linux._rescan()
+                backend._rescan()
 
             # Once unplugged and seen again later, a fresh failure warns once again.
             with mock.patch.object(os_linux, '_devices', return_value=([], [])):
-                os_linux._rescan()
+                backend._rescan()
             with self.assertLogs('switchlang.os', 'WARNING') as cm2:
-                os_linux._rescan()
+                backend._rescan()
             self.assertEqual(len(cm2.output), 1)
 
 
@@ -211,29 +209,24 @@ class TestReadLoop(unittest.TestCase):
             )
             self.assertGreaterEqual(wd, 0)
             uinput_r, uinput_w = os.pipe()
-            os_linux._stop_event.clear()
             present_pointers = []
             opened_paths = []
+            backend = LinuxOSBackend(desktop=None, hotplug_retry_grace=grace)
+            backend._uinput = uinput_r
+            backend._inotify = inotify_fd
+            backend._running = True
             try:
-                with mock.patch.dict(os_linux._keyboards, {}, clear=True), \
-                        mock.patch.dict(os_linux._pointers, {}, clear=True), \
-                        mock.patch.dict(os_linux._pending_pointers, {}, clear=True), \
-                        mock.patch.object(os_linux, '_warned_pointers', set()), \
-                        mock.patch.object(os_linux, '_HOTPLUG_RETRY_GRACE', grace), \
-                        mock.patch.object(os_linux, '_uinput', uinput_r), \
-                        mock.patch.object(os_linux, '_inotify', inotify_fd), \
-                        mock.patch.object(os_linux, '_running', True), \
-                        mock.patch.object(os_linux, '_devices', side_effect=lambda: ([], list(present_pointers))):
-                    reader = threading.Thread(target=os_linux._read_loop, daemon=True)
+                with mock.patch.object(os_linux, '_devices', side_effect=lambda: ([], list(present_pointers))):
+                    reader = threading.Thread(target=backend._read_loop, daemon=True)
                     reader.start()
                     time.sleep(0.03)
                     events_fn(dev_input, present_pointers)
                     time.sleep(0.08)
-                    opened_paths = list(os_linux._pointers.values())
-                    os_linux._running = False
-                    os_linux._stop_event.set()
+                    opened_paths = list(backend._pointers.values())
+                    backend._running = False
+                    backend._stop_event.set()
                     reader.join(timeout=2.0)
-                    for fd in list(os_linux._pointers):
+                    for fd in list(backend._pointers):
                         os.close(fd)
             finally:
                 os.close(inotify_fd)
@@ -277,20 +270,20 @@ class TestReadLoop(unittest.TestCase):
         uinput_r, uinput_w = os.pipe()
         self.addCleanup(lambda: [os.close(fd) for fd in (kbd_r, kbd_w, uinput_r, uinput_w)])
 
+        backend = LinuxOSBackend(desktop=None)
+        backend._keyboards[kbd_r] = '/dev/input/fake'
+        backend._uinput = uinput_r
+        backend._running = True
+
         def boom(code, value):
-            os_linux._running = False  # handle this one event, then leave the loop
+            backend._running = False  # handle this one event, then leave the loop
             raise RuntimeError('boom')
 
         os.write(kbd_w, os_linux._EV.pack(0, 0, os_linux.EV_KEY, 30, 1))
-        with mock.patch.dict(os_linux._keyboards, {kbd_r: '/dev/input/fake'}, clear=True), \
-                mock.patch.dict(os_linux._pointers, {}, clear=True), \
-                mock.patch.object(os_linux, '_uinput', uinput_r), \
-                mock.patch.object(os_linux, '_inotify', None), \
-                mock.patch.object(os_linux, '_running', True), \
-                mock.patch.object(os_linux, '_on_keyboard_event', boom), \
+        with mock.patch.object(backend, '_on_keyboard_event', boom), \
                 mock.patch.object(os_linux.fcntl, 'ioctl') as ioctl, \
                 self.assertLogs('switchlang.os', 'ERROR'):
-            os_linux._read_loop()
+            backend._read_loop()
         ioctl.assert_called_once_with(kbd_r, os_linux.EVIOCGRAB, 0)
 
     def test_blocking_io_error_does_not_drop_live_keyboard(self):
@@ -301,9 +294,14 @@ class TestReadLoop(unittest.TestCase):
         real_read = os.read
         real_close = os.close
 
+        backend = LinuxOSBackend(desktop=None)
+        backend._keyboards[kbd_r] = '/dev/input/event0'
+        backend._uinput = uinput_r
+        backend._running = True
+
         def fake_read(fd, size):
             if fd == kbd_r:
-                os_linux._running = False
+                backend._running = False
                 raise BlockingIOError(errno.EAGAIN, 'EAGAIN')
             return real_read(fd, size)
 
@@ -312,16 +310,11 @@ class TestReadLoop(unittest.TestCase):
             real_close(fd)
 
         self.addCleanup(lambda: [real_close(fd) for fd in (kbd_r, kbd_w, uinput_r, uinput_w) if fd not in closed])
-        with mock.patch.dict(os_linux._keyboards, {kbd_r: '/dev/input/event0'}, clear=True), \
-                mock.patch.dict(os_linux._pointers, {}, clear=True), \
-                mock.patch.object(os_linux, '_uinput', uinput_r), \
-                mock.patch.object(os_linux, '_inotify', None), \
-                mock.patch.object(os_linux, '_running', True), \
-                mock.patch.object(os_linux.os, 'read', side_effect=fake_read), \
+        with mock.patch.object(os_linux.os, 'read', side_effect=fake_read), \
                 mock.patch.object(os_linux.os, 'close', side_effect=fake_close), \
                 mock.patch.object(os_linux.fcntl, 'ioctl'):
-            os_linux._read_loop()
-            self.assertEqual(dict(os_linux._keyboards), {kbd_r: '/dev/input/event0'})
+            backend._read_loop()
+            self.assertEqual(dict(backend._keyboards), {kbd_r: '/dev/input/event0'})
         self.assertNotIn(kbd_r, closed)
 
 
@@ -329,13 +322,12 @@ class TestKeyboardEvent(unittest.TestCase):
 
     def setUp(self):
         self.emitted = []
-        patcher = mock.patch.object(os_linux, '_emit', lambda *keys: self.emitted.extend(keys))
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        self.backend = LinuxOSBackend(desktop=None)
+        self.backend._emit = lambda *keys: self.emitted.extend(keys)
 
     def _press(self, on_key):
-        with mock.patch.object(os_linux, '_on_key', on_key):
-            os_linux._on_keyboard_event(30, 1)
+        self.backend._on_key = on_key
+        self.backend._on_keyboard_event(30, 1)
 
     def test_passed_key_is_forwarded(self):
         self._press(lambda vk, down: False)
@@ -354,21 +346,18 @@ class TestKeyboardEvent(unittest.TestCase):
 
 class TestCapsLockLed(unittest.TestCase):
 
-    def setUp(self):
-        patcher = mock.patch.object(os_linux, '_caps_lock', False)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def test_led_events_drive_caps_lock_state(self):
-        os_linux._on_led_event(1, 1)  # LED_CAPSL on
-        self.assertTrue(os_linux.is_caps_lock_on())
-        os_linux._on_led_event(1, 0)  # LED_CAPSL off
-        self.assertFalse(os_linux.is_caps_lock_on())
+        backend = LinuxOSBackend(desktop=None)
+        backend._on_led_event(1, 1)  # LED_CAPSL on
+        self.assertTrue(backend.is_caps_lock_on())
+        backend._on_led_event(1, 0)  # LED_CAPSL off
+        self.assertFalse(backend.is_caps_lock_on())
 
     def test_led_event_mirrored_to_each_grabbed_keyboard(self):
-        with mock.patch.dict(os_linux._keyboards, {999: '/dev/input/fake'}), \
-                mock.patch.object(os_linux.os, 'write') as write:
-            os_linux._on_led_event(1, 1)
+        backend = LinuxOSBackend(desktop=None)
+        backend._keyboards[999] = '/dev/input/fake'
+        with mock.patch.object(os_linux.os, 'write') as write:
+            backend._on_led_event(1, 1)
         write.assert_called_once_with(999, os_linux._EV.pack(0, 0, os_linux.EV_LED, 1, 1) + os_linux._SYN)
 
     def test_read_caps_lock_sysfs_ignores_vanished_led(self):
@@ -388,6 +377,40 @@ class TestCapsLockLed(unittest.TestCase):
         with mock.patch.object(os_linux.glob, 'glob', return_value=paths), \
                 mock.patch('builtins.open', side_effect=fake_open):
             self.assertTrue(os_linux._read_caps_lock_sysfs())
+
+
+class TestDesktopDelegation(unittest.TestCase):
+
+    def test_toggle_layout_passes_emit_only_for_gnome(self):
+        gnome = mock.Mock()
+        gnome.__name__ = 'core.desktop_gnome'
+        backend = LinuxOSBackend(desktop=gnome)
+        backend.toggle_layout('he')
+        gnome.set_layout.assert_called_once_with('he', emit=backend._emit)
+
+        hypr = mock.Mock()
+        hypr.__name__ = 'core.desktop_hyprland'
+        backend_hypr = LinuxOSBackend(desktop=hypr)
+        backend_hypr.toggle_layout('en')
+        hypr.set_layout.assert_called_once_with('en')
+
+    def test_check_context_on_key_depends_on_desktop(self):
+        gnome = mock.Mock()
+        gnome.__name__ = 'core.desktop_gnome'
+        hypr = mock.Mock()
+        hypr.__name__ = 'core.desktop_hyprland'
+        self.assertFalse(LinuxOSBackend(desktop=None).check_context_on_key)
+        self.assertFalse(LinuxOSBackend(desktop=gnome).check_context_on_key)
+        self.assertTrue(LinuxOSBackend(desktop=hypr).check_context_on_key)
+
+    def test_get_foreground_exe_handles_service_desktop_and_truncated_ipc(self):
+        service_desktop = mock.Mock()
+        service_desktop.foreground_exe.return_value = 'kitty'
+        self.assertEqual(LinuxOSBackend(desktop=service_desktop).get_foreground_exe(), 'kitty')
+
+        broken_desktop = mock.Mock(spec=['active_window'])
+        broken_desktop.active_window.side_effect = ValueError('truncated json')
+        self.assertEqual(LinuxOSBackend(desktop=broken_desktop).get_foreground_exe(), '')
 
 
 if __name__ == '__main__':
