@@ -67,9 +67,19 @@ _HOOK_CHARS = {
 
 
 def hook_words(line, lang):
-    """Split *line* into words as the hook buffers them; words left empty are never evaluated."""
+    """Split *line* into words as the hook buffers them; unmapped chars break words."""
     keep = _HOOK_CHARS[lang]
-    return [t for t in (''.join(c for c in w if c in keep) for w in line.split()) if t]
+    words = []
+    cur = []
+    for ch in line:
+        if ch in keep:
+            cur.append(ch)
+        elif cur:
+            words.append(''.join(cur))
+            cur = []
+    if cur:
+        words.append(''.join(cur))
+    return words
 
 # Re-use the same namedtuple that hooks.py uses for lookback history
 _WordEntry = collections.namedtuple(

@@ -52,6 +52,9 @@ class MacOSBackend:
     def toggle_caps_lock(self):
         raise NotImplementedError(_TODO)
 
+    def release_shift(self):
+        raise NotImplementedError(_TODO)
+
     def send_vk_key(self, vk, shift=False):
         raise NotImplementedError(_TODO)
 

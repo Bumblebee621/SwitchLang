@@ -336,6 +336,9 @@ def test_caps_fix_still_runs_when_already_in_target_hebrew_layout(manager):
     manager._correction_generation = manager._context_generation
     manager._correction_target = 'he'
     manager.is_correcting = True
+    caps_on = [True]
+    manager.os_backend.is_caps_lock_on.side_effect = lambda: caps_on[0]
+    manager.os_backend.toggle_caps_lock.side_effect = lambda: caps_on.__setitem__(0, False)
     plan = CorrectionPlan(erase_len=3, inject_text='שלו', target_layout='he', fix_caps=True)
     manager.os_backend.get_current_layout.return_value = 'he'
     with mock.patch.object(hooks.time, 'sleep'):

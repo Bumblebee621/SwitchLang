@@ -35,7 +35,7 @@ EVIOCGKEY = 0x80604518  # 96-byte bitmap of keys currently down
 UI_SET_EVBIT, UI_SET_KEYBIT, UI_SET_LEDBIT = 0x40045564, 0x40045565, 0x40045569
 UI_DEV_CREATE, UI_DEV_DESTROY = 0x5501, 0x5502
 LED_NUML, LED_CAPSL, LED_SCROLLL = 0, 1, 2
-KEY_BACKSPACE, KEY_LEFTSHIFT, KEY_A, KEY_SPACE, KEY_CAPSLOCK = 14, 42, 30, 57, 58
+KEY_BACKSPACE, KEY_LEFTSHIFT, KEY_RIGHTSHIFT, KEY_A, KEY_SPACE, KEY_CAPSLOCK = 14, 42, 54, 30, 57, 58
 BTN_LEFT, BTN_TOUCH = 0x110, 0x14A
 # left, right, side, extra, touch; middle excluded as on Windows
 _CLICK_BUTTONS = {0x110, 0x111, 0x113, 0x114, 0x14A}
@@ -519,6 +519,9 @@ class LinuxOSBackend:
 
     def toggle_caps_lock(self):
         self._tap(KEY_CAPSLOCK)
+
+    def release_shift(self):
+        self._emit((KEY_LEFTSHIFT, 0), (KEY_RIGHTSHIFT, 0))
 
     def send_vk_key(self, vk, shift=False):
         code = _VK_TO_EVDEV.get(vk)

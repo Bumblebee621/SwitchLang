@@ -42,6 +42,8 @@ KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_UNICODE = 0x0004
 VK_BACK = 0x08
 VK_SHIFT = 0x10
+VK_LSHIFT = 0xA0
+VK_RSHIFT = 0xA1
 VK_CAPITAL = 0x14
 WM_INPUTLANGCHANGEREQUEST = 0x0050
 KEYEVENTF_EXTENDEDKEY = 0x0001
@@ -264,6 +266,12 @@ class WindowsOSBackend:
         self._send_inputs([
             _make_key_input(vk=VK_CAPITAL),
             _make_key_input(vk=VK_CAPITAL, flags=KEYEVENTF_KEYUP),
+        ])
+
+    def release_shift(self):
+        self._send_inputs([
+            _make_key_input(vk=VK_LSHIFT, flags=KEYEVENTF_KEYUP),
+            _make_key_input(vk=VK_RSHIFT, flags=KEYEVENTF_KEYUP),
         ])
 
     def send_vk_key(self, vk, shift=False):

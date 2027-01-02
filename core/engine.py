@@ -13,7 +13,7 @@ import logging
 import os
 import time
 
-from core.keymap import get_both_chars
+from core.keymap import SHIFTED_DELIMITER_VKS, get_both_chars, shadow
 
 logger = logging.getLogger(__name__)
 
@@ -56,8 +56,9 @@ _WIN_VKS = frozenset({VK_LWIN, VK_RWIN})
 
 _WordEntry = collections.namedtuple(
     '_WordEntry',
-    ['active', 'shadow', 'delimiter', 'is_colliding', 'is_ambiguous', 'evidence', 'shift_history'],
-    defaults=((),),
+    ['active', 'shadow', 'delimiter', 'is_colliding', 'is_ambiguous', 'evidence',
+     'shift_history', 'delimiter_shadow'],
+    defaults=((), None),
 )
 
 
@@ -390,15 +391,31 @@ class TypingPipeline:
             and all(shifted for _, shifted in self._letter_shift_history)
         )
 
+    @staticmethod
+    def _input_state(layout, caps_lock):
+        """Derive (effective_layout, target_layout, fix_caps) from OS (layout, caps_lock).
+
+        Under Hebrew SI-1452 + Caps Lock, alpha keys output English, so evaluation
+        treats the typed text as English and targets Hebrew. Any switch targeting
+        Hebrew while Caps Lock is on must turn Caps Lock off so Hebrew prints.
+        """
+        effective_layout = 'en' if (layout == 'he' and caps_lock) else layout
+        target_layout = 'he' if effective_layout == 'en' else 'en'
+        fix_caps = bool(caps_lock and target_layout == 'he')
+        return effective_layout, target_layout, fix_caps
+
     def _append_char(self, vk, shift, caps_lock, layout):
         en_char, he_char = get_both_chars(vk, shift, caps_lock)
         if en_char is None:
             return False
-        if 0x41 <= vk <= 0x5A:
+        is_alpha = 0x41 <= vk <= 0x5A
+        if is_alpha:
             self._letter_shift_history.append((len(self._buffer_active), shift))
-        # When Hebrew layout + Caps Lock, the OS outputs English on screen.
-        effective_layout = 'en' if (layout == 'he' and caps_lock) else layout
-        if effective_layout == 'en':
+        if layout == 'he' and caps_lock:
+            # Alpha keys emit English on screen; non-alpha Hebrew keys stay Hebrew.
+            self._buffer_active += en_char if is_alpha else he_char
+            self._buffer_shadow += he_char
+        elif layout == 'en':
             self._buffer_active += en_char
             self._buffer_shadow += he_char
         else:
@@ -435,7 +452,7 @@ class TypingPipeline:
             for entry in correction_block:
                 erase_len += len(entry.active) + len(entry.delimiter)
                 parts.append(entry.shadow)
-                parts.append(entry.delimiter)
+                parts.append(entry.delimiter if entry.delimiter_shadow is None else entry.delimiter_shadow)
             parts.append(self._buffer_shadow)
             if delimiter_char and not needs_vk_return:
                 parts.append(delimiter_char)
@@ -496,7 +513,12 @@ class TypingPipeline:
             elif self._history:
                 last = self._history[-1]
                 if len(last.delimiter) > 1:
-                    self._history[-1] = last._replace(delimiter=last.delimiter[:-1])
+                    new_shadow = (None if last.delimiter_shadow is None
+                                  else last.delimiter_shadow[:-1])
+                    self._history[-1] = last._replace(
+                        delimiter=last.delimiter[:-1],
+                        delimiter_shadow=new_shadow,
+                    )
                 else:
                     prev = self._history.pop()
                     self._buffer_active = prev.active
@@ -504,57 +526,75 @@ class TypingPipeline:
                     self._letter_shift_history = list(prev.shift_history)
             return KeyDecision()
 
-        # Delimiters (Space, Enter) — word-level evaluation
-        if vk in DELIMITER_VKS:
-            delimiter_char = DELIMITER_CHARS.get(vk, ' ')
+        # Delimiters (Space, Enter, or shifted ! ( )) — word-level evaluation
+        is_punct_delim = self.shift_pressed and vk in SHIFTED_DELIMITER_VKS
+        if vk in DELIMITER_VKS or is_punct_delim:
+            effective_layout, target_layout, caps_fix = self._input_state(layout, caps_lock)
+            if is_punct_delim:
+                en_delim, he_delim = SHIFTED_DELIMITER_VKS[vk]
+                active_delim = en_delim if layout == 'en' else he_delim
+                shadow_delim = he_delim if target_layout == 'he' else en_delim
+            else:
+                active_delim = DELIMITER_CHARS.get(vk, ' ')
+                shadow_delim = active_delim
+
             if self._buffer_active:
                 if layout == 'he' and self._is_all_shift_word(caps_lock):
-                    self._clear_buffers()
+                    self.clear_buffers_and_history()
                     self._threshold.on_word_complete()
                     return KeyDecision()
 
-                effective_layout = 'en' if (layout == 'he' and caps_lock) else layout
                 should_switch, diff, is_colliding, is_ambiguous = self._evaluate(
                     effective_layout, on_delimiter=True, is_ide=is_ide
                 )
                 if should_switch:
-                    caps_fix = (layout == 'he' and caps_lock)
                     plan = self._build_correction_plan(
                         layout=layout,
-                        delimiter_char=delimiter_char,
+                        delimiter_char=shadow_delim,
                         caps_fix=caps_fix,
                         delimiter_shift=self.shift_pressed,
                     )
-                    self._clear_buffers()
-                    self._history.clear()
+                    self.clear_buffers_and_history()
                     return KeyDecision(block=True, plan=plan)
 
-                self._history.append(_WordEntry(
-                    active=self._buffer_active,
-                    shadow=self._buffer_shadow,
-                    delimiter=delimiter_char,
-                    is_colliding=is_colliding,
-                    is_ambiguous=is_ambiguous,
-                    evidence=EvaluationEngine.accumulate(self.evidence, diff, is_colliding),
-                    shift_history=tuple(self._letter_shift_history),
-                ))
+                if vk == VK_RETURN:
+                    self.clear_buffers_and_history()
+                else:
+                    self._history.append(_WordEntry(
+                        active=self._buffer_active,
+                        shadow=self._buffer_shadow,
+                        delimiter=active_delim,
+                        is_colliding=is_colliding,
+                        is_ambiguous=is_ambiguous,
+                        evidence=EvaluationEngine.accumulate(self.evidence, diff, is_colliding),
+                        shift_history=tuple(self._letter_shift_history),
+                        delimiter_shadow=shadow_delim,
+                    ))
                 self._threshold.on_word_complete()
             elif self._history:
-                last = self._history.pop()
-                self._history.append(last._replace(delimiter=last.delimiter + delimiter_char))
+                if vk == VK_RETURN:
+                    self.clear_buffers_and_history()
+                else:
+                    last = self._history.pop()
+                    prev_shadow = last.delimiter if last.delimiter_shadow is None else last.delimiter_shadow
+                    self._history.append(last._replace(
+                        delimiter=last.delimiter + active_delim,
+                        delimiter_shadow=prev_shadow + shadow_delim,
+                    ))
 
             self._clear_buffers()
             return KeyDecision()
 
         # Regular character — mid-word evaluation from 3+ chars
         if not self._append_char(vk, self.shift_pressed, caps_lock, layout):
+            self.clear_buffers_and_history()
             return KeyDecision()
 
         if len(self._buffer_active) >= 3:
             if layout == 'he' and self._is_all_shift_word(caps_lock):
                 return KeyDecision()
 
-            effective_layout = 'en' if (layout == 'he' and caps_lock) else layout
+            effective_layout, _target_layout, caps_fix = self._input_state(layout, caps_lock)
             should_switch, diff, is_colliding, is_ambiguous = self._evaluate(
                 effective_layout, on_delimiter=False, is_ide=is_ide
             )
@@ -563,15 +603,18 @@ class TypingPipeline:
                 decisive = diff + self.evidence > self._threshold.delta + self._fast_margin
                 effective_k = 1 if decisive else self._req_confirmations
                 if self._consecutive_midword_hits >= effective_k:
-                    caps_fix = (layout == 'he' and caps_lock)
                     plan = self._build_correction_plan(
                         layout=layout,
                         delimiter_char=None,
                         caps_fix=caps_fix,
                         delimiter_shift=False,
                     )
-                    # Mid-word switch: swap buffers to match the corrected text on screen.
-                    self._buffer_active, self._buffer_shadow = self._buffer_shadow, self._buffer_active
+                    # Mid-word switch: update buffers to match the corrected text on screen.
+                    if caps_fix:
+                        self._buffer_active = self._buffer_shadow
+                        self._buffer_shadow = shadow(self._buffer_active, 'he_to_en')
+                    else:
+                        self._buffer_active, self._buffer_shadow = self._buffer_shadow, self._buffer_active
                     self._consecutive_midword_hits = 0
                     self._letter_shift_history = [(i, False) for i in range(len(self._buffer_active))]
                     self._history.clear()
@@ -583,7 +626,7 @@ class TypingPipeline:
 
     def integrate_replayed_key(self, vk, shift, caps_lock, layout):
         """Fold a key queued during an in-flight correction back into the active word."""
-        if vk in DELIMITER_VKS:
+        if vk in DELIMITER_VKS or (shift and vk in SHIFTED_DELIMITER_VKS):
             self._clear_buffers()
             return
         if self._append_char(vk, shift, caps_lock, layout):

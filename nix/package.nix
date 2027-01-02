@@ -17,7 +17,7 @@ let
     ps.dbus-next
   ];
   python = python3.withPackages runtimePackages;
-  testPython = python3.withPackages (ps: runtimePackages ps ++ [ ps.pytest ]);
+  testPython = python3.withPackages (ps: runtimePackages ps ++ [ ps.pytest ps.hypothesis ]);
 in
 stdenvNoCC.mkDerivation {
   pname = "switchlang";
@@ -76,6 +76,7 @@ stdenvNoCC.mkDerivation {
   checkPhase = ''
     runHook preCheck
     export PYTHONDONTWRITEBYTECODE=1
+    export HYPOTHESIS_PROFILE=nix
     ${testPython}/bin/python -m pytest tests -q
     runHook postCheck
   '';

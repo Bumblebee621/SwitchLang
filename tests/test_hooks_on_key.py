@@ -672,5 +672,169 @@ def test_poll_foreground_window_idle_timeout_handling(enabled, expect_reset):
         assert hm.pipeline.buffer_active == 'a'
 
 
+def test_fix_caps_waits_for_os_capslock_off_before_injecting_text():
+    hm = _make_manager()
+    hm._running = True
+    hm.os_backend.get_input_context.return_value = InputContext(1, 10, 'he')
+    hm._input_context = InputContext(1, 10, 'he')
+    hm._correction_generation = hm._context_generation
+    hm.os_backend.get_current_layout.return_value = 'he'
+
+    # Simulate compositor LED lag: Caps Lock stays True for 3 checks after toggle, then turns False.
+    caps_checks_remaining = [3]
+    caps_state_during_inject = []
+
+    def is_caps_on():
+        if caps_checks_remaining[0] > 0:
+            caps_checks_remaining[0] -= 1
+            return True
+        return False
+
+    def record_inject(text, layout):
+        if text == 'איך':
+            caps_state_during_inject.append(caps_checks_remaining[0] > 0)
+
+    hm.os_backend.is_caps_lock_on.side_effect = is_caps_on
+    hm.os_backend.send_string_as_keys.side_effect = record_inject
+
+    plan = CorrectionPlan(erase_len=2, inject_text='איך', target_layout='he', fix_caps=True)
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._execute_plan(plan)
+
+    hm.os_backend.toggle_caps_lock.assert_called_once()
+    assert caps_state_during_inject == [False]
+
+
+def test_do_switch_fix_caps_replays_queued_keys_using_post_fix_capslock_state():
+    hm = _make_manager()
+    hm._running = True
+    hm.os_backend.get_input_context.return_value = InputContext(1, 10, 'he')
+    hm._input_context = InputContext(1, 10, 'he')
+    hm.is_correcting = True
+    hm._correction_generation = hm._context_generation
+    hm._correction_target = 'he'
+    hm.os_backend.get_current_layout.return_value = 'he'
+
+    caps_on = [True]
+    hm.os_backend.is_caps_lock_on.side_effect = lambda: caps_on[0]
+    hm.os_backend.toggle_caps_lock.side_effect = lambda: caps_on.__setitem__(0, False)
+
+    # Simulate a mid-word fix_caps switch where 'איך' is now the swapped active buffer
+    # and the user typed VK_A while Caps Lock was still ON (stale q_caps=True).
+    hm.pipeline._buffer_active = 'איך'
+    hm.pipeline._buffer_shadow = 'THL'
+    hm.pending_queue.append((VK_A, False, True))
+
+    plan = CorrectionPlan(erase_len=2, inject_text='איך', target_layout='he', fix_caps=True)
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._do_switch(plan)
+
+    assert hm.is_correcting is False
+    assert hm.pipeline.buffer_active == 'איךש'
+    assert hm.pipeline.buffer_shadow == 'THLa'
+
+
+def test_do_switch_clears_buffers_if_fix_caps_leaves_capslock_on():
+    hm = _make_manager()
+    hm._running = True
+    hm.os_backend.get_input_context.return_value = InputContext(1, 10, 'he')
+    hm._input_context = InputContext(1, 10, 'he')
+    hm.is_correcting = True
+    hm._correction_generation = hm._context_generation
+    hm._correction_target = 'he'
+    hm.os_backend.get_current_layout.return_value = 'he'
+    hm.os_backend.is_caps_lock_on.return_value = True  # OS never turned Caps Lock off
+
+    hm.pipeline._buffer_active = 'איך'
+    hm.pipeline._buffer_shadow = 'THL'
+
+    plan = CorrectionPlan(erase_len=2, inject_text='איך', target_layout='he', fix_caps=True)
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._do_switch(plan)
+
+    assert hm.is_correcting is False
+    assert hm.pipeline.buffer_active == ''
+
+
+def test_execute_plan_releases_held_shift_before_erasing_and_injecting():
+    hm = _make_manager()
+    hm._running = True
+    hm._correction_generation = hm._context_generation
+    hm.os_backend.get_current_layout.side_effect = ['en', 'en', 'he']
+
+    call_order = []
+    hm.os_backend.release_shift.side_effect = lambda: call_order.append('release_shift')
+    hm.os_backend.send_string_as_keys.side_effect = lambda text, layout: call_order.append(('send_string', text))
+    hm.os_backend.send_backspaces.side_effect = lambda n: call_order.append(('bs', n))
+    hm.os_backend.toggle_layout.side_effect = lambda t: call_order.append(('toggle', t))
+
+    plan = CorrectionPlan(erase_len=4, inject_text='שלום!', target_layout='he')
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._execute_plan(plan)
+
+    assert call_order[0] == 'release_shift'
+    assert ('toggle', 'he') in call_order
+    assert ('send_string', 'שלום!') in call_order
+
+
+def test_fix_caps_poll_does_not_requery_desktop_context_every_tick():
+    hm = _make_manager()
+    hm._running = True
+    hm.os_backend.get_input_context.return_value = InputContext(1, 10, 'he')
+    hm._input_context = InputContext(1, 10, 'he')
+    hm._correction_generation = hm._context_generation
+    hm.os_backend.get_current_layout.return_value = 'he'
+
+    remaining = [10]
+
+    def is_caps_on():
+        if remaining[0] > 0:
+            remaining[0] -= 1
+            return True
+        return False
+
+    hm.os_backend.is_caps_lock_on.side_effect = is_caps_on
+    plan = CorrectionPlan(erase_len=2, inject_text='איך', target_layout='he', fix_caps=True)
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._execute_plan(plan)
+
+    # Without the fix, 10 poll iterations trigger 10+ extra get_input_context() IPC/gsettings calls.
+    assert hm.os_backend.get_input_context.call_count <= 8
+
+
+def test_fix_caps_skips_toggle_when_capslock_is_already_off():
+    hm = _make_manager()
+    hm._running = True
+    hm.os_backend.get_input_context.return_value = InputContext(1, 10, 'he')
+    hm._input_context = InputContext(1, 10, 'he')
+    hm._correction_generation = hm._context_generation
+    hm.os_backend.get_current_layout.return_value = 'he'
+    hm.os_backend.is_caps_lock_on.return_value = False
+
+    plan = CorrectionPlan(erase_len=2, inject_text='איך', target_layout='he', fix_caps=True)
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._execute_plan(plan)
+
+    hm.os_backend.toggle_caps_lock.assert_not_called()
+
+
+def test_en_capslock_to_he_skips_toggle_caps_when_layout_switch_fails():
+    hm = _make_manager()
+    hm._running = True
+    hm.os_backend.get_input_context.return_value = InputContext(1, 10, 'en')
+    hm._input_context = InputContext(1, 10, 'en')
+    hm._correction_generation = hm._context_generation
+    hm.os_backend.get_current_layout.return_value = 'en'  # layout never switches to 'he'
+    hm.os_backend.is_caps_lock_on.return_value = True
+    hm.os_backend.toggle_layout.side_effect = RuntimeError('switch failed')
+
+    plan = CorrectionPlan(erase_len=4, inject_text='שלום ', target_layout='he', fix_caps=True)
+    with mock.patch.object(hooks.time, 'sleep'):
+        actual = hm._execute_plan(plan)
+
+    assert actual == 'en'
+    hm.os_backend.toggle_caps_lock.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -459,3 +459,23 @@ def test_mouse_hook_callback_filters_click_events(n_code, w_param, should_click)
         on_click.assert_called_once_with()
     else:
         on_click.assert_not_called()
+
+
+def test_release_shift_sends_left_and_right_shift_keyups():
+    backend, u32, _, _ = _make_backend()
+    sent = []
+
+    def capture(n, arr, _size):
+        for i in range(n):
+            ki = arr[i].union.ki
+            sent.append((ki.wVk, ki.dwFlags))
+        return n
+
+    u32.SendInput.side_effect = capture
+
+    backend.release_shift()
+
+    assert sent == [
+        (0xA0, os_windows.KEYEVENTF_KEYUP),
+        (0xA1, os_windows.KEYEVENTF_KEYUP),
+    ]

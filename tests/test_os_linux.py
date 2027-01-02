@@ -650,5 +650,15 @@ class TestDesktopDelegation(unittest.TestCase):
         self.assertEqual(LinuxOSBackend(desktop=broken_desktop).get_foreground_exe(), '')
 
 
+    def test_release_shift_emits_left_and_right_shift_up(self):
+        backend = LinuxOSBackend(desktop=None)
+        emitted = []
+        backend._emit = lambda *keys: emitted.extend(keys) or True
+
+        backend.release_shift()
+
+        self.assertEqual(emitted, [(42, 0), (54, 0)])
+
+
 if __name__ == '__main__':
     unittest.main()

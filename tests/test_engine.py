@@ -29,7 +29,9 @@ class _FakeModel:
 
     def score(self, text):
         self.calls.append(text)
-        return self.scores.get(text, self.default)
+        if text in self.scores:
+            return self.scores[text]
+        return self.scores.get(text.lower(), self.default)
 
 
 def _write_quadgram_model(directory, stem, words, vocab_size=32):
@@ -253,9 +255,9 @@ def test_pipeline_consecutive_delimiters_and_backspace_across_them():
     _type_word(pipeline, 'hi', layout='en')
     pipeline.process_key(VK_SPACE, layout='en')
     pipeline.process_key(VK_SPACE, layout='en')
-    pipeline.process_key(VK_RETURN, layout='en')
+    pipeline.process_key(VK_SPACE, layout='en')
 
-    # First two backspaces strip '\n' and the second ' '; word buffer stays empty.
+    # First two backspaces strip the trailing spaces; word buffer stays empty.
     pipeline.process_key(VK_BACK, layout='en')
     assert pipeline.buffer_active == ''
     assert pipeline.has_pending_text is True
@@ -373,20 +375,306 @@ def test_pipeline_midword_hebrew_with_capslock_sets_fix_caps_true():
     assert plan.erase_len == 2
 
 
-def test_pipeline_unmapped_key_is_ignored_without_mutating_buffer():
+@pytest.mark.parametrize('vk', [0x31, 0x30, 0x60, 0x2E, 0x1B])
+def test_pipeline_unmapped_key_clears_buffer_and_history_as_word_boundary(vk):
     engine = EvaluationEngine(_FakeModel(default=-10.0), _FakeModel(default=0.0))
-    pipeline = TypingPipeline(engine=engine, baseline_delta=4.0)
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.5)
 
+    # Build a history entry and an active buffer before pressing an unmapped key
+    _type_word(pipeline, 'a', layout='en')
+    pipeline.process_key(VK_SPACE, layout='en')
+    delta_after_word = pipeline.delta
     _type_word(pipeline, 'ab', layout='en')
-    decision = pipeline.process_key(0x31, layout='en')  # digit '1' is unmapped
+
+    decision = pipeline.process_key(vk, layout='en')
 
     assert decision.block is False
     assert decision.plan is None
-    assert decision.invalidated is False
-    assert pipeline.buffer_active == 'ab'
+    assert pipeline.buffer_active == ''
+    assert pipeline.has_pending_text is False
+    assert pipeline.delta == pytest.approx(delta_after_word)
+
+
+def test_pipeline_digit_in_word_prevents_corrupted_erase_on_space():
+    engine = EvaluationEngine(_FakeModel(default=-10.0), _FakeModel(default=0.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=4.0, alpha=0.0)
+
+    _type_word(pipeline, 'ab', layout='en')
+    pipeline.process_key(0x31, layout='en')  # digit '1'
+    space_decision = pipeline.process_key(VK_SPACE, layout='en')
+
+    assert space_decision.block is False
+    assert space_decision.plan is None
 
 
 # ── End-to-end integration with real QuadgramModels ─────────────────────────
+
+def test_pipeline_exclamation_triggers_immediate_switch_preserving_delimiter():
+    en_scores = {' test ': -1.0}
+    he_scores = {' אקדא ': -10.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0)
+
+    _type_word(pipeline, 'אקדא', layout='he')
+    pipeline.on_key(VK_SHIFT, True, layout='he')
+    dec = pipeline.on_key(0x31, True, layout='he')  # '!'
+    pipeline.on_key(VK_SHIFT, False, layout='he')
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.erase_len == 4
+    assert dec.plan.inject_text == 'test!'
+    assert dec.plan.target_layout == 'en'
+
+
+def test_pipeline_exclamation_allows_retroactive_correction_kt_bang_thi():
+    en_scores = {
+        ' kt ': -5.0,   # ambiguous: diff = +4.0 (<= delta=6.0)
+        ' thi ': -9.0,  # triggers switch: diff = +8.0 (> delta)
+    }
+    he_scores = {
+        ' לא ': -1.0,
+        ' אין ': -1.0,
+    }
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0)
+
+    _type_word(pipeline, 'kt', layout='en')
+    pipeline.on_key(VK_SHIFT, True, layout='en')
+    bang_dec = pipeline.on_key(0x31, True, layout='en')  # '!'
+    pipeline.on_key(VK_SHIFT, False, layout='en')
+    assert bang_dec.block is False
+
+    space1 = pipeline.on_key(VK_SPACE, True, layout='en')
+    assert space1.block is False
+
+    _type_word(pipeline, 'thi', layout='en')
+    space2 = pipeline.on_key(VK_SPACE, True, layout='en')
+
+    assert space2.block is True
+    assert space2.plan is not None
+    assert space2.plan.is_retroactive is True
+    assert space2.plan.erase_len == 7  # 'kt! thi'
+    assert space2.plan.inject_text == 'לא! אין '
+    assert space2.plan.target_layout == 'he'
+
+
+def test_pipeline_replayed_exclamation_clears_buffer_instead_of_appending():
+    engine = EvaluationEngine(_FakeModel(default=-1.0), _FakeModel(default=-1.0))
+    pipeline = TypingPipeline(engine=engine)
+    _type_word(pipeline, 'hi', layout='en')
+
+    pipeline.integrate_replayed_key(0x31, True, False, 'en')
+
+    assert pipeline.buffer_active == ''
+
+
+def test_pipeline_all_shift_hebrew_clears_history_so_next_switch_does_not_overwrite_it():
+    en_scores = {' hello ': -1.0}
+    he_scores = {' יקךךם ': -10.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0)
+
+    # Word 1: 1-char ambiguous Hebrew word ('ש' + Space)
+    _type_word(pipeline, 'ש', layout='he')
+    pipeline.on_key(VK_SPACE, True, layout='he')
+
+    # Word 2: all-Shift Hebrew word (skipped — must clear history so it cannot be overwritten)
+    pipeline.on_key(VK_SHIFT, True, layout='he')
+    _type_word(pipeline, 'ש', layout='he')
+    pipeline.on_key(VK_SHIFT, False, layout='he')
+    pipeline.on_key(VK_SPACE, True, layout='he')
+
+    # Word 3: mistyped English triggers switch — must NOT reach back across word 2
+    _type_word(pipeline, 'יקךךם', layout='he')
+    dec = pipeline.on_key(VK_SPACE, True, layout='he')
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.is_retroactive is False
+    assert dec.plan.erase_len == 5
+    assert dec.plan.inject_text == 'hello '
+
+
+@pytest.mark.parametrize('shift_enter', [False, True])
+def test_pipeline_enter_clears_history_preventing_retroactive_newline_injection(shift_enter):
+    en_scores = {' ab ': -3.0, ' cc ': -10.0}
+    he_scores = {' שנ ': -1.0, ' בב ': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0)
+
+    # Ambiguous word ended by Enter or Shift+Enter
+    _type_word(pipeline, 'ab', layout='en')
+    if shift_enter:
+        pipeline.on_key(VK_SHIFT, True, layout='en')
+    enter_dec = pipeline.on_key(VK_RETURN, True, layout='en')
+    if shift_enter:
+        pipeline.on_key(VK_SHIFT, False, layout='en')
+    assert enter_dec.block is False
+    assert pipeline.has_pending_text is False
+
+    # Next line switches — must NOT retroactively cross the Enter or inject '\n'
+    _type_word(pipeline, 'cc', layout='en')
+    dec = pipeline.on_key(VK_SPACE, True, layout='en')
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.is_retroactive is False
+    assert '\n' not in dec.plan.inject_text
+    assert dec.plan.erase_len == 2
+    assert dec.plan.inject_text == 'בב '
+
+
+def test_pipeline_direct_switch_on_shift_enter_still_preserves_enter_shift():
+    en_scores = {' cc ': -10.0}
+    he_scores = {' בב ': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0)
+
+    _type_word(pipeline, 'cc', layout='en')
+    pipeline.on_key(VK_SHIFT, True, layout='en')
+    dec = pipeline.on_key(VK_RETURN, True, layout='en')
+    pipeline.on_key(VK_SHIFT, False, layout='en')
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.send_enter is True
+    assert dec.plan.enter_shift is True
+    assert dec.plan.inject_text == 'בב'
+
+
+def test_pipeline_en_with_capslock_switching_to_he_sets_fix_caps_on_delimiter():
+    en_scores = {' akuo ': -10.0}
+    he_scores = {' שלום ': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0, fast_margin=20.0)
+
+    for vk in (0x41, 0x4B, 0x55, 0x4F):  # A, K, U, O -> שלום
+        dec = pipeline.on_key(vk, True, layout='en', caps_lock=True)
+        assert dec.block is False
+    space_dec = pipeline.on_key(VK_SPACE, True, layout='en', caps_lock=True)
+
+    assert space_dec.block is True
+    assert space_dec.plan is not None
+    assert space_dec.plan.target_layout == 'he'
+    assert space_dec.plan.fix_caps is True
+    assert space_dec.plan.erase_len == 4
+    assert space_dec.plan.inject_text == 'שלום '
+
+
+def test_pipeline_en_with_capslock_midword_switching_to_he_sets_fix_caps():
+    en_scores = {' thl': -12.0}
+    he_scores = {' איך': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0, fast_margin=3.5)
+
+    pipeline.on_key(0x54, True, layout='en', caps_lock=True)  # T -> א
+    pipeline.on_key(0x48, True, layout='en', caps_lock=True)  # H -> י
+    dec = pipeline.on_key(0x4C, True, layout='en', caps_lock=True)  # L -> ך
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.target_layout == 'he'
+    assert dec.plan.fix_caps is True
+    assert dec.plan.erase_len == 2
+    assert dec.plan.inject_text == 'איך'
+
+
+def test_pipeline_he_with_capslock_keeps_non_alpha_hebrew_chars_accurate():
+    en_scores = {' tuת ': -12.0}
+    he_scores = {' אות ': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0, fast_margin=20.0)
+
+    # Under HE + CapsLock, T/U print English 'T'/'U', while ',' (0xBC) prints Hebrew 'ת'
+    pipeline.on_key(0x54, True, layout='he', caps_lock=True)
+    pipeline.on_key(0x55, True, layout='he', caps_lock=True)
+    pipeline.on_key(0xBC, True, layout='he', caps_lock=True)
+
+    assert pipeline.buffer_active == 'TUת'
+    assert pipeline.buffer_shadow == 'אות'
+
+    dec = pipeline.on_key(VK_SPACE, True, layout='he', caps_lock=True)
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.target_layout == 'he'
+    assert dec.plan.fix_caps is True
+    assert dec.plan.inject_text == 'אות '
+
+
+def test_pipeline_midword_fix_caps_recomputes_clean_english_shadow():
+    en_scores = {' tuת': -12.0, ' thl': -12.0}
+    he_scores = {' אות': -1.0, ' איך': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+
+    # HE + CapsLock with non-alpha Hebrew ',' ('ת'): shadow must be lowercase EN 'tu,', not 'TUת'
+    pipeline_he = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0, fast_margin=3.5)
+    pipeline_he.on_key(0x54, True, layout='he', caps_lock=True)  # T -> א
+    pipeline_he.on_key(0x55, True, layout='he', caps_lock=True)  # U -> ו
+    dec_he = pipeline_he.on_key(0xBC, True, layout='he', caps_lock=True)  # , -> ת
+
+    assert dec_he.block is True
+    assert pipeline_he.buffer_active == 'אות'
+    assert pipeline_he.buffer_shadow == 'tu,'
+
+    # EN + CapsLock pure alpha ('THL' -> 'איך'): shadow after Caps turns off must be lowercase 'thl'
+    pipeline_en = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0, fast_margin=3.5)
+    pipeline_en.on_key(0x54, True, layout='en', caps_lock=True)
+    pipeline_en.on_key(0x48, True, layout='en', caps_lock=True)
+    dec_en = pipeline_en.on_key(0x4C, True, layout='en', caps_lock=True)
+
+    assert dec_en.block is True
+    assert pipeline_en.buffer_active == 'איך'
+    assert pipeline_en.buffer_shadow == 'thl'
+
+
+def test_pipeline_shifted_parens_mirror_between_en_and_he_and_trim_on_backspace():
+    en_scores = {' kt ': -5.0, ' thi ': -10.0}
+    he_scores = {' לא ': -1.0, ' אין ': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0)
+
+    # EN: type 'kt', then Shift+0 (')' in EN -> '(' in HE), Space, Shift+9 ('(' in EN -> ')' in HE),
+    # then Backspace once (trims Shift+9) and Space, then 'thi' + Space.
+    _type_word(pipeline, 'kt', layout='en')
+    pipeline.on_key(VK_SHIFT, True, layout='en')
+    pipeline.on_key(0x30, True, layout='en')  # EN ')' / HE '('
+    pipeline.on_key(VK_SHIFT, False, layout='en')
+    pipeline.on_key(VK_SPACE, True, layout='en')
+    pipeline.on_key(VK_SHIFT, True, layout='en')
+    pipeline.on_key(0x39, True, layout='en')  # EN '(' / HE ')'
+    pipeline.on_key(VK_SHIFT, False, layout='en')
+    pipeline.on_key(VK_BACK, True, layout='en')  # trims Shift+9 from both delimiter and delimiter_shadow
+
+    _type_word(pipeline, 'thi', layout='en')
+    dec = pipeline.on_key(VK_SPACE, True, layout='en')
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.is_retroactive is True
+    assert dec.plan.erase_len == 7  # 'kt) thi'
+    assert dec.plan.inject_text == 'לא( אין '
+    assert dec.plan.target_layout == 'he'
+
+
+def test_pipeline_he_with_capslock_preserves_hebrew_paren_on_switch():
+    en_scores = {' thl ': -12.0}
+    he_scores = {' איך ': -1.0}
+    engine = EvaluationEngine(_FakeModel(en_scores, default=-1.0), _FakeModel(he_scores, default=-1.0))
+    pipeline = TypingPipeline(engine=engine, baseline_delta=6.0, alpha=0.0, fast_margin=20.0)
+
+    for vk in (0x54, 0x48, 0x4C):
+        pipeline.on_key(vk, True, layout='he', caps_lock=True)
+    pipeline.on_key(VK_SHIFT, True, layout='he', caps_lock=True)
+    dec = pipeline.on_key(0x39, True, layout='he', caps_lock=True)  # Shift+9 is ')' in HE
+    pipeline.on_key(VK_SHIFT, False, layout='he', caps_lock=True)
+
+    assert dec.block is True
+    assert dec.plan is not None
+    assert dec.plan.target_layout == 'he'
+    assert dec.plan.fix_caps is True
+    assert dec.plan.inject_text == 'איך)'
+
 
 def test_pipeline_from_models_switches_mistyped_en_to_he_and_he_to_en(tmp_path):
     en_model = _write_quadgram_model(tmp_path, 'en_quadgrams', {'hello': 500, 'world': 500})

@@ -69,12 +69,23 @@ VK_TO_CHARS_SHIFT = {
     0xDD: ('}', '}'), 0xDE: ('"', '"'),
 }
 
+# Shifted number-row punctuation treated as word delimiters rather than word characters.
+# Hebrew SI-1452 mirrors '(' and ')' on Shift+9 / Shift+0 relative to US English.
+SHIFTED_DELIMITER_VKS = {
+    0x31: ('!', '!'),
+    0x39: ('(', ')'),
+    0x30: (')', '('),
+}
+
 # Reverse mappings: character → (vk_code, needs_shift)
 # Used by the switcher to send real VK key events instead of KEYEVENTF_UNICODE.
 def _build_char_to_vk():
     """Build reverse char→(vk, shifted) tables for both layouts."""
     en_map = {' ': (0x20, False), '\n': (0x0D, False), '\t': (0x09, False)}
     he_map = {' ': (0x20, False), '\n': (0x0D, False), '\t': (0x09, False)}
+    for vk, (en, he) in SHIFTED_DELIMITER_VKS.items():
+        en_map[en] = (vk, True)
+        he_map[he] = (vk, True)
     for vk, (en, he) in VK_TO_CHARS.items():
         en_map[en] = (vk, False)
         he_map[he] = (vk, False)
@@ -140,6 +151,8 @@ def get_both_chars(vk_code, shifted, caps_lock=False):
     if vk_code == 0x20: return (' ', ' ')
     if vk_code == 0x0D: return ('\n', '\n')
     if vk_code == 0x09: return ('\t', '\t')
+    if shifted and vk_code in SHIFTED_DELIMITER_VKS:
+        return SHIFTED_DELIMITER_VKS[vk_code]
 
     effective_shift = _get_effective_shift(vk_code, shifted, caps_lock)
 

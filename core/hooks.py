@@ -19,6 +19,7 @@ from core.osapi import create_os_backend
 logger = logging.getLogger('switchlang.hooks')
 
 _CORRECTION_STEP_DELAY = 0.005  # seconds between correction sub-steps
+_CAPS_POLL_ATTEMPTS = 30        # max 5ms polls (150ms) waiting for OS Caps Lock to clear
 
 
 class HookManager:
@@ -234,6 +235,10 @@ class HookManager:
         if not plan.fix_caps and current_layout == plan.target_layout:
             return None
 
+        # Clear physically held Shift (e.g. from '!', '(', ')', or Shift+Enter) so
+        # injected characters and GNOME layout shortcuts aren't shifted.
+        self.os_backend.release_shift()
+
         # Overwrite any inline autocomplete forward-selection before backspacing.
         dummy_char = 'ש' if plan.target_layout == 'he' else 'q'
         self.os_backend.send_string_as_keys(dummy_char, current_layout)
@@ -243,12 +248,6 @@ class HookManager:
             return None
         self.os_backend.send_backspaces(erase_len)
         time.sleep(_CORRECTION_STEP_DELAY)
-
-        if plan.fix_caps:
-            if not self._correction_is_current():
-                return None
-            self.os_backend.toggle_caps_lock()
-            time.sleep(_CORRECTION_STEP_DELAY)
 
         current_layout = self.os_backend.get_current_layout()
         if not self._correction_is_current():
@@ -264,6 +263,25 @@ class HookManager:
         actual_layout = self.os_backend.get_current_layout()
         if actual_layout not in ('en', 'he') or not self._correction_is_current():
             return None
+
+        if (plan.fix_caps and actual_layout == plan.target_layout
+                and self.os_backend.is_caps_lock_on() is not False):
+            self.os_backend.toggle_caps_lock()
+            time.sleep(_CORRECTION_STEP_DELAY)
+            for _ in range(_CAPS_POLL_ATTEMPTS):
+                if self.os_backend.is_caps_lock_on() is not True:
+                    break
+                with self._context_lock:
+                    still_current = (
+                        self._running and self.enabled and not self.is_suspended
+                        and self._correction_generation == self._context_generation
+                    )
+                if not still_current:
+                    return None
+                time.sleep(_CORRECTION_STEP_DELAY)
+            if not self._correction_is_current():
+                return None
+
         self.os_backend.send_string_as_keys(plan.inject_text, plan.target_layout)
         time.sleep(_CORRECTION_STEP_DELAY)
 
@@ -281,8 +299,11 @@ class HookManager:
             if actual_layout is None:
                 return
 
+            caps_still_on = plan.fix_caps and (self.os_backend.is_caps_lock_on() is True)
+            correction_ok = (actual_layout == plan.target_layout and not caps_still_on)
+
             with self._context_lock:
-                if actual_layout != plan.target_layout:
+                if not correction_ok:
                     self.pipeline.clear_buffers_and_history()
 
             # Pop, replay, and integrate one key while holding _context_lock so a
@@ -302,13 +323,14 @@ class HookManager:
                         completed = True
                         return
                     q_vk, q_shift, q_caps = self.pending_queue.popleft()
-                    ch = vk_to_char(q_vk, q_shift, layout=actual_layout, caps_lock=q_caps)
-                    if actual_layout != plan.target_layout or not ch or q_vk == VK_RETURN:
+                    replay_caps = (self.os_backend.is_caps_lock_on() is True) if plan.fix_caps else q_caps
+                    ch = vk_to_char(q_vk, q_shift, layout=actual_layout, caps_lock=replay_caps)
+                    if not correction_ok or not ch or q_vk == VK_RETURN:
                         self.os_backend.send_vk_key(q_vk, shift=q_shift)
                     else:
                         self.os_backend.send_string_as_keys(ch, actual_layout)
-                    if actual_layout == plan.target_layout:
-                        self.pipeline.integrate_replayed_key(q_vk, q_shift, q_caps, actual_layout)
+                    if correction_ok:
+                        self.pipeline.integrate_replayed_key(q_vk, q_shift, replay_caps, actual_layout)
         except Exception:
             logger.error('Error in switch thread')
         finally:

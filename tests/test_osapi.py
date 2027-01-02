@@ -24,6 +24,7 @@ REQUIRED_METHODS = {
     'toggle_layout',
     'send_backspaces',
     'toggle_caps_lock',
+    'release_shift',
     'send_vk_key',
     'send_string_as_keys',
     'native_key_to_vk',

@@ -117,6 +117,29 @@ def test_get_both_chars_and_vk_to_char_unmapped_vks(vk_code):
     assert vk_to_char(vk_code, shifted=False, layout='he', caps_lock=False) is None
 
 
+@pytest.mark.parametrize(
+    ('vk_code', 'expected'),
+    [
+        (0x31, ('!', '!')),
+        (0x39, ('(', ')')),
+        (0x30, (')', '(')),
+    ],
+)
+def test_get_both_chars_shifted_punctuation_delimiters(vk_code, expected):
+    assert get_both_chars(vk_code, shifted=True, caps_lock=False) == expected
+    assert get_both_chars(vk_code, shifted=True, caps_lock=True) == expected
+    assert get_both_chars(vk_code, shifted=False, caps_lock=False) == (None, None)
+
+
+def test_char_to_vk_includes_punctuation_delimiters():
+    assert CHAR_TO_VK_EN['!'] == (0x31, True)
+    assert CHAR_TO_VK_HE['!'] == (0x31, True)
+    assert CHAR_TO_VK_EN['('] == (0x39, True)
+    assert CHAR_TO_VK_EN[')'] == (0x30, True)
+    assert CHAR_TO_VK_HE[')'] == (0x39, True)
+    assert CHAR_TO_VK_HE['('] == (0x30, True)
+
+
 @pytest.mark.parametrize(('ch', 'entry'), sorted(CHAR_TO_VK_EN.items()))
 def test_char_to_vk_en_roundtrips_with_vk_tables(ch, entry):
     vk, needs_shift = entry
@@ -147,7 +170,7 @@ def test_benchmark_typeable_contains_all_hook_chars():
 @pytest.mark.parametrize(
     ('line', 'lang', 'expected'),
     [
-        ('hello 123 world! foo2bar', 'en', ['hello', 'world', 'foobar']),
+        ('hello 123 world! foo2bar', 'en', ['hello', 'world', 'foo', 'bar']),
         ('שלום 456 עולם@ @#$', 'he', ['שלום', 'עולם']),
         ('a,b;c/d', 'en', ['a,b;c/d']),
     ],
