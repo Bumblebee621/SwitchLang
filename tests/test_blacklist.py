@@ -142,3 +142,20 @@ def test_save_preserves_unrelated_config_keys(tmp_path):
     assert saved['custom_nested'] == {'enabled': True}
     assert saved['blacklist'] == ['alpha.exe', 'beta.exe']
     assert saved['tech_apps'] == ['mytool']
+
+
+def test_utf8_bom_config_loads_and_preserves_unrelated_keys_on_save(tmp_path):
+    config_path = tmp_path / 'config.json'
+    config_path.write_text(
+        json.dumps({'baseline_delta': 7.5, 'blacklist': ['alpha.exe'], 'tech_apps': ['vim']}),
+        encoding='utf-8-sig',
+    )
+
+    mgr = BlacklistManager(str(config_path), os_backend=mock.Mock())
+    assert mgr.get_list() == ['alpha.exe']
+    assert mgr.get_tech_apps_list() == ['vim']
+
+    mgr.add('beta.exe')
+    saved = json.loads(config_path.read_text(encoding='utf-8'))
+    assert saved['baseline_delta'] == 7.5
+    assert saved['blacklist'] == ['alpha.exe', 'beta.exe']

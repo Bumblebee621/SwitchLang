@@ -581,7 +581,7 @@ class SettingsWindow(QMainWindow):
         data = {}
         if os.path.exists(self.config_path):
             try:
-                with open(self.config_path, 'r', encoding='utf-8') as f:
+                with open(self.config_path, 'r', encoding='utf-8-sig') as f:
                     loaded = json.load(f)
                 if isinstance(loaded, dict):
                     data = loaded
@@ -642,7 +642,7 @@ class SettingsWindow(QMainWindow):
         data = {}
         if os.path.exists(self.config_path):
             try:
-                with open(self.config_path, 'r', encoding='utf-8') as f:
+                with open(self.config_path, 'r', encoding='utf-8-sig') as f:
                     loaded = json.load(f)
                 if isinstance(loaded, dict):
                     data = loaded

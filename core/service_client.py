@@ -154,7 +154,7 @@ class RemoteHookManager:
             if stamp == self._file_stamp:
                 return
         try:
-            with open(self.config_path, encoding='utf-8') as stream:
+            with open(self.config_path, encoding='utf-8-sig') as stream:
                 contents = stream.read(MAX_MESSAGE_BYTES + 1)
             if len(contents.encode('utf-8')) > MAX_MESSAGE_BYTES:
                 return
