@@ -1,9 +1,6 @@
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
-from download_corpora import blacklisted, round_robin, sample_lines, site_of
+from scripts.download_corpora import blacklisted, round_robin, sample_lines, site_of
 
 
 class SiteOfTest(unittest.TestCase):

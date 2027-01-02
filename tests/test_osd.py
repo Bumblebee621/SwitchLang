@@ -1,9 +1,11 @@
 """Tests for platform-appropriate suspension OSD / desktop notifications."""
 
 import os
+from contextlib import ExitStack
 from unittest import mock
 
-from PyQt6.QtDBus import QDBusMessage
+from PyQt6.QtCore import QRect
+from PyQt6.QtDBus import QDBusArgument as RealQDBusArgument, QDBusMessage
 
 from ui import osd
 
@@ -28,6 +30,70 @@ class _FakeWatcher:
 
     def deleteLater(self):
         self.deleted = True
+
+
+class _DBusNotifyHarness:
+    def __init__(self, reply_id=42, initial_time=100.0):
+        self.sent_messages = []
+        self.sent_args = []
+        self.watchers = []
+        self.replaces_ids = []
+        self.now = initial_time
+
+        self.fake_bus = mock.Mock()
+        self.fake_bus.isConnected.return_value = True
+        self.fake_bus.asyncCall.side_effect = self._record_call
+
+        reply_ok = mock.Mock()
+        reply_ok.type.return_value = QDBusMessage.MessageType.ReplyMessage
+        reply_ok.arguments.return_value = [reply_id]
+        self.pending_reply = mock.Mock()
+        self.pending_reply.reply.return_value = reply_ok
+
+    def _record_call(self, msg):
+        self.sent_messages.append(msg)
+        return object()
+
+    def _make_watcher(self, pending):
+        watcher = _FakeWatcher(pending)
+        self.watchers.append(watcher)
+        return watcher
+
+    def finish_last(self):
+        watcher = self.watchers[-1]
+        watcher.finished.emit(watcher)
+        return watcher
+
+    def patch_context(self):
+        harness = self
+        orig_create_method_call = QDBusMessage.createMethodCall
+
+        class _TrackingDBusArgument(RealQDBusArgument):
+            def add(self, value, type_id):
+                harness.replaces_ids.append((value, type_id))
+                return super().add(value, type_id)
+
+        def tracking_method_call(*call_args):
+            real_msg = orig_create_method_call(*call_args)
+
+            class _MessageProxy:
+                def setArguments(self, arg_list):
+                    harness.sent_args.append(list(arg_list))
+                    return real_msg.setArguments(arg_list)
+
+                def __getattr__(self, name):
+                    return getattr(real_msg, name)
+
+            return _MessageProxy()
+
+        stack = ExitStack()
+        stack.enter_context(mock.patch('PyQt6.QtDBus.QDBusConnection.sessionBus', return_value=self.fake_bus))
+        stack.enter_context(mock.patch('PyQt6.QtDBus.QDBusPendingCallWatcher', side_effect=self._make_watcher))
+        stack.enter_context(mock.patch('PyQt6.QtDBus.QDBusPendingReply', return_value=self.pending_reply))
+        stack.enter_context(mock.patch('PyQt6.QtDBus.QDBusArgument', _TrackingDBusArgument))
+        stack.enter_context(mock.patch('PyQt6.QtDBus.QDBusMessage.createMethodCall', side_effect=tracking_method_call))
+        stack.enter_context(mock.patch.object(osd.time, 'monotonic', side_effect=lambda: harness.now))
+        return stack
 
 
 def test_create_osd_selects_backend_by_platform():
@@ -73,99 +139,69 @@ def test_desktop_notification_falls_back_when_dbus_disconnected():
     fallback.assert_called_once_with('SwitchLang Suspended', 'Paused', 3000)
 
 
-def test_desktop_notification_sends_dbus_notify_and_tracks_replaces_id(tmp_path):
+def test_desktop_notification_initial_notify_sends_dbus_message_and_records_id(tmp_path):
     icon = tmp_path / 'icon.png'
     icon.write_bytes(b'png')
     fallback = mock.Mock()
     notifier = osd.DesktopNotificationOSD(icon_path=str(icon), fallback=fallback)
+    harness = _DBusNotifyHarness(reply_id=42, initial_time=100.0)
 
-    sent_messages = []
-    sent_args = []
-    watchers = []
-    replaces_ids = []
-
-    fake_bus = mock.Mock()
-    fake_bus.isConnected.return_value = True
-
-    def fake_async_call(msg):
-        sent_messages.append(msg)
-        return object()
-
-    fake_bus.asyncCall.side_effect = fake_async_call
-
-    def make_watcher(pending):
-        w = _FakeWatcher(pending)
-        watchers.append(w)
-        return w
-
-    from PyQt6.QtDBus import QDBusArgument as RealQDBusArgument
-
-    class TrackingDBusArgument(RealQDBusArgument):
-        def add(self, value, type_id):
-            replaces_ids.append((value, type_id))
-            return super().add(value, type_id)
-
-    orig_create_method_call = QDBusMessage.createMethodCall
-
-    def tracking_method_call(*call_args):
-        real_msg = orig_create_method_call(*call_args)
-
-        class _MessageProxy:
-            def setArguments(self, arg_list):
-                sent_args.append(list(arg_list))
-                return real_msg.setArguments(arg_list)
-
-            def __getattr__(self, name):
-                return getattr(real_msg, name)
-
-        return _MessageProxy()
-
-    reply_ok = mock.Mock()
-    reply_ok.type.return_value = QDBusMessage.MessageType.ReplyMessage
-    reply_ok.arguments.return_value = [42]
-
-    pending_reply_ok = mock.Mock()
-    pending_reply_ok.reply.return_value = reply_ok
-
-    now = [100.0]
-    with mock.patch('PyQt6.QtDBus.QDBusConnection.sessionBus', return_value=fake_bus), \
-            mock.patch('PyQt6.QtDBus.QDBusPendingCallWatcher', side_effect=make_watcher), \
-            mock.patch('PyQt6.QtDBus.QDBusPendingReply', return_value=pending_reply_ok), \
-            mock.patch('PyQt6.QtDBus.QDBusArgument', TrackingDBusArgument), \
-            mock.patch('PyQt6.QtDBus.QDBusMessage.createMethodCall', side_effect=tracking_method_call), \
-            mock.patch.object(osd.time, 'monotonic', side_effect=lambda: now[0]):
+    with harness.patch_context():
         notifier.show_status('SwitchLang Suspended', 'Auto-switching paused', 3000)
-        assert len(sent_messages) == 1
-        msg = sent_messages[0]
-        assert msg.service() == 'org.freedesktop.Notifications'
-        assert msg.path() == '/org/freedesktop/Notifications'
-        assert msg.interface() == 'org.freedesktop.Notifications'
-        assert msg.member() == 'Notify'
-        args = sent_args[0]
-        assert args[0] == 'SwitchLang'
-        assert args[2] == os.path.abspath(str(icon))
-        assert args[3] == 'SwitchLang Suspended'
-        assert args[4] == 'Auto-switching paused'
-        assert args[6] == {'desktop-entry': 'switchlang', 'transient': True}
-        assert args[7] == 3000
-        assert replaces_ids[0][0] == 0
+        watcher = harness.finish_last()
 
-        # Simulate daemon reply with notification ID 42
-        watchers[0].finished.emit(watchers[0])
-        assert watchers[0].deleted
-        assert notifier._notification_id == 42
-        fallback.assert_not_called()
+    assert len(harness.sent_messages) == 1
+    msg = harness.sent_messages[0]
+    assert msg.service() == 'org.freedesktop.Notifications'
+    assert msg.path() == '/org/freedesktop/Notifications'
+    assert msg.interface() == 'org.freedesktop.Notifications'
+    assert msg.member() == 'Notify'
 
-        # Second notification while first is still visible replaces ID 42
-        now[0] = 101.0
+    args = harness.sent_args[0]
+    assert args[0] == 'SwitchLang'
+    assert args[2] == os.path.abspath(str(icon))
+    assert args[3] == 'SwitchLang Suspended'
+    assert args[4] == 'Auto-switching paused'
+    assert args[6] == {'desktop-entry': 'switchlang', 'transient': True}
+    assert args[7] == 3000
+    assert harness.replaces_ids[0][0] == 0
+    assert watcher.deleted is True
+    assert notifier._notification_id == 42
+    fallback.assert_not_called()
+
+
+def test_desktop_notification_replaces_active_notification_within_window():
+    notifier = osd.DesktopNotificationOSD(fallback=mock.Mock())
+    harness = _DBusNotifyHarness(reply_id=42, initial_time=100.0)
+
+    with harness.patch_context():
+        notifier.show_status('SwitchLang Suspended', 'Paused', 3000)
+        harness.finish_last()
+
+        harness.now = 101.0
         notifier.show_status('SwitchLang Resumed', 'Auto-switching has resumed.', 1500)
-        assert replaces_ids[1][0] == 42
-        watchers[1].finished.emit(watchers[1])
+        watcher = harness.finish_last()
 
-        # Third notification after expiry uses replaces_id=0
-        now[0] = 120.0
+    assert harness.replaces_ids[0][0] == 0
+    assert harness.replaces_ids[1][0] == 42
+    assert watcher.deleted is True
+
+
+def test_desktop_notification_resets_replaces_id_after_expiry():
+    notifier = osd.DesktopNotificationOSD(fallback=mock.Mock())
+    harness = _DBusNotifyHarness(reply_id=42, initial_time=100.0)
+
+    with harness.patch_context():
+        notifier.show_status('SwitchLang Suspended', 'Paused', 3000)
+        harness.finish_last()
+
+        harness.now = 120.0
         notifier.show_status('SwitchLang Suspended', 'Paused again', 3000)
-        assert replaces_ids[2][0] == 0
+        watcher = harness.finish_last()
+
+    assert harness.replaces_ids[0][0] == 0
+    assert harness.replaces_ids[1][0] == 0
+    assert watcher.deleted is True
 
 
 def test_desktop_notification_falls_back_on_dbus_error_reply():
@@ -200,31 +236,24 @@ def test_desktop_notification_falls_back_on_dbus_error_reply():
     assert notifier._notification_id == 0
 
 
-_QAPP = None
-
-
-def test_suspension_osd_respects_screen_origin_and_handles_missing_screen():
-    global _QAPP
-    from PyQt6.QtCore import QRect
-    from PyQt6.QtWidgets import QApplication
-
-    if not os.environ.get('QT_QPA_PLATFORM'):
-        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
-    _QAPP = QApplication.instance() or QApplication([])
+def test_suspension_osd_respects_screen_origin_and_handles_missing_screen(qapp):
     overlay = osd.SuspensionOSD()
+    try:
+        screen = mock.Mock()
+        screen.availableGeometry.return_value = QRect(1920, 40, 1920, 1040)
+        with mock.patch('ui.osd.QGuiApplication.primaryScreen', return_value=screen):
+            overlay.show_status('SwitchLang Suspended', 'Paused', 1000)
 
-    screen = mock.Mock()
-    screen.availableGeometry.return_value = QRect(1920, 40, 1920, 1040)
-    with mock.patch('ui.osd.QGuiApplication.primaryScreen', return_value=screen):
-        overlay.show_status('SwitchLang Suspended', 'Paused', 1000)
+        hint = overlay.sizeHint()
+        assert overlay.pos().x() == 1920 + 1920 - hint.width() - 20
+        assert overlay.pos().y() == 40 + 1040 - hint.height() - 20
 
-    hint = overlay.sizeHint()
-    assert overlay.pos().x() == 1920 + 1920 - hint.width() - 20
-    assert overlay.pos().y() == 40 + 1040 - hint.height() - 20
+        overlay.hide_timer.stop()
+        overlay.hide()
 
-    overlay.hide_timer.stop()
-    overlay.hide()
-
-    with mock.patch('ui.osd.QGuiApplication.primaryScreen', return_value=None):
-        overlay.show_status('SwitchLang Suspended', 'Paused', 1000)
-    assert overlay.isVisible() is False
+        with mock.patch('ui.osd.QGuiApplication.primaryScreen', return_value=None):
+            overlay.show_status('SwitchLang Suspended', 'Paused', 1000)
+        assert overlay.isVisible() is False
+    finally:
+        overlay.hide_timer.stop()
+        overlay.hide()

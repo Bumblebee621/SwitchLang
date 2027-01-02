@@ -1,9 +1,6 @@
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
-from clean_corpus import dedup_lines, line_key, normalize_line
+from scripts.clean_corpus import dedup_lines, line_key, normalize_line
 
 
 class DedupLinesTest(unittest.TestCase):
