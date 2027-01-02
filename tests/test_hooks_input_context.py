@@ -157,14 +157,18 @@ def test_slow_background_query_does_not_block_physical_typing(manager):
     manager.os_backend.get_input_context.side_effect = slow_query
     manager.os_backend.check_context_on_key = False
     poller = threading.Thread(target=manager._refresh_input_context)
-    poller.start()
-    assert entered.wait(1)
-    key = threading.Thread(target=lambda: (manager._on_key(VK_A, True), key_done.set()))
-    key.start()
-    forwarded = key_done.wait(0.2)
-    release.set()
-    poller.join(1)
-    key.join(1)
+    key = None
+    try:
+        poller.start()
+        assert entered.wait(1)
+        key = threading.Thread(target=lambda: (manager._on_key(VK_A, True), key_done.set()))
+        key.start()
+        forwarded = key_done.wait(0.2)
+    finally:
+        release.set()
+        poller.join(timeout=2)
+        if key is not None:
+            key.join(timeout=2)
     assert forwarded
 
 
@@ -191,17 +195,21 @@ def test_cancel_key_cannot_overtake_inflight_replayed_key(manager):
 
     with mock.patch.object(hooks.time, 'sleep'):
         worker = threading.Thread(target=manager._do_switch, args=(plan,))
-        worker.start()
-        assert entered.wait(1)
-        cancel = threading.Thread(
-            target=lambda: (manager._on_key(0x24, True), order.append('cancel_key'), key_done.set())
-        )
-        cancel.start()
-        # Cancel key must NOT complete ahead of the already-popped key.
-        assert not key_done.wait(0.05)
-        release.set()
-        worker.join(2)
-        cancel.join(1)
+        cancel = None
+        try:
+            worker.start()
+            assert entered.wait(1)
+            cancel = threading.Thread(
+                target=lambda: (manager._on_key(0x24, True), order.append('cancel_key'), key_done.set())
+            )
+            cancel.start()
+            # Cancel key must NOT complete ahead of the already-popped key.
+            assert not key_done.wait(0.05)
+        finally:
+            release.set()
+            worker.join(timeout=2)
+            if cancel is not None:
+                cancel.join(timeout=2)
     assert order == ['replayed_key', 'cancel_key']
 
 
@@ -243,13 +251,15 @@ def test_older_background_sample_cannot_replace_newer_context(manager):
 
     manager.os_backend.get_input_context.side_effect = old_sample
     poller = threading.Thread(target=manager._refresh_input_context)
-    poller.start()
-    assert entered.wait(1)
-    manager.os_backend.get_input_context.side_effect = None
-    manager.os_backend.get_input_context.return_value = InputContext(2, 20, 'he')
-    manager._refresh_input_context()
-    release.set()
-    poller.join(1)
+    try:
+        poller.start()
+        assert entered.wait(1)
+        manager.os_backend.get_input_context.side_effect = None
+        manager.os_backend.get_input_context.return_value = InputContext(2, 20, 'he')
+        manager._refresh_input_context()
+    finally:
+        release.set()
+        poller.join(timeout=2)
     assert manager._input_context == InputContext(2, 20, 'he')
 
 
@@ -273,13 +283,15 @@ def test_superseded_sample_does_not_cancel_unchanged_correction(manager):
 
     manager.os_backend.get_input_context.side_effect = old_sample
     guard = threading.Thread(target=lambda: results.append(manager._correction_is_current()))
-    guard.start()
-    assert entered.wait(1)
-    manager.os_backend.get_input_context.side_effect = None
-    manager.os_backend.get_input_context.return_value = context
-    manager._refresh_input_context()
-    release.set()
-    guard.join(1)
+    try:
+        guard.start()
+        assert entered.wait(1)
+        manager.os_backend.get_input_context.side_effect = None
+        manager.os_backend.get_input_context.return_value = context
+        manager._refresh_input_context()
+    finally:
+        release.set()
+        guard.join(timeout=2)
     assert results == [True]
 
 
@@ -358,15 +370,18 @@ def test_external_layout_change_before_erase_cancels_correction(manager):
             return orig_do_switch(plan)
 
         with mock.patch.object(manager, '_do_switch', side_effect=gated_do_switch):
-            manager._on_key(0x54, True)  # א
-            manager._on_key(0x48, True)  # י
-            assert manager._on_key(VK_SPACE, True) is True
-            assert started.wait(1)
-            # External daemon finishes switching layout to 'en' before erase starts.
-            state['layout'] = 'en'
-            manager._refresh_input_context()
-            release.set()
-            manager._switch_thread.join(timeout=2)
+            try:
+                manager._on_key(0x54, True)  # א
+                manager._on_key(0x48, True)  # י
+                assert manager._on_key(VK_SPACE, True) is True
+                assert started.wait(1)
+                # External daemon finishes switching layout to 'en' before erase starts.
+                state['layout'] = 'en'
+                manager._refresh_input_context()
+            finally:
+                release.set()
+                if manager._switch_thread is not None:
+                    manager._switch_thread.join(timeout=2)
 
     manager.os_backend.send_backspaces.assert_not_called()
     manager.os_backend.send_string_as_keys.assert_not_called()

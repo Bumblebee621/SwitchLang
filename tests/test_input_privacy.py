@@ -17,12 +17,13 @@ class FixedModel:
         return 0.0
 
 
-def test_debug_evaluation_never_writes_words(tmp_path, caplog):
+def test_debug_evaluation_never_writes_words(caplog):
     caplog.set_level(logging.DEBUG)
     engine = EvaluationEngine(FixedModel(), FixedModel())
-    engine.evaluate(SECRET, SECRET[::-1], 3.0)
-    assert not list(tmp_path.iterdir())
+    with mock.patch('builtins.open', side_effect=AssertionError('unexpected file access')):
+        engine.evaluate(SECRET, SECRET[::-1], 3.0)
     assert SECRET not in caplog.text
+    assert SECRET[::-1] not in caplog.text
 
 
 def test_correction_and_buffer_logs_do_not_include_text(caplog):

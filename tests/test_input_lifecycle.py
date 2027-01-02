@@ -58,15 +58,19 @@ def test_manager_stop_joins_inflight_correction():
 
     def correction():
         entered.set()
-        while hm._running:
-            exited.wait(0.001)
-        exited.set()
+        stopped = hm._stop_event.wait(timeout=2)
+        if stopped and not hm._running:
+            exited.set()
 
     worker = threading.Thread(target=correction)
     hm._switch_thread = worker
-    worker.start()
-    assert entered.wait(1)
-    hm.stop()
+    try:
+        worker.start()
+        assert entered.wait(1)
+        hm.stop()
+    finally:
+        hm._stop_event.set()
+        worker.join(timeout=2)
     assert not worker.is_alive()
     assert exited.is_set()
 
@@ -88,15 +92,19 @@ def test_virtual_device_close_waits_for_inflight_write():
             mock.patch.object(os_linux.os, 'close', side_effect=lambda fd: order.append('close')), \
             mock.patch.object(os_linux.fcntl, 'ioctl'):
         writer = threading.Thread(target=lambda: backend._emit((30, 1)))
-        writer.start()
-        assert entered.wait(1)
-        stopper = threading.Thread(target=lambda: (backend.stop_hooks(), stopped.set()))
-        stopper.start()
-        assert not stopped.wait(0.02)
-        assert not order
-        finish_write.set()
-        writer.join(1)
-        stopper.join(1)
+        stopper = None
+        try:
+            writer.start()
+            assert entered.wait(1)
+            stopper = threading.Thread(target=lambda: (backend.stop_hooks(), stopped.set()))
+            stopper.start()
+            assert not stopped.wait(0.02)
+            assert not order
+        finally:
+            finish_write.set()
+            writer.join(timeout=2)
+            if stopper is not None:
+                stopper.join(timeout=2)
         assert stopped.is_set()
         assert backend._uinput is None
     assert order == ['write', 'close']

@@ -5,12 +5,16 @@ test_hooks_on_key.py — Pure in-process TypingPipeline tests + HookManager key-
 import unittest
 from unittest import mock
 
+import pytest
+
+from core import hooks
 from core.engine import (
     CorrectionPlan,
     TypingPipeline,
     VK_A,
     VK_BACK,
     VK_CAPITAL,
+    VK_CONTROL,
     VK_LCONTROL,
     VK_LMENU,
     VK_LSHIFT,
@@ -24,6 +28,7 @@ from core.engine import (
     VK_TAB,
 )
 from core.hooks import HookManager
+from core.osapi import InputContext
 
 
 class TestTypingPipeline(unittest.TestCase):
@@ -45,39 +50,6 @@ class TestTypingPipeline(unittest.TestCase):
         decision = self.pipeline.on_key(VK_A, True)
         self.assertTrue(decision.invalidated)
         self.assertEqual(self.pipeline.buffer_active, '')
-
-    def test_navigation_resets_typing_context_with_modifiers(self):
-        engine = mock.Mock()
-        for vk in (0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28):
-            for modifiers in ((), (VK_LSHIFT,), (VK_LCONTROL,),
-                              (VK_LCONTROL, VK_LSHIFT), (VK_LWIN,)):
-                with self.subTest(vk=vk, modifiers=modifiers):
-                    engine.evaluate.return_value = (False, 4.0, False, True)
-                    pipeline = TypingPipeline(engine=engine)
-                    pipeline.on_key(VK_A, True)
-                    pipeline.on_key(0x42, True)
-                    pipeline.on_key(VK_SPACE, True)  # populates history, evidence, delta
-                    # Build a shifted 3-char word with 1 non-decisive mid-word hit.
-                    engine.evaluate.return_value = (True, 6.5, False, False)
-                    pipeline.on_key(VK_LSHIFT, True)
-                    pipeline.on_key(VK_A, True)
-                    pipeline.on_key(0x42, True)
-                    pipeline.on_key(0x43, True)
-                    pipeline.on_key(VK_LSHIFT, False)
-                    for modifier in modifiers:
-                        pipeline.on_key(modifier, True)
-
-                    decision = pipeline.on_key(vk, True)
-
-                    self.assertFalse(decision.block)
-                    self.assertTrue(decision.invalidated)
-                    self.assertEqual(pipeline.buffer_active, '')
-                    self.assertEqual(pipeline.buffer_shadow, '')
-                    self.assertFalse(pipeline.has_pending_text)
-                    self.assertEqual(pipeline.evidence, 0.0)
-                    self.assertEqual(pipeline.delta, pipeline.baseline_delta)
-                    self.assertEqual(pipeline._consecutive_midword_hits, 0)
-                    self.assertEqual(pipeline._letter_shift_history, [])
 
     def test_navigation_release_preserves_new_typing_context(self):
         self.pipeline.on_key(0x24, True)  # Home
@@ -336,6 +308,368 @@ class TestHookManagerOnKey(unittest.TestCase):
 
                 self.assertNotEqual(hm._context_generation, hm._correction_generation)
                 self.assertFalse(hm.pending_queue)
+
+
+@pytest.mark.parametrize('vk', [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28])
+@pytest.mark.parametrize(
+    'modifiers',
+    [(), (VK_LSHIFT,), (VK_LCONTROL,), (VK_LCONTROL, VK_LSHIFT), (VK_LWIN,)],
+)
+def test_navigation_resets_typing_context_with_modifiers(vk, modifiers):
+    engine = mock.Mock()
+    engine.evaluate.return_value = (False, 4.0, False, True)
+    pipeline = TypingPipeline(engine=engine)
+    pipeline.on_key(VK_A, True)
+    pipeline.on_key(0x42, True)
+    pipeline.on_key(VK_SPACE, True)  # populates history, evidence, delta
+    # Build a shifted 3-char word with 1 non-decisive mid-word hit.
+    engine.evaluate.return_value = (True, 6.5, False, False)
+    pipeline.on_key(VK_LSHIFT, True)
+    pipeline.on_key(VK_A, True)
+    pipeline.on_key(0x42, True)
+    pipeline.on_key(0x43, True)
+    pipeline.on_key(VK_LSHIFT, False)
+    for modifier in modifiers:
+        pipeline.on_key(modifier, True)
+
+    decision = pipeline.on_key(vk, True)
+
+    assert not decision.block
+    assert decision.invalidated
+    assert pipeline.buffer_active == ''
+    assert pipeline.buffer_shadow == ''
+    assert not pipeline.has_pending_text
+    assert pipeline.evidence == 0.0
+    assert pipeline.delta == pipeline.baseline_delta
+    assert pipeline._consecutive_midword_hits == 0
+    assert pipeline._letter_shift_history == []
+
+
+def _make_manager(config=None, engine=None, blacklisted=None):
+    fake_os = mock.Mock()
+    fake_os.check_context_on_key = False
+    fake_os.is_caps_lock_on.return_value = False
+    fake_os.get_input_context.return_value = InputContext(1, 10, 'en')
+    fake_os.get_current_layout.return_value = 'en'
+    fake_os.get_foreground_exe.return_value = 'notepad.exe'
+    fake_os.is_password_field_active.return_value = False
+    fake_os.get_per_window_layout_enabled.return_value = False
+    blacklist = mock.Mock()
+    blacklist.blacklisted = set(blacklisted or ())
+    blacklist.is_ide_editor.return_value = False
+    hm = HookManager(TypingPipeline(engine=engine), blacklist, config or {}, os_backend=fake_os)
+    hm._running = True
+    hm._input_context = InputContext(1, 10, 'en')
+    hm._cached_layout = 'en'
+    return hm
+
+
+def test_suspend_hotkey_lifecycle_activate_cancel_and_auto_expire():
+    clock = [100.0]
+    callback = mock.Mock()
+    hm = _make_manager(config={
+        'suspend_keybind_vks': [VK_CONTROL, VK_A],
+        'suspend_duration_sec': 30,
+    })
+    hm.set_on_suspend_callback(callback)
+    hm._on_key(VK_A, True)
+    gen_before = hm._context_generation
+
+    with mock.patch.object(hooks.time, 'monotonic', side_effect=lambda: clock[0]):
+        hm._on_key(VK_LCONTROL, True)
+        assert hm._on_key(VK_A, True) is False
+        assert hm.is_suspended is True
+        assert hm._context_generation > gen_before
+        assert hm.pipeline.buffer_active == ''
+        callback.assert_called_once_with(True)
+
+        # Pressing again cancels suspension early.
+        assert hm._on_key(VK_A, True) is False
+        assert hm.is_suspended is False
+        assert callback.call_args_list == [mock.call(True), mock.call(False)]
+
+        # Re-suspend and advance clock past duration to auto-expire.
+        assert hm._on_key(VK_A, True) is False
+        assert hm.is_suspended is True
+        clock[0] = 131.0
+        assert hm.is_suspended is False
+
+
+@pytest.mark.parametrize('initial_layout,expected_target', [('en', 'he'), ('he', 'en')])
+def test_suspend_hotkey_switches_layout_when_configured(initial_layout, expected_target):
+    hm = _make_manager(config={
+        'suspend_keybind_vks': [VK_CONTROL, VK_A],
+        'suspend_duration_sec': 30,
+        'suspend_switch_layout': True,
+    })
+    hm._cached_layout = initial_layout
+    hm._on_key(VK_LCONTROL, True)
+
+    try:
+        assert hm._on_key(VK_A, True) is False
+        assert hm._cached_layout == expected_target
+        for worker in hm._layout_threads:
+            worker.join(timeout=2)
+        hm.os_backend.toggle_layout.assert_called_once_with(expected_target)
+    finally:
+        hm.stop()
+
+
+def test_suspend_hotkey_disabled_when_keybind_empty():
+    hm = _make_manager(config={'suspend_keybind_vks': []})
+    hm._on_key(VK_LCONTROL, True)
+    hm._on_key(VK_A, True)
+    assert hm.is_suspended is False
+
+
+def test_key_passthrough_when_disabled():
+    engine = mock.Mock()
+    hm = _make_manager(config={'enabled': False}, engine=engine)
+    assert hm._on_key(VK_A, True) is False
+    assert hm._on_key(0x42, True) is False
+    assert hm._on_key(VK_SPACE, True) is False
+    assert hm.pipeline.buffer_active == ''
+    engine.evaluate.assert_not_called()
+
+
+def test_key_passthrough_when_suspended():
+    engine = mock.Mock()
+    hm = _make_manager(config={
+        'suspend_keybind_vks': [VK_CONTROL, VK_A],
+        'suspend_duration_sec': 60,
+    }, engine=engine)
+    with mock.patch.object(hooks.time, 'monotonic', return_value=10.0):
+        hm._on_key(VK_LCONTROL, True)
+        hm._on_key(VK_A, True)
+        hm._on_key(VK_LCONTROL, False)
+        assert hm.is_suspended is True
+        assert hm._on_key(VK_A, True) is False
+        assert hm._on_key(0x42, True) is False
+        assert hm._on_key(VK_SPACE, True) is False
+    assert hm.pipeline.buffer_active == ''
+    engine.evaluate.assert_not_called()
+
+
+def test_key_passthrough_when_blacklisted():
+    engine = mock.Mock()
+    hm = _make_manager(engine=engine)
+    hm._cached_blacklisted = True
+    assert hm._on_key(VK_A, True) is False
+    assert hm._on_key(0x42, True) is False
+    assert hm._on_key(VK_SPACE, True) is False
+    assert hm.pipeline.buffer_active == ''
+    engine.evaluate.assert_not_called()
+
+
+def test_apply_config_propagates_live_settings():
+    hm = _make_manager(config={'enabled': True, 'debug_mode': False})
+    hm.apply_config({
+        'enabled': False,
+        'debug_mode': True,
+        'idle_timeout_seconds': 42.5,
+        'baseline_delta': 9.0,
+        'sensitivity_alpha': 0.25,
+        'model_mode': 'smart',
+        'suspend_keybind_vks': [VK_CONTROL, VK_A],
+        'suspend_duration_sec': 120,
+        'suspend_switch_layout': True,
+    })
+
+    assert hm.enabled is False
+    assert hm.debug_mode is True
+    assert hm.idle_timeout == 42.5
+    assert hm.pipeline.baseline_delta == 9.0
+    assert hm.pipeline._threshold.alpha == 0.25
+    assert hm.model_mode == 'smart'
+    assert hm._suspend_keybind == frozenset({VK_CONTROL, VK_A})
+    assert hm._suspend_duration == 120
+    assert hm._suspend_switch_layout is True
+
+
+def test_correction_status_reflects_input_context_availability():
+    hm = _make_manager()
+    assert hm.correction_status == ''
+    hm._input_context = None
+    assert 'active layout unavailable' in hm.correction_status
+
+
+def test_start_double_start_guard_and_mouse_click_wiring():
+    hm = _make_manager()
+    hm._running = False
+    try:
+        hm.start()
+        hm.start()
+        assert hm.os_backend.start_hooks.call_count == 1
+        on_key, on_click = hm.os_backend.start_hooks.call_args.args
+        assert on_key == hm._on_key
+
+        hm.pipeline.on_key(VK_A, True, layout='en')
+        gen_before = hm._context_generation
+        on_click()
+        assert hm._context_generation > gen_before
+        assert hm.pipeline.buffer_active == ''
+    finally:
+        hm.stop()
+
+
+def test_start_rolls_back_with_stop_when_start_hooks_raises():
+    hm = _make_manager()
+    hm._running = False
+    hm.os_backend.start_hooks.side_effect = RuntimeError('hook install failed')
+
+    with pytest.raises(RuntimeError, match='hook install failed'):
+        hm.start()
+
+    assert hm._running is False
+    hm.os_backend.stop_hooks.assert_called_once()
+
+
+def test_start_raises_if_previous_worker_still_alive():
+    hm = _make_manager()
+    hm._running = False
+    alive_worker = mock.Mock()
+    alive_worker.is_alive.return_value = True
+    hm._fg_thread = alive_worker
+
+    with pytest.raises(RuntimeError, match='still shutting down'):
+        hm.start()
+    hm.os_backend.start_hooks.assert_not_called()
+
+
+def test_do_switch_fails_open_when_key_injection_throws():
+    hm = _make_manager()
+    hm._correction_generation = hm._context_generation
+    hm._correction_target = 'he'
+    hm.is_correcting = True
+    hm.pending_queue.extend([(VK_A, False, False), (0x42, False, False)])
+    plan = CorrectionPlan(erase_len=2, inject_text='של', target_layout='he')
+    hm.os_backend.send_string_as_keys.side_effect = RuntimeError('uinput write failed')
+    gen_before = hm._context_generation
+
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._do_switch(plan)
+
+    assert hm.is_correcting is False
+    assert hm._correction_generation is None
+    assert hm._correction_target is None
+    assert not hm.pending_queue
+    assert hm._context_generation > gen_before
+    assert hm.pipeline.buffer_active == ''
+    assert hm._on_key(VK_A, True) is False
+
+
+def test_do_switch_drains_multi_key_pending_queue_in_fifo_order():
+    hm = _make_manager()
+    state = {'layout': 'en'}
+    hm.os_backend.get_input_context.side_effect = lambda: InputContext(1, 10, state['layout'])
+    hm.os_backend.get_current_layout.side_effect = lambda: state['layout']
+    hm.os_backend.toggle_layout.side_effect = lambda target: state.__setitem__('layout', target)
+    hm._correction_generation = hm._context_generation
+    hm._correction_target = 'he'
+    hm.is_correcting = True
+    # 0x41 -> 'ש', 0x42 -> 'נ', 0x43 -> 'ב' in Hebrew layout (shifted keeps Hebrew)
+    hm.pending_queue.extend([
+        (VK_A, False, False),
+        (0x42, True, False),
+        (0x43, False, False),
+    ])
+    plan = CorrectionPlan(erase_len=2, inject_text='של', target_layout='he')
+
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._do_switch(plan)
+
+    replayed = [
+        call.args for call in hm.os_backend.send_string_as_keys.call_args_list
+        if call.args[1] == 'he' and len(call.args[0]) == 1
+    ]
+    assert replayed == [('ש', 'he'), ('נ', 'he'), ('ב', 'he')]
+    assert hm.pipeline.buffer_active == 'שנב'
+    assert hm.is_correcting is False
+    assert not hm.pending_queue
+
+
+def test_do_switch_unmapped_vk_replay_falls_back_to_send_vk_key():
+    hm = _make_manager()
+    state = {'layout': 'en'}
+    hm.os_backend.get_input_context.side_effect = lambda: InputContext(1, 10, state['layout'])
+    hm.os_backend.get_current_layout.side_effect = lambda: state['layout']
+    hm.os_backend.toggle_layout.side_effect = lambda target: state.__setitem__('layout', target)
+    hm._correction_generation = hm._context_generation
+    hm._correction_target = 'he'
+    hm.is_correcting = True
+    unmapped_vk = 0x70  # F1
+    hm.pending_queue.append((unmapped_vk, True, False))
+    plan = CorrectionPlan(erase_len=2, inject_text='של', target_layout='he')
+
+    with mock.patch.object(hooks.time, 'sleep'):
+        hm._do_switch(plan)
+
+    hm.os_backend.send_vk_key.assert_called_once_with(unmapped_vk, shift=True)
+    # Only the dummy char and main inject_text should use send_string_as_keys.
+    assert hm.os_backend.send_string_as_keys.call_count == 2
+    assert hm.is_correcting is False
+
+
+def _run_single_poll(hm):
+    def stop_after_one(_timeout):
+        hm._running = False
+        return True
+
+    with mock.patch.object(hm._stop_event, 'wait', side_effect=stop_after_one):
+        hm._poll_foreground_window()
+
+
+def test_poll_foreground_window_caches_blacklisted_exe_and_skips_password_check():
+    hm = _make_manager(blacklisted={'keepassxc'})
+    hm.os_backend.get_foreground_exe.return_value = 'keepassxc'
+
+    _run_single_poll(hm)
+
+    assert hm._cached_blacklisted is True
+    hm.os_backend.is_password_field_active.assert_not_called()
+
+
+def test_poll_foreground_window_password_field_fallback_and_exception_safety():
+    hm = _make_manager()
+    hm.os_backend.get_foreground_exe.return_value = 'firefox'
+    hm.os_backend.is_password_field_active.return_value = True
+
+    _run_single_poll(hm)
+    assert hm._cached_blacklisted is True
+
+    hm._running = True
+    hm.os_backend.is_password_field_active.side_effect = RuntimeError('uia failed')
+    _run_single_poll(hm)
+    assert hm._cached_blacklisted is False
+
+
+def test_poll_foreground_window_caches_ide_editor():
+    hm = _make_manager()
+    hm.os_backend.get_foreground_exe.return_value = 'code'
+    hm.blacklist.is_ide_editor.return_value = True
+
+    _run_single_poll(hm)
+
+    hm.blacklist.is_ide_editor.assert_called_once_with('code')
+    assert hm._cached_is_ide_editor is True
+
+
+@pytest.mark.parametrize('enabled,expect_reset', [(True, True), (False, False)])
+def test_poll_foreground_window_idle_timeout_handling(enabled, expect_reset):
+    hm = _make_manager(config={'enabled': enabled, 'idle_timeout_seconds': 5.0})
+    hm.pipeline.on_key(VK_A, True, layout='en', now=10.0)
+    gen_before = hm._context_generation
+
+    with mock.patch.object(hooks.time, 'monotonic', return_value=20.0):
+        _run_single_poll(hm)
+
+    if expect_reset:
+        assert hm._context_generation > gen_before
+        assert hm.pipeline.buffer_active == ''
+        assert hm.pipeline.check_idle_timeout(5.0, now=20.0) is False
+    else:
+        assert hm._context_generation == gen_before
+        assert hm.pipeline.buffer_active == 'a'
 
 
 if __name__ == '__main__':
