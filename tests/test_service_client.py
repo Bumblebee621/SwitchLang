@@ -2,10 +2,8 @@
 
 import io
 import json
-import os
 import socket
 import struct
-import time
 from types import SimpleNamespace
 from unittest import mock
 
@@ -27,40 +25,55 @@ def manager(tmp_path, config=None):
     return RemoteHookManager('/run/switchlang/control.sock', str(tmp_path / 'config.json'), config or {})
 
 
-def test_sample_discards_focus_change():
+def _patch_proc_comm(tmp_path, text, pid=42):
+    comm_file = tmp_path / f'comm_{pid}'
+    comm_file.write_text(text, encoding='utf-8')
+    real_open = open
+
+    def scoped_open(path, *args, **kwargs):
+        if path == f'/proc/{pid}/comm':
+            return real_open(comm_file, *args, **kwargs)
+        return real_open(path, *args, **kwargs)
+
+    return mock.patch.object(service_client, 'open', side_effect=scoped_open, create=True)
+
+
+def test_sample_discards_focus_change(tmp_path):
     desktop = mock.Mock()
     desktop.input_identity.side_effect = [('0xab', 3), ('0xab', 3), ('0xbc', 4)]
     desktop.get_layout.return_value = 'en'
     desktop.active_window.return_value = ('0xab', 42)
-    with mock.patch('builtins.open', mock.mock_open(read_data='editor\n')):
+    with _patch_proc_comm(tmp_path, 'editor\n'):
         assert sample_context(desktop) is None
 
 
-def test_sample_contains_only_bounded_desktop_metadata():
+def test_sample_contains_only_bounded_desktop_metadata(tmp_path):
     desktop = mock.Mock()
     desktop.input_identity.return_value = ('0xab', 3)
     desktop.get_layout.return_value = 'en'
     desktop.active_window.return_value = ('0xab', 42)
-    with mock.patch('builtins.open', mock.mock_open(read_data='editor\n')):
+    with _patch_proc_comm(tmp_path, 'editor\n'):
         assert sample_context(desktop) == CONTEXT
 
 
 def test_layout_request_requires_current_focus():
     desktop = mock.Mock()
-    request = {'id': 1, 'target': 'he', 'window': '0xbc', 'focus': 4, 'expires_at': time.monotonic() + 10}
-    with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+    request = {'id': 1, 'target': 'he', 'window': '0xbc', 'focus': 4, 'expires_at': 20.0}
+    with mock.patch.object(service_client.time, 'monotonic', return_value=10.0), \
+            mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
         assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
     desktop.set_layout.assert_not_called()
 
 
 def test_layout_ack_requires_same_focus_and_target_after_change():
     desktop = mock.Mock()
-    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': time.monotonic() + 10}
-    with mock.patch.object(service_client, 'sample_context', side_effect=[CONTEXT, CONTEXT | {'layout': 'he'}]):
-        assert perform_layout_request(desktop, request) == {'id': 1, 'ok': True}
-    desktop.set_layout.assert_called_once_with('he')
-    with mock.patch.object(service_client, 'sample_context', side_effect=[CONTEXT, CONTEXT | {'focus': 4, 'layout': 'he'}]):
-        assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
+    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': 20.0}
+    with mock.patch.object(service_client.time, 'monotonic', return_value=10.0):
+        with mock.patch.object(service_client, 'sample_context', side_effect=[CONTEXT, CONTEXT | {'layout': 'he'}]):
+            assert perform_layout_request(desktop, request) == {'id': 1, 'ok': True}
+        desktop.set_layout.assert_called_once_with('he')
+        with mock.patch.object(service_client, 'sample_context', side_effect=[CONTEXT, CONTEXT | {'focus': 4, 'layout': 'he'}]):
+            assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
 
 
 def test_rejects_service_socket_with_wrong_uid(tmp_path):
@@ -218,9 +231,9 @@ def test_suspend_callback_only_on_state_transition(tmp_path):
 
 def test_expired_layout_request_does_not_change_layout():
     desktop = mock.Mock()
-    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3,
-               'expires_at': time.monotonic() - 1}
-    with mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
+    request = {'id': 1, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': 9.0}
+    with mock.patch.object(service_client.time, 'monotonic', return_value=10.0), \
+            mock.patch.object(service_client, 'sample_context', return_value=CONTEXT):
         assert perform_layout_request(desktop, request) == {'id': 1, 'ok': False}
     desktop.set_layout.assert_not_called()
 
@@ -273,27 +286,91 @@ def test_serve_connection_uses_desktop_event_wait_when_available(tmp_path):
     desktop.wait_for_context_event.assert_called_once_with(0.05, client._stop_event)
 
 
-def test_sample_strips_control_chars_from_exe_and_validates():
+def test_serve_connection_deduplicates_layout_request_and_sends_ack_next_frame(tmp_path):
+    client = manager(tmp_path)
+    req = {'id': 7, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': 20.0}
+    replies = [
+        RESPONSE | {'layout_request': req},
+        RESPONSE | {'layout_request': req},
+        RESPONSE,
+    ]
+    sent = []
+
+    class MultiReplies:
+        def makefile(self, mode):
+            return io.BytesIO(b''.join(json.dumps(r).encode() + b'\n' for r in replies))
+
+        def sendall(self, raw):
+            sent.append(json.loads(raw))
+            if len(sent) == len(replies):
+                client._stop_event.set()
+
+    desktop = SimpleNamespace(wait_for_context_event=mock.Mock(return_value=True))
+    with mock.patch.object(service_client.time, 'monotonic', return_value=10.0), \
+            mock.patch.object(service_client, 'sample_context', return_value=CONTEXT), \
+            mock.patch.object(service_client, 'perform_layout_request', return_value={'id': 7, 'ok': True}) as perform:
+        client._serve_connection(MultiReplies(), desktop)
+
+    perform.assert_called_once_with(desktop, req)
+    assert 'layout_ack' not in sent[0]
+    assert sent[1]['layout_ack'] == {'id': 7, 'ok': True}
+    assert sent[2]['layout_ack'] == {'id': 7, 'ok': True}
+
+
+def test_serve_connection_clears_layout_ack_when_no_request_or_inactive(tmp_path):
+    client = manager(tmp_path)
+    req = {'id': 9, 'target': 'he', 'window': '0xab', 'focus': 3, 'expires_at': 20.0}
+    replies = [
+        RESPONSE | {'layout_request': req},
+        RESPONSE | {'active': False, 'status': 'inactive_session'},
+        RESPONSE | {'layout_request': req},
+        RESPONSE,
+    ]
+    sent = []
+
+    class MultiReplies:
+        def makefile(self, mode):
+            return io.BytesIO(b''.join(json.dumps(r).encode() + b'\n' for r in replies))
+
+        def sendall(self, raw):
+            sent.append(json.loads(raw))
+            if len(sent) == len(replies):
+                client._stop_event.set()
+
+    desktop = SimpleNamespace(wait_for_context_event=mock.Mock(return_value=True))
+    with mock.patch.object(service_client.time, 'monotonic', return_value=10.0), \
+            mock.patch.object(service_client, 'sample_context', return_value=CONTEXT), \
+            mock.patch.object(service_client, 'perform_layout_request', return_value={'id': 9, 'ok': True}) as perform:
+        client._serve_connection(MultiReplies(), desktop)
+
+    assert perform.call_count == 2
+    assert 'layout_ack' not in sent[0]
+    assert sent[1]['layout_ack'] == {'id': 9, 'ok': True}
+    assert 'layout_ack' not in sent[2]
+    assert sent[3]['layout_ack'] == {'id': 9, 'ok': True}
+
+
+def test_sample_strips_control_chars_from_exe_and_validates(tmp_path):
     from core.service_protocol import validate_update
 
     desktop = mock.Mock()
     desktop.input_identity.return_value = ('0xab', 3)
     desktop.get_layout.return_value = 'en'
     desktop.active_window.return_value = ('0xab', 42)
-    with mock.patch('builtins.open', mock.mock_open(read_data='foo\tbar\x01\n')):
+    with _patch_proc_comm(tmp_path, 'foo\tbar\x01\n'):
         ctx = sample_context(desktop)
     assert ctx == {'window': '0xab', 'focus': 3, 'layout': 'en', 'exe': 'foobar'}
     validate_update({'version': 1, 'op': 'update', 'context': ctx})
 
 
 @pytest.mark.parametrize('bad_window', ['', '0x\tab', '0x\x001'])
-def test_sample_rejects_invalid_window_strings(bad_window):
+def test_sample_rejects_invalid_window_strings(tmp_path, bad_window):
     desktop = mock.Mock()
     desktop.input_identity.return_value = (bad_window, 3)
     desktop.get_layout.return_value = 'en'
     desktop.active_window.return_value = (bad_window, 42)
     desktop.empty_workspace_context.return_value = None
-    with mock.patch('builtins.open', mock.mock_open(read_data='editor\n')):
+    with _patch_proc_comm(tmp_path, 'editor\n'):
         assert sample_context(desktop) is None
 
 

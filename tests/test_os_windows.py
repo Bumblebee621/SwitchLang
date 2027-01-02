@@ -259,3 +259,203 @@ def test_get_foreground_exe_reads_process_image_name():
     k32.QueryFullProcessImageNameW.side_effect = fill_name
     assert backend.get_foreground_exe() == 'notepad.exe'
     k32.CloseHandle.assert_called_once_with(777)
+
+
+def _capture_send_inputs(u32):
+    batches = []
+
+    def fake_send_input(count, inputs, size):
+        assert size == ctypes.sizeof(os_windows.INPUT)
+        batch = []
+        for i in range(count):
+            inp = inputs[i]
+            assert inp.type == os_windows.INPUT_KEYBOARD
+            ki = inp.union.ki
+            batch.append((ki.wVk, ki.wScan, ki.dwFlags))
+        batches.append(batch)
+        return count
+
+    u32.SendInput.side_effect = fake_send_input
+    return batches
+
+
+def test_send_backspaces_emits_down_and_up_pairs():
+    backend, u32, _, _ = _make_backend()
+    batches = _capture_send_inputs(u32)
+
+    backend.send_backspaces(0)
+    assert batches == []
+
+    backend.send_backspaces(2)
+    assert batches == [[
+        (os_windows.VK_BACK, 0, 0),
+        (os_windows.VK_BACK, 0, os_windows.KEYEVENTF_KEYUP),
+        (os_windows.VK_BACK, 0, 0),
+        (os_windows.VK_BACK, 0, os_windows.KEYEVENTF_KEYUP),
+    ]]
+
+
+def test_toggle_caps_lock_emits_capital_down_and_up():
+    backend, u32, _, _ = _make_backend()
+    batches = _capture_send_inputs(u32)
+
+    backend.toggle_caps_lock()
+    assert batches == [[
+        (os_windows.VK_CAPITAL, 0, 0),
+        (os_windows.VK_CAPITAL, 0, os_windows.KEYEVENTF_KEYUP),
+    ]]
+
+
+def test_send_vk_key_wraps_shifted_press_in_shift_down_and_up():
+    backend, u32, _, _ = _make_backend()
+    batches = _capture_send_inputs(u32)
+
+    backend.send_vk_key(0x41, shift=False)
+    backend.send_vk_key(0x41, shift=True)
+    assert batches == [
+        [
+            (0x41, 0, 0),
+            (0x41, 0, os_windows.KEYEVENTF_KEYUP),
+        ],
+        [
+            (os_windows.VK_SHIFT, 0, 0),
+            (0x41, 0, 0),
+            (0x41, 0, os_windows.KEYEVENTF_KEYUP),
+            (os_windows.VK_SHIFT, 0, os_windows.KEYEVENTF_KEYUP),
+        ],
+    ]
+
+
+def test_send_string_as_keys_handles_unshifted_shifted_and_unicode_fallback():
+    backend, u32, _, _ = _make_backend()
+    batches = _capture_send_inputs(u32)
+
+    backend.send_string_as_keys('aA€', 'en')
+    assert batches == [
+        [
+            (0x41, 0, 0),
+            (0x41, 0, os_windows.KEYEVENTF_KEYUP),
+        ],
+        [
+            (os_windows.VK_SHIFT, 0, 0),
+            (0x41, 0, 0),
+            (0x41, 0, os_windows.KEYEVENTF_KEYUP),
+            (os_windows.VK_SHIFT, 0, os_windows.KEYEVENTF_KEYUP),
+        ],
+        [
+            (0, ord('€'), os_windows.KEYEVENTF_UNICODE),
+            (0, ord('€'), os_windows.KEYEVENTF_UNICODE | os_windows.KEYEVENTF_KEYUP),
+        ],
+    ]
+
+
+def test_toggle_layout_noop_when_no_foreground_window():
+    backend, u32, _, _ = _make_backend()
+    u32.GetForegroundWindow.return_value = 0
+
+    backend.toggle_layout('he')
+    u32.PostMessageW.assert_not_called()
+
+
+def test_toggle_layout_raises_when_post_message_fails():
+    backend, u32, _, _ = _make_backend()
+    u32.GetForegroundWindow.return_value = 10
+    u32.GetKeyboardLayoutList.return_value = 0
+    u32.PostMessageW.return_value = 0
+
+    with pytest.raises(RuntimeError, match='rejected'):
+        backend.toggle_layout('he')
+
+
+def test_toggle_layout_raises_when_focus_changes_mid_wait():
+    backend, u32, _, _ = _make_backend()
+    u32.GetForegroundWindow.side_effect = [10, 20]
+    u32.GetKeyboardLayoutList.return_value = 0
+    u32.GetGUIThreadInfo.return_value = False
+    u32.FindWindowExW.return_value = 0
+    u32.GetWindowThreadProcessId.return_value = 100
+    u32.PostMessageW.return_value = 1
+
+    with pytest.raises(RuntimeError, match='Focus changed'):
+        backend.toggle_layout('he')
+
+
+@pytest.mark.parametrize('target,expected_hkl,returned_hkl', [
+    ('en', os_windows.HKL_EN_US, 0x04090409),
+    ('he', os_windows.HKL_HE, 0x040D040D),
+])
+def test_toggle_layout_uses_fallback_hkl_constants(target, expected_hkl, returned_hkl):
+    backend, u32, _, _ = _make_backend()
+    u32.GetForegroundWindow.return_value = 10
+    u32.GetKeyboardLayoutList.return_value = 0
+    u32.GetGUIThreadInfo.return_value = False
+    u32.FindWindowExW.return_value = 0
+    u32.GetWindowThreadProcessId.return_value = 100
+    u32.PostMessageW.return_value = 1
+    u32.GetKeyboardLayout.return_value = returned_hkl
+
+    backend.toggle_layout(target)
+    u32.PostMessageW.assert_called_once_with(10, os_windows.WM_INPUTLANGCHANGEREQUEST, 0, expected_hkl)
+
+
+@pytest.mark.parametrize('hwnd,hkl,expected', [
+    (0, 0x04090409, 'unknown'),
+    (100, 0x04090409, 'en'),
+    (100, 0x08090809, 'en'),
+    (100, 0x040D040D, 'he'),
+    (100, 0x040C040C, 'unknown'),
+])
+def test_get_current_layout_decoding(hwnd, hkl, expected):
+    backend, u32, _, _ = _make_backend()
+    u32.GetForegroundWindow.return_value = hwnd
+    u32.GetGUIThreadInfo.return_value = False
+    u32.FindWindowExW.return_value = 0
+    u32.GetWindowThreadProcessId.return_value = 1234
+    u32.GetKeyboardLayout.return_value = hkl
+
+    assert backend.get_current_layout() == expected
+
+
+@pytest.mark.parametrize('n_code,w_param,expected_down', [
+    (os_windows.HC_ACTION, 0x0101, False),  # WM_KEYUP
+    (os_windows.HC_ACTION, os_windows.WM_SYSKEYDOWN, True),
+    (-1, os_windows.WM_KEYDOWN, None),
+])
+def test_kb_hook_callback_message_types_and_ncode(n_code, w_param, expected_down):
+    backend, _, _, hu32 = _make_backend()
+    hu32.CallNextHookEx.return_value = 11
+    on_key = mock.Mock(return_value=False)
+    backend._on_key = on_key
+    backend._hook_id = 99
+
+    event = os_windows.KBDLLHOOKSTRUCT(vkCode=0x42, flags=0)
+    res = backend._kb_hook_callback(n_code, w_param, ctypes.addressof(event))
+
+    assert res == 11
+    if expected_down is None:
+        on_key.assert_not_called()
+    else:
+        on_key.assert_called_once_with(0x42, expected_down)
+
+
+@pytest.mark.parametrize('n_code,w_param,should_click', [
+    (os_windows.HC_ACTION, os_windows.WM_LBUTTONDOWN, True),
+    (os_windows.HC_ACTION, os_windows.WM_RBUTTONDOWN, True),
+    (os_windows.HC_ACTION, os_windows.WM_XBUTTONDOWN, True),
+    (os_windows.HC_ACTION, os_windows.WM_MBUTTONDOWN, False),
+    (-1, os_windows.WM_LBUTTONDOWN, False),
+])
+def test_mouse_hook_callback_filters_click_events(n_code, w_param, should_click):
+    backend, _, _, hu32 = _make_backend()
+    hu32.CallNextHookEx.return_value = 13
+    on_click = mock.Mock()
+    backend._on_click = on_click
+    backend._mouse_hook_id = 77
+
+    res = backend._mouse_hook_callback(n_code, w_param, 0)
+
+    assert res == 13
+    if should_click:
+        on_click.assert_called_once_with()
+    else:
+        on_click.assert_not_called()

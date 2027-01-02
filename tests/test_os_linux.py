@@ -4,8 +4,8 @@ test_os_linux.py — key tables and the forward-or-block decision of LinuxOSBack
 
 import ctypes
 import errno
-import logging
 import os
+import select
 import sys
 import tempfile
 import threading
@@ -142,6 +142,81 @@ class TestCreateUinput(unittest.TestCase):
         self.assertEqual(fd, 999)
         close_.assert_not_called()
 
+    def test_ebusy_remapper_guard_raises_and_closes_both_fds(self):
+        def fake_ioctl(fd, cmd, arg=0):
+            if fd == 888 and cmd == os_linux.EVIOCGRAB and arg == 1:
+                raise OSError(errno.EBUSY, 'Device or resource busy')
+
+        with mock.patch.object(os_linux.os, 'open', side_effect=[999, 888]), \
+                mock.patch.object(os_linux.os, 'write'), \
+                mock.patch.object(os_linux.os, 'close') as close_, \
+                mock.patch.object(os_linux.fcntl, 'ioctl', side_effect=fake_ioctl), \
+                mock.patch.object(os_linux.time, 'sleep'), \
+                mock.patch.object(os_linux.glob, 'glob', return_value=['/sys/class/input/event99']), \
+                mock.patch.object(os_linux, '_sysfs', return_value=os_linux.UINPUT_NAME):
+            with self.assertRaisesRegex(RuntimeError, '5357:4c47'):
+                os_linux._create_uinput()
+        self.assertEqual([c.args[0] for c in close_.call_args_list], [888, 999])
+
+
+class TestStartHooksGuards(unittest.TestCase):
+
+    def test_rejects_reentry_while_running(self):
+        backend = LinuxOSBackend(desktop=mock.Mock())
+        backend._running = True
+        with self.assertRaisesRegex(RuntimeError, 'already active'):
+            backend.start_hooks(mock.Mock(), mock.Mock())
+
+    def test_rejects_missing_desktop(self):
+        backend = LinuxOSBackend(desktop=None)
+        with self.assertRaisesRegex(RuntimeError, 'Hyprland, GNOME or X11'):
+            backend.start_hooks(mock.Mock(), mock.Mock())
+
+    def test_propagates_desktop_prepare_failure_without_creating_uinput(self):
+        desktop = mock.Mock()
+        desktop.prepare.side_effect = RuntimeError('unsupported layout')
+        backend = LinuxOSBackend(desktop=desktop)
+        with mock.patch.object(os_linux, '_create_uinput') as create_uinput:
+            with self.assertRaisesRegex(RuntimeError, 'unsupported layout'):
+                backend.start_hooks(mock.Mock(), mock.Mock())
+        create_uinput.assert_not_called()
+        self.assertFalse(backend._running)
+
+    def test_all_keyboards_busy_raises_and_cleans_up(self):
+        desktop = mock.Mock()
+        backend = LinuxOSBackend(desktop=desktop)
+        with mock.patch.object(os_linux, '_create_uinput', return_value=999), \
+                mock.patch.object(os_linux, '_read_caps_lock_sysfs', return_value=False), \
+                mock.patch.object(backend, '_rescan', return_value=1), \
+                mock.patch.object(backend, 'stop_hooks') as stop:
+            with self.assertRaisesRegex(RuntimeError, 'already grabbed'):
+                backend.start_hooks(mock.Mock(), mock.Mock())
+        stop.assert_called_once_with()
+
+    def test_no_keyboards_raises_permission_error_with_help(self):
+        desktop = mock.Mock()
+        backend = LinuxOSBackend(desktop=desktop)
+        with mock.patch.object(os_linux, '_create_uinput', return_value=999), \
+                mock.patch.object(os_linux, '_read_caps_lock_sysfs', return_value=False), \
+                mock.patch.object(backend, '_rescan', return_value=0), \
+                mock.patch.object(backend, 'stop_hooks') as stop:
+            with self.assertRaises(PermissionError) as cm:
+                backend.start_hooks(mock.Mock(), mock.Mock())
+        self.assertEqual(str(cm.exception), os_linux._PERMISSION_HELP)
+        stop.assert_called_once_with()
+
+    def test_wraps_uinput_permission_error_with_help(self):
+        desktop = mock.Mock()
+        backend = LinuxOSBackend(desktop=desktop)
+        raw_err = PermissionError(errno.EACCES, 'denied')
+        with mock.patch.object(os_linux, '_create_uinput', side_effect=raw_err), \
+                mock.patch.object(backend, 'stop_hooks') as stop:
+            with self.assertRaises(PermissionError) as cm:
+                backend.start_hooks(mock.Mock(), mock.Mock())
+        self.assertEqual(str(cm.exception), os_linux._PERMISSION_HELP)
+        self.assertIs(cm.exception.__cause__, raw_err)
+        stop.assert_called_once_with()
+
 
 class TestRescan(unittest.TestCase):
 
@@ -183,20 +258,7 @@ class TestRescan(unittest.TestCase):
 
 class TestReadLoop(unittest.TestCase):
 
-    def _run_hotplug_loop(self, events_fn, grace=0.05):
-        records = []
-
-        class _Capture(logging.Handler):
-            def emit(self, record):
-                records.append(record.getMessage())
-
-        handler = _Capture(logging.WARNING)
-        os_logger = logging.getLogger('switchlang.os')
-        os_logger.addHandler(handler)
-        prev_level = os_logger.level
-        os_logger.setLevel(logging.DEBUG)
-        self.addCleanup(lambda: (os_logger.removeHandler(handler), os_logger.setLevel(prev_level)))
-
+    def _run_hotplug_loop(self, events_fn, grace=0.05, expect_warning=False):
         with tempfile.TemporaryDirectory(prefix='switchlang_hotplug_') as tmp:
             dev_input = Path(tmp)
             libc = ctypes.CDLL(None, use_errno=True)
@@ -215,55 +277,184 @@ class TestReadLoop(unittest.TestCase):
             backend._uinput = uinput_r
             backend._inotify = inotify_fd
             backend._running = True
+
+            reader_ready = threading.Event()
+            rescan_lock = threading.Lock()
+            rescan_done = threading.Condition(rescan_lock)
+            rescan_count = [0]
+            real_select = select.select
+            real_rescan = backend._rescan
+
+            def observed_select(*args, **kwargs):
+                reader_ready.set()
+                return real_select(*args, **kwargs)
+
+            def observed_rescan(*args, **kwargs):
+                result = real_rescan(*args, **kwargs)
+                with rescan_done:
+                    rescan_count[0] += 1
+                    rescan_done.notify_all()
+                return result
+
+            def wait_for_rescan(after_count, timeout=2.0):
+                deadline = time.monotonic() + timeout
+                with rescan_done:
+                    while rescan_count[0] <= after_count:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            raise TimeoutError('Timed out waiting for _rescan')
+                        rescan_done.wait(remaining)
+                    return rescan_count[0]
+
+            def current_rescan_count():
+                with rescan_done:
+                    return rescan_count[0]
+
+            log_ctx = (
+                self.assertLogs('switchlang.os', 'WARNING')
+                if expect_warning
+                else self.assertNoLogs('switchlang.os', 'WARNING')
+            )
+            reader = threading.Thread(target=backend._read_loop, daemon=True)
             try:
-                with mock.patch.object(os_linux, '_devices', side_effect=lambda: ([], list(present_pointers))):
-                    reader = threading.Thread(target=backend._read_loop, daemon=True)
+                with log_ctx as log_cm, \
+                        mock.patch.object(os_linux, '_devices', side_effect=lambda: ([], list(present_pointers))), \
+                        mock.patch.object(os_linux.select, 'select', side_effect=observed_select), \
+                        mock.patch.object(backend, '_rescan', side_effect=observed_rescan):
                     reader.start()
-                    time.sleep(0.03)
-                    events_fn(dev_input, present_pointers)
-                    time.sleep(0.08)
+                    self.assertTrue(reader_ready.wait(timeout=2.0))
+                    events_fn(dev_input, present_pointers, wait_for_rescan, current_rescan_count, backend)
                     opened_paths = list(backend._pointers.values())
-                    backend._running = False
-                    backend._stop_event.set()
-                    reader.join(timeout=2.0)
-                    for fd in list(backend._pointers):
-                        os.close(fd)
             finally:
+                backend._running = False
+                backend._stop_event.set()
+                if reader.is_alive():
+                    reader.join(timeout=2.0)
+                for fd in list(backend._pointers):
+                    os.close(fd)
+                backend._pointers.clear()
                 os.close(inotify_fd)
                 os.close(uinput_r)
                 os.close(uinput_w)
-        return opened_paths, records
+        warnings = [r.getMessage() for r in log_cm.records] if expect_warning else []
+        return opened_paths, warnings
 
     def test_hotplug_pointer_waits_for_permissions_without_warning(self):
         created = []
 
-        def events(dev_input, present_pointers):
+        def events(dev_input, present_pointers, wait_for_rescan, count, _backend):
             event4 = dev_input / 'event4'
             created.append(str(event4))
             present_pointers.append(str(event4))
+            before = count()
             os.close(os.open(event4, os.O_CREAT | os.O_WRONLY, 0o000))
-            time.sleep(0.01)
+            before = wait_for_rescan(before)
             (dev_input / 'mouse0').touch()
-            time.sleep(0.01)
+            before = wait_for_rescan(before)
             os.chmod(event4, 0o400)
+            wait_for_rescan(before)
 
-        opened, warnings = self._run_hotplug_loop(events, grace=2.0)
+        opened, warnings = self._run_hotplug_loop(events, grace=2.0, expect_warning=False)
         self.assertEqual(opened, created)
         self.assertEqual(warnings, [])
 
     def test_hotplug_permanently_unreadable_pointer_warns_once_after_grace(self):
-        def events(dev_input, present_pointers):
+        def events(dev_input, present_pointers, wait_for_rescan, count, backend):
             event4 = dev_input / 'event4'
             present_pointers.append(str(event4))
+            before = count()
             os.close(os.open(event4, os.O_CREAT | os.O_WRONLY, 0o000))
-            time.sleep(0.12)
+            before = wait_for_rescan(before)
+            deadline = time.monotonic() + 2.0
+            while str(event4) not in backend._warned_pointers:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError('Timed out waiting for pointer warning')
+                before = wait_for_rescan(before, timeout=remaining)
             # Trigger another unrelated inotify event after the warning has fired.
             (dev_input / 'mouse0').touch()
+            wait_for_rescan(before)
 
-        opened, warnings = self._run_hotplug_loop(events, grace=0.05)
+        opened, warnings = self._run_hotplug_loop(events, grace=0.05, expect_warning=True)
         self.assertEqual(opened, [])
         self.assertEqual(len(warnings), 1)
         self.assertIn('Permission denied', warnings[0])
+
+    def test_unplugged_device_is_removed_and_closed(self):
+        for attr, path in (('_keyboards', '/dev/input/event1'), ('_pointers', '/dev/input/event2')):
+            with self.subTest(attr=attr):
+                dev_r, dev_w = os.pipe()
+                uinput_r, uinput_w = os.pipe()
+                os.write(dev_w, b'x')
+                closed = []
+                real_read = os.read
+                real_close = os.close
+
+                backend = LinuxOSBackend(desktop=None)
+                getattr(backend, attr)[dev_r] = path
+                backend._uinput = uinput_r
+                backend._running = True
+
+                def fake_read(fd, size):
+                    if fd == dev_r:
+                        backend._running = False
+                        raise OSError(errno.ENODEV, 'No such device')
+                    return real_read(fd, size)
+
+                def fake_close(fd):
+                    closed.append(fd)
+                    real_close(fd)
+
+                try:
+                    with mock.patch.object(os_linux.os, 'read', side_effect=fake_read), \
+                            mock.patch.object(os_linux.os, 'close', side_effect=fake_close), \
+                            mock.patch.object(os_linux.fcntl, 'ioctl'):
+                        backend._read_loop()
+                    self.assertEqual(getattr(backend, attr), {})
+                    self.assertIn(dev_r, closed)
+                finally:
+                    for fd in (dev_r, dev_w, uinput_r, uinput_w):
+                        if fd not in closed:
+                            real_close(fd)
+
+    def test_pointer_click_filtering_ignores_middle_click_and_release(self):
+        cases = [
+            (0x110, 1, 1),  # BTN_LEFT down
+            (0x110, 0, 0),  # BTN_LEFT up
+            (0x111, 1, 1),  # BTN_RIGHT down
+            (0x112, 1, 0),  # BTN_MIDDLE down (ignored)
+            (0x113, 1, 1),  # BTN_SIDE down
+            (0x114, 1, 1),  # BTN_EXTRA down
+            (0x14A, 1, 1),  # BTN_TOUCH down
+        ]
+        for code, val, expected_clicks in cases:
+            with self.subTest(code=hex(code), val=val):
+                mouse_r, mouse_w = os.pipe()
+                uinput_r, uinput_w = os.pipe()
+                try:
+                    clicks = []
+                    backend = LinuxOSBackend(desktop=None)
+                    backend._pointers[mouse_r] = '/dev/input/mouse0'
+                    backend._uinput = uinput_r
+                    backend._running = True
+                    backend._on_click = lambda: clicks.append('click')
+                    os.write(mouse_w, os_linux._EV.pack(0, 0, os_linux.EV_KEY, code, val))
+
+                    calls = [0]
+
+                    def fake_select(fds, w, x, timeout):
+                        calls[0] += 1
+                        if calls[0] == 1:
+                            return [mouse_r], [], []
+                        backend._running = False
+                        return [], [], []
+
+                    with mock.patch.object(os_linux.select, 'select', side_effect=fake_select):
+                        backend._read_loop()
+                    self.assertEqual(len(clicks), expected_clicks)
+                finally:
+                    for fd in (mouse_r, mouse_w, uinput_r, uinput_w):
+                        os.close(fd)
 
     def test_handler_error_is_logged_and_keyboards_released(self):
         kbd_r, kbd_w = os.pipe()
@@ -342,6 +533,52 @@ class TestKeyboardEvent(unittest.TestCase):
             raise RuntimeError('boom')
         self._press(boom)
         self.assertEqual(self.emitted, [(30, 1)])
+
+
+class TestKeyInjection(unittest.TestCase):
+
+    def setUp(self):
+        self.batches = []
+        self.backend = LinuxOSBackend(desktop=None)
+        self.backend._running = True
+
+        def fake_emit(*keys):
+            self.batches.append(list(keys))
+            return True
+
+        self.backend._emit = fake_emit
+
+    def test_send_backspaces(self):
+        with mock.patch.object(os_linux.time, 'sleep'):
+            self.backend.send_backspaces(2)
+        self.assertEqual(self.batches, [
+            [(os_linux.KEY_BACKSPACE, 1), (os_linux.KEY_BACKSPACE, 0)],
+            [(os_linux.KEY_BACKSPACE, 1), (os_linux.KEY_BACKSPACE, 0)],
+        ])
+
+    def test_send_string_as_keys(self):
+        with mock.patch.object(os_linux.time, 'sleep'):
+            self.backend.send_string_as_keys('aA', 'en')
+        self.assertEqual(self.batches, [
+            [(os_linux.KEY_A, 1), (os_linux.KEY_A, 0)],
+            [(os_linux.KEY_LEFTSHIFT, 1), (os_linux.KEY_A, 1), (os_linux.KEY_A, 0), (os_linux.KEY_LEFTSHIFT, 0)],
+        ])
+
+    def test_send_vk_key_and_unmapped_vk(self):
+        with mock.patch.object(os_linux.time, 'sleep'):
+            self.backend.send_vk_key(0x41, shift=True)
+            with self.assertLogs('switchlang.os', 'WARNING'):
+                self.backend.send_vk_key(0xFFFF)
+        self.assertEqual(self.batches, [
+            [(os_linux.KEY_LEFTSHIFT, 1), (os_linux.KEY_A, 1), (os_linux.KEY_A, 0), (os_linux.KEY_LEFTSHIFT, 0)],
+        ])
+
+    def test_toggle_caps_lock(self):
+        with mock.patch.object(os_linux.time, 'sleep'):
+            self.backend.toggle_caps_lock()
+        self.assertEqual(self.batches, [
+            [(os_linux.KEY_CAPSLOCK, 1), (os_linux.KEY_CAPSLOCK, 0)],
+        ])
 
 
 class TestCapsLockLed(unittest.TestCase):

@@ -114,6 +114,7 @@ def test_temporary_suspend_releases_input_until_timeout_or_resume():
     assert worker.running
 
 
+@pytest.mark.skipif(sys.platform != 'linux', reason='prctl is Linux-only')
 def test_worker_core_dumps_can_be_disabled():
     subprocess.run([sys.executable, '-c', '''
 import ctypes
@@ -140,54 +141,149 @@ def test_settings_merge_and_worker_failure_rate_limit():
     assert len(worker.starts) == 2
 
 
+class _WaitingCondition:
+    """Wrap a threading.Condition to signal an event when a thread begins waiting."""
+
+    def __init__(self, condition, waiting_event):
+        self._condition = condition
+        self._waiting_event = waiting_event
+
+    def __enter__(self):
+        return self._condition.__enter__()
+
+    def __exit__(self, *args):
+        return self._condition.__exit__(*args)
+
+    def wait(self, timeout=None):
+        self._waiting_event.set()
+        return self._condition.wait(timeout)
+
+    def notify_all(self):
+        self._condition.notify_all()
+
+
+def _start_layout_switch(desktop, target='he'):
+    waiting = threading.Event()
+    real_condition = desktop._condition
+    desktop._condition = _WaitingCondition(real_condition, waiting)
+    errors = []
+
+    def switch():
+        try:
+            desktop.set_layout(target)
+        except Exception as error:
+            errors.append(error)
+
+    thread = threading.Thread(target=switch)
+    thread.start()
+    return thread, waiting, errors, real_condition
+
+
 def test_layout_request_requires_ack_same_focus_and_matching_layout():
     desktop = ServiceDesktop()
     desktop.update(dict(CONTEXT))
-    errors = []
-    def switch():
-        try:
-            desktop.set_layout('he')
-        except Exception as error:
-            errors.append(error)
-    thread = threading.Thread(target=switch)
-    thread.start()
-    deadline = time.monotonic() + 1
-    while not desktop.pending_request() and time.monotonic() < deadline:
-        time.sleep(0.001)
-    request = desktop.pending_request()
-    assert request['target'] == 'he'
-    desktop.update(CONTEXT | {'layout': 'he'}, {'id': request['id'], 'ok': True})
-    thread.join(1)
-    assert not thread.is_alive()
-    assert not errors
-    assert desktop.pending_request() is None
+    thread, waiting, errors, real_condition = _start_layout_switch(desktop, 'he')
+    try:
+        assert waiting.wait(timeout=1.0)
+        request = desktop.pending_request()
+        assert request['target'] == 'he'
+        desktop.update(CONTEXT | {'layout': 'he'}, {'id': request['id'], 'ok': True})
+        thread.join(timeout=2.0)
+        assert not thread.is_alive()
+        assert not errors
+        assert desktop.pending_request() is None
+    finally:
+        desktop._condition = real_condition
+        desktop.disconnect()
+        thread.join(timeout=2.0)
 
 
 @pytest.mark.parametrize('cancel', ['focus', 'disconnect', 'negative_ack'])
 def test_layout_change_cancelled_safely(cancel):
     desktop = ServiceDesktop()
     desktop.update(dict(CONTEXT))
-    errors = []
-    def switch():
-        try:
-            desktop.set_layout('he')
-        except TimeoutError:
-            errors.append(True)
-    thread = threading.Thread(target=switch)
-    thread.start()
-    deadline = time.monotonic() + 1
-    while not desktop.pending_request() and time.monotonic() < deadline:
-        time.sleep(0.001)
-    request = desktop.pending_request()
-    if cancel == 'focus':
-        desktop.update(CONTEXT | {'focus': 2})
-    elif cancel == 'disconnect':
+    thread, waiting, errors, real_condition = _start_layout_switch(desktop, 'he')
+    try:
+        assert waiting.wait(timeout=1.0)
+        request = desktop.pending_request()
+        if cancel == 'focus':
+            desktop.update(CONTEXT | {'focus': 2})
+        elif cancel == 'disconnect':
+            desktop.disconnect()
+        else:
+            desktop.update(CONTEXT, {'id': request['id'], 'ok': False})
+        thread.join(timeout=2.0)
+        assert not thread.is_alive()
+        assert len(errors) == 1 and isinstance(errors[0], TimeoutError)
+    finally:
+        desktop._condition = real_condition
         desktop.disconnect()
-    else:
-        desktop.update(CONTEXT, {'id': request['id'], 'ok': False})
-    thread.join(1)
-    assert not thread.is_alive()
-    assert errors
+        thread.join(timeout=2.0)
+
+
+def test_service_desktop_rejects_invalid_target_and_concurrent_set_layout():
+    desktop = ServiceDesktop()
+    desktop.update(dict(CONTEXT))
+    with pytest.raises(ValueError, match='Unsupported layout'):
+        desktop.set_layout('fr')
+
+    thread, waiting, errors, real_condition = _start_layout_switch(desktop, 'he')
+    try:
+        assert waiting.wait(timeout=1.0)
+        with pytest.raises(RuntimeError, match='unavailable'):
+            desktop.set_layout('he')
+    finally:
+        desktop._condition = real_condition
+        desktop.disconnect()
+        thread.join(timeout=2.0)
+    assert len(errors) == 1 and isinstance(errors[0], TimeoutError)
+
+
+def test_service_desktop_deadline_timeout():
+    now = [10.0]
+    desktop = ServiceDesktop(clock=lambda: now[0])
+    desktop.update(dict(CONTEXT))
+    thread, waiting, errors, real_condition = _start_layout_switch(desktop, 'he')
+    try:
+        assert waiting.wait(timeout=1.0)
+        now[0] += 0.51
+        with real_condition:
+            real_condition.notify_all()
+        thread.join(timeout=2.0)
+        assert not thread.is_alive()
+        assert len(errors) == 1 and isinstance(errors[0], TimeoutError)
+        assert desktop.pending_request() is None
+    finally:
+        desktop._condition = real_condition
+        desktop.disconnect()
+        thread.join(timeout=2.0)
+
+
+def test_service_desktop_ignores_unacked_layout_and_mismatched_ack_id():
+    desktop = ServiceDesktop()
+    desktop.update(dict(CONTEXT))
+    thread, waiting, errors, real_condition = _start_layout_switch(desktop, 'he')
+    try:
+        assert waiting.wait(timeout=1.0)
+        request = desktop.pending_request()
+        # Layout changed without acknowledgement must not complete early.
+        desktop.update(CONTEXT | {'layout': 'he'})
+        assert thread.is_alive()
+        assert desktop.pending_request() is not None
+
+        # Mismatched acknowledgement id must be ignored.
+        desktop.update(CONTEXT | {'layout': 'he'}, {'id': request['id'] + 99, 'ok': True})
+        assert thread.is_alive()
+        assert desktop.pending_request() is not None
+
+        desktop.update(CONTEXT | {'layout': 'he'}, {'id': request['id'], 'ok': True})
+        thread.join(timeout=2.0)
+        assert not thread.is_alive()
+        assert not errors
+    finally:
+        desktop._condition = real_condition
+        desktop.disconnect()
+        thread.join(timeout=2.0)
 
 
 def test_desktop_metadata_expiration():
@@ -218,6 +314,123 @@ def test_session_signals_are_authenticated_and_fail_closed():
                                    member='Lock', body=[], path='/session/test'))
     assert monitor.locked
     assert allowed[-1] is False
+
+
+def test_session_monitor_name_owner_changed_disconnects_and_denies():
+    allowed = []
+    disconnected = []
+    monitor = SessionMonitor(1000, 'seat0', allowed.append)
+    monitor.owner = ':1.2'
+    monitor.bus = SimpleNamespace(disconnect=lambda: disconnected.append(True))
+
+    # Other bus names are ignored.
+    monitor._signal(SimpleNamespace(
+        sender='org.freedesktop.DBus',
+        interface='org.freedesktop.DBus',
+        member='NameOwnerChanged',
+        body=['org.example.Other', ':1.5', ''],
+        path='/org/freedesktop/DBus',
+    ))
+    assert monitor.owner == ':1.2'
+    assert not allowed
+    assert not disconnected
+
+    monitor._signal(SimpleNamespace(
+        sender='org.freedesktop.DBus',
+        interface='org.freedesktop.DBus',
+        member='NameOwnerChanged',
+        body=['org.freedesktop.login1', ':1.2', ''],
+        path='/org/freedesktop/DBus',
+    ))
+    assert monitor.owner is None
+    assert monitor.generation == 1
+    assert allowed == [False]
+    assert disconnected == [True]
+
+
+def test_session_monitor_properties_changed_and_unlock():
+    allowed = []
+    monitor = SessionMonitor(1000, 'seat0', allowed.append)
+    monitor.owner = ':1.2'
+    monitor.session_path = '/session/test'
+
+    # Non-sensitive property change is ignored.
+    monitor._signal(SimpleNamespace(
+        sender=':1.2',
+        interface='org.freedesktop.DBus.Properties',
+        member='PropertiesChanged',
+        body=['org.freedesktop.login1.Session', {'IdleHint': SimpleNamespace(value=True)}, []],
+        path='/session/test',
+    ))
+    assert monitor.generation == 0
+    assert not allowed
+
+    # Sensitive changed property locks and denies.
+    monitor._signal(SimpleNamespace(
+        sender=':1.2',
+        interface='org.freedesktop.DBus.Properties',
+        member='PropertiesChanged',
+        body=['org.freedesktop.login1.Session', {'LockedHint': SimpleNamespace(value=True)}, []],
+        path='/session/test',
+    ))
+    assert monitor.locked is True
+    assert monitor.saw_locked_hint is True
+    assert monitor.generation == 1
+    assert allowed == [False]
+
+    # Unlock clears locked flag and bumps generation without granting access before refresh.
+    monitor._signal(SimpleNamespace(
+        sender=':1.2',
+        interface='org.freedesktop.login1.Session',
+        member='Unlock',
+        body=[],
+        path='/session/test',
+    ))
+    assert monitor.locked is False
+    assert monitor.generation == 2
+    assert allowed == [False]
+
+    # Sensitive invalidated property also bumps generation and denies.
+    monitor._signal(SimpleNamespace(
+        sender=':1.2',
+        interface='org.freedesktop.DBus.Properties',
+        member='PropertiesChanged',
+        body=['org.freedesktop.login1.Session', {}, ['Active']],
+        path='/session/test',
+    ))
+    assert monitor.generation == 3
+    assert allowed == [False, False]
+
+
+@pytest.mark.parametrize('sessions', [
+    [],
+    [
+        ['1', 1000, 'ariel', 'seat0', '/session/one'],
+        ['2', 1000, 'ariel', 'seat0', '/session/two'],
+    ],
+])
+def test_session_monitor_rejects_ambiguous_session_count(sessions):
+    async def run():
+        allowed = []
+        monitor = SessionMonitor(1000, 'seat0', allowed.append)
+        properties = {
+            'Active': True, 'State': 'active', 'Remote': False, 'Type': 'wayland',
+            'Class': 'user', 'Seat': ['seat0', '/seat'], 'User': [1000, '/user'],
+            'LockedHint': False,
+        }
+
+        async def read_properties(_path, interface):
+            return {'PreparingForSleep': False} if interface.endswith('Manager') else properties
+
+        async def call(*_args):
+            return [sessions]
+
+        monitor._properties = read_properties
+        monitor._call = call
+        await monitor._refresh()
+        assert allowed == [False]
+
+    asyncio.run(run())
 
 
 def test_session_state_requires_matching_local_unlocked_wayland_user():
@@ -421,12 +634,32 @@ def test_serve_exits_promptly_on_sigterm_with_active_client(tmp_path, monkeypatc
     async def run():
         sock_path = tmp_path / 'control.sock'
         user = pwd.getpwuid(os.getuid()).pw_name
+        loop = asyncio.get_running_loop()
+        real_add_handler = loop.add_signal_handler
+        sigterm_callbacks = []
+        handler_installed = asyncio.Event()
+
+        def capture_signal_handler(sig, callback, *args):
+            if sig == signal.SIGTERM:
+                sigterm_callbacks.append((callback, args))
+                handler_installed.set()
+                return
+            real_add_handler(sig, callback, *args)
+
+        monkeypatch.setattr(loop, 'add_signal_handler', capture_signal_handler)
         serve_task = asyncio.create_task(
             input_service.serve(user, 'seat0', str(sock_path), ('wayland', 'x11'))
         )
+        deadline = time.monotonic() + 2.0
         while not sock_path.exists():
+            if serve_task.done():
+                await serve_task
+                raise AssertionError('serve() exited before creating socket')
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f'Timed out waiting for socket {sock_path}')
             await asyncio.sleep(0.01)
 
+        await asyncio.wait_for(handler_installed.wait(), timeout=2.0)
         reader, writer = await asyncio.open_unix_connection(str(sock_path))
         got_reply = asyncio.Event()
 
@@ -452,7 +685,8 @@ def test_serve_exits_promptly_on_sigterm_with_active_client(tmp_path, monkeypatc
         client_task = asyncio.create_task(heartbeat_client())
         try:
             await asyncio.wait_for(got_reply.wait(), timeout=2.0)
-            signal.raise_signal(signal.SIGTERM)
+            callback, args = sigterm_callbacks[0]
+            callback(*args)
             await asyncio.wait_for(serve_task, timeout=1.0)
             assert not sock_path.exists()
         finally:
