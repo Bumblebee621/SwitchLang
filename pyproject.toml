@@ -1,6 +1,6 @@
 [project]
 name = "switchlang"
-version = "2.0.4"
+version = "2.1.0"
 description = "Low-latency, real-time keyboard layout auto-switcher (English US <-> Hebrew SI-1452)"
 readme = "README.md"
 license = "GPL-3.0-only"
